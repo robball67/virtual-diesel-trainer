@@ -1,7 +1,7 @@
 /* Offline support. App files are network-first (always fresh when online),
    CDN files (three.js, fonts) are cache-first since their URLs are versioned. Bump VERSION on release. */
-var VERSION="vdt-v2";
-var SHELL=["./","index.html","manifest.webmanifest","src/styles.css","src/main.js","src/shell.js","src/store.js","src/audio.js",
+var VERSION="vdt-d260-3";
+var SHELL=["./","index.html","manifest.webmanifest","src/helm.js","src/details.js","src/styles.css","src/main.js","src/shell.js","src/store.js","src/audio.js",
   "src/data/engine.js","src/data/faults.js","src/data/scenarios.js","src/data/jobs.js",
   "icons/icon.svg","icons/icon-180.png","icons/icon-192.png","icons/icon-512.png","icons/icon-maskable-512.png"];
 var CDN=["https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.module.js",
@@ -14,7 +14,7 @@ self.addEventListener("install",function(e){
 });
 self.addEventListener("activate",function(e){
   e.waitUntil(caches.keys().then(function(ks){
-    return Promise.all(ks.filter(function(k){return k!==VERSION}).map(function(k){return caches.delete(k)}));
+    return Promise.all(ks.filter(function(k){return k.startsWith("vdt-")&&k!==VERSION}).map(function(k){return caches.delete(k)}));
   }).then(function(){return self.clients.claim()}));
 });
 function put(req,res){if(res&&(res.ok||res.type==="opaque")){var copy=res.clone();caches.open(VERSION).then(function(c){c.put(req,copy)})}return res}
