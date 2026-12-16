@@ -1,3 +1,5 @@
+import {createHelm} from "./helm.js";
+import {buildDetails,describe,installViews,batchMeshes} from "./details.js";
 /* Virtual Diesel Trainer: panels, practice mode, guided jobs and the 3D model. */
 import {SYS,PARTS,SERVICES,CAUSES,SYMPTOMS} from "./data/engine.js";
 import {CDET,LAMPS,EMERG,REFV} from "./data/faults.js";
@@ -20,6 +22,8 @@ var $=function(id){return document.getElementById(id)};
 
 
 /* ---------- panels ---------- */
+describe(PARTS,SYS);
+$("bGuide").onclick=()=>$("guide").showModal();
 var selected=null, sysFilter=null, api={select:function(){},refresh:function(){}};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function partBtn(label,id,right){
@@ -28,25 +32,33 @@ function partBtn(label,id,right){
 function renderPart(){
   var el=$("pPart");syncHash();
   if(!selected){
-    el.innerHTML='<h2>Pick a part</h2><p>Click any component on the model to see what it does, when it is serviced and which faults point to it.</p>'+
-      '<p class="muted">Drag to rotate. Scroll or pinch to zoom. Use the system buttons under the model to isolate fuel, cooling, oil, air, electrical or the drive.</p>'+
-      '<div><h3>All parts</h3><ul class="list">'+Object.keys(PARTS).map(function(k){return partBtn(PARTS[k].n,k,SYS[PARTS[k].s].name)}).join("")+'</ul></div>'+
-      '<p class="note">Training concept only. Intervals follow the D2-60F service protocol you supplied. Always work from the manufacturer\'s manual for your exact engine, with the engine stopped and the battery isolated.</p>';
+    el.innerHTML='<div class="partsHead"><h2>Explore parts</h2><span class="tag" id="count"></span></div>'+
+      '<input type="search" id="lookup" aria-label="Find a component" placeholder="Find a part or system…"><ul class="list" id="inventory"></ul>'+
+      '<p class="note">Illustrative training model. Select ? for assumptions and sources. Check the manual for your exact installation.</p>';
+    function inventory(){
+      var term=$("lookup").value.trim().toLowerCase();
+      var ids=Object.keys(PARTS).filter(k=>(!sysFilter||PARTS[k].s===sysFilter)&&(PARTS[k].n+" "+SYS[PARTS[k].s].name+" "+k).toLowerCase().includes(term));
+      $("inventory").innerHTML=ids.map(k=>partBtn(PARTS[k].n,k,SYS[PARTS[k].s].name)).join("")||"<li>No match. Clear any active system filter.</li>";
+      $("count").textContent=ids.length+" parts";
+    }
+    $("lookup").oninput=inventory;inventory();el.scrollTop=0;
     return;
   }
   var p=PARTS[selected], sv=[], fl=[];
   SERVICES.forEach(function(s){s.t.forEach(function(t){if(t[1]===selected)sv.push([t[0],"Service "+s.c])})});
   SYMPTOMS.forEach(function(s){s[1].forEach(function(c){if(CAUSES[c][1]===selected)fl.push([s[0],CAUSES[c][0]])})});
   el.innerHTML='<div><span class="tag"><span class="dot" style="background:'+SYS[p.s].color+'"></span>'+SYS[p.s].name+'</span>'+(p.m?' <span class="tag">Manual item '+p.m+'</span>':'')+'</div>'+
-    '<h2>'+esc(p.n)+'</h2><p>'+esc(p.d)+'</p>'+
+    '<h2>'+esc(p.n)+'</h2><div class="row2"><button class="primary" id="bNear">Close-up</button><button id="bClear">All parts</button></div><p>'+esc(p.d)+'</p>'+
     '<div><h3>Scheduled service</h3>'+(sv.length?'<ul class="list">'+sv.map(function(x){return '<li><button disabled><span>'+esc(x[0])+'</span><small>'+x[1]+'</small></button></li>'}).join("")+'</ul>':'<p class="muted">No scheduled task. Inspect during general checks.</p>')+'</div>'+
     '<div><h3>Faults that point here</h3>'+(fl.length?'<ul class="list">'+fl.map(function(x){return '<li><button disabled><span>'+esc(x[0])+'</span><small>'+esc(x[1])+'</small></button></li>'}).join("")+'</ul>':'<p class="muted">Not listed as a cause in the fault table.</p>')+'</div>'+
     (selected==="rawpump"?'<div><button class="primary" data-job="impeller">Walk through: change the impeller</button></div>':'')+
     (selected==="fuelfilter"?'<div><button class="primary" data-job="fuelfilter">Walk through: change the fuel filter and bleed</button></div>':'')+
     (selected==="belt"?'<div><button class="primary" data-job="beltchange">Walk through: check and replace the belt</button></div>':'')+
     (selected==="oilfilter"?'<div><button class="primary" data-job="oilchange">Walk through: change the oil and filter</button></div>':'')+
-    '<div><button id="bClear">Back to all parts</button></div>';
-  $("bClear").onclick=function(){api.select(null)};
+    '<p class="note">Illustrative model · Use the correct manual for your installation.</p>';
+  el.scrollTop=0;
+  $("bNear").onclick=function(){if(api.zoomPart)api.zoomPart(selected)};
+  $("bClear").onclick=function(){if(api.reset)api.reset();else api.select(null)};
 }
 var JOBMAP={"Replace engine oil and oil filter":["oilchange","Oil and filter change"],"Replace fuel fine filter":["fuelfilter","Fuel filter and bleeding"],"Replace fuel pre-filter insert":["fuelfilter","Fuel filter and bleeding"],"Replace raw water impeller":["impeller","Impeller change"],"Inspect raw water impeller":["impeller","Impeller change"],"Replace drive belts":["beltchange","Drive belt"],"Inspect drive belts":["beltchange","Drive belt"]};
 var svcSel=null;
@@ -136,6 +148,7 @@ var openLamp=-1;
 document.querySelector("aside").addEventListener("click",function(e){
   var b=e.target.closest("button"); if(!b)return;
   if(b.dataset.sym!==undefined){openSym=(openSym===+b.dataset.sym)?-1:+b.dataset.sym;renderFault();return}
+  if(b.dataset.job&&b.closest("#pJob"))return;
   if(b.dataset.job&&typeof startJob==="function"){startJob(b.dataset.job);return}
   if(b.dataset.part){api.select(b.dataset.part,true)}
 });
@@ -178,7 +191,7 @@ tabs.forEach(function(t){$(t[0]).onclick=function(){showTab(t[0])}});
 Object.keys(SYS).forEach(function(k){
   var b=document.createElement("button");b.dataset.sys=k;b.setAttribute("aria-pressed","false");
   b.innerHTML='<span class="dot" style="background:'+SYS[k].color+'"></span>'+SYS[k].name;
-  b.onclick=function(){sysFilter=(sysFilter===k)?null:k;[].forEach.call($("sys").children,function(c){c.setAttribute("aria-pressed",c.dataset.sys===sysFilter)});api.refresh()};
+  b.onclick=function(){sysFilter=(sysFilter===k)?null:k;[].forEach.call($("sys").children,function(c){c.setAttribute("aria-pressed",c.dataset.sys===sysFilter)});if(selected&&sysFilter&&PARTS[selected].s!==sysFilter&&!job.on)selected=null;renderPart();api.refresh()};
   $("sys").appendChild(b);
 });
 renderPart();renderSvc();renderFault();
@@ -207,13 +220,13 @@ var DF={
   starter:"Cables tight and clean.",
   alternator:"Wiring tight, no damage."
 };
-var sim={on:false,sc:null,fx:fxOf(),state:"off",rpm:0,rpmShown:0,temp:25,oilP:0,volts:12.6,t:0,tc:0,tr:0,throttle:0.3,msg:"",wrong:0,seen:{},nSeen:0,log:[],fb:"",done:false,revealed:false,alarms:[],smoke:"none",smokeI:0,vib:0,steam:false,last:-1};
+var sim={on:false,sc:null,fx:fxOf(),state:"off",rpm:0,rpmShown:0,temp:25,oilP:0,volts:12.6,t:0,tc:0,tr:0,throttle:0,msg:"",wrong:0,seen:{},nSeen:0,log:[],fb:"",done:false,revealed:false,alarms:[],smoke:"none",smokeI:0,vib:0,steam:false,last:-1};
 function simStep(dt){
   var s=sim,f=s.fx,lerp=function(a,b,k){return a+(b-a)*Math.min(1,k)};
   s.t+=dt;
   if(s.state==="crank"){
     s.tc+=dt;
-    if(f.noCrank||f.clickOnly){s.rpm=0;s.volts=lerp(s.volts,f.clickOnly?12.3:f.crankV,dt*8)}
+    if(f.noCrank||f.clickOnly){if(s.tc>2.5)s.state="off";s.rpm=0;s.volts=lerp(s.volts,f.clickOnly?12.3:f.crankV,dt*8)}
     else{
       s.rpm=lerp(s.rpm,280,dt*6);s.volts=lerp(s.volts,10.4,dt*8);
       if(!f.noFire&&s.tc>1.1+f.hard){s.state="run";s.tr=0;s.msg="Engine started."}
@@ -222,29 +235,30 @@ function simStep(dt){
     }
   }else if(s.state==="run"){
     s.tr+=dt;
-    var maxR=3300*f.rpmMax,target=s.throttle>0.92?maxR:800+s.throttle*(maxR-800);
+    var maxR=3000*f.rpmMax,target=850+s.throttle*(maxR-850);
     s.rpm=lerp(s.rpm,target,dt*1.5);
     if(f.stallAfter&&s.tr>f.stallAfter){s.state="off";s.msg="Engine stopped."}
   }else{s.rpm=lerp(s.rpm,0,dt*3);if(s.rpm<5)s.rpm=0;s.volts=lerp(s.volts,f.volts0,dt*3)}
+  if(s.state==="off"){s.throttle=0;helm.state.preheat=0}
   s.rpmShown=s.rpm+(s.state==="run"&&f.rough?Math.sin(s.t*23)*f.rough*70:0);
   var run=s.state==="run";
-  var tss=run?f.tempSS+(s.rpm-800)/2200*6:25;
+  var tss=run?f.tempSS+(s.rpm-850)/2200*6:25;
   s.temp+=(tss-s.temp)*(run?f.tempRate:0.008)*dt;
-  s.oilP=lerp(s.oilP,run?f.oilK*(1.2+2.6*s.rpm/3300):(s.state==="crank"&&!f.noCrank&&!f.clickOnly?0.3:0),dt*4);
+  s.oilP=lerp(s.oilP,run?f.oilK*(1.2+2.6*s.rpm/3000):(s.state==="crank"&&!f.noCrank&&!f.clickOnly?0.3:0),dt*4);
   if(run)s.volts=lerp(s.volts,f.chargeK>=0.9?13.9:(f.chargeK<=0?12.0:12.9),dt*1.2);
   s.smoke=run?f.smoke:"none";s.smokeI=run?0.35+0.65*s.throttle:0;
   s.vib=run?f.vib*(0.5+0.5*s.rpm/2400):0;
   s.steam=run&&f.steam&&s.temp>100;
   s.alarms=[];
   if(s.temp>100)s.alarms.push(["Coolant temperature high",false]);
-  if(run&&s.rpm>500&&s.oilP<1.0)s.alarms.push(["Oil pressure low",false]);
-  if(run&&s.volts<12.8)s.alarms.push(["Not charging",true]);
+  if(run&&s.tr>.9&&s.rpm>500&&s.oilP<1.0)s.alarms.push(["Oil pressure low",false]);
+  if(run&&s.tr>1.5&&s.volts<12.8)s.alarms.push(["Not charging",true]);
 }
 var GAUGES=[
  ["temp","Coolant temp","°C",20,120,function(){return sim.temp},0,function(v){return v>100}],
  ["oil","Oil pressure","bar",0,5,function(){return sim.oilP},1,function(v){return sim.state==="run"&&sim.rpm>500&&v<1.0}],
  ["volt","Battery","V",8,15,function(){return sim.volts},1,function(v){return sim.state==="run"?v<12.8:v<11.8&&sim.state==="off"}],
- ["rpm","Engine speed","rpm",0,3500,function(){return sim.rpmShown},-1,function(){return false}]
+ ["rpm","Engine speed","rpm",0,4000,function(){return sim.rpmShown},-1,function(){return false}]
 ];
 var SMOKEN={none:"Clear",black:"Black",white:"White",blue:"Blue-white"};
 function updateGauges(){
@@ -280,7 +294,7 @@ function renderLog(){
 function serviceFor(part){var r=[];SERVICES.forEach(function(s){s.t.forEach(function(t){if(t[1]===part)r.push("Service "+s.c+": "+t[0])})});return r}
 function renderPrac(){
   var el=$("pPrac"),s=sim,h;
-  if($("bRun"))$("bRun").disabled=s.on;
+
   if(!s.on){
     h='<h2>Fault finding practice</h2><p>The engine has a hidden fault. Read the customer report, start the engine, watch the gauges and exhaust, inspect parts on the model, then name the cause.</p>'+
       '<p class="muted">Gauge figures are illustrative training values, not manufacturer limits. Faults come from the operator\'s fault table, so you can check your answer against it.</p>'+
@@ -294,8 +308,8 @@ function renderPrac(){
         (sv.length?'<div><h3>Prevented by</h3><p>'+sv.map(esc).join("<br>")+'</p></div>':'')+(sc.part==="rawpump"?'<div><button data-job="impeller">Walk through the repair</button></div>':'')+
         '<p class="muted">'+(s.revealed?'Answer shown.':'Wrong answers: '+s.wrong+'. Parts inspected: '+s.nSeen+'.')+' Start the engine to confirm it now runs normally.</p></section>';
     }
-    h+='<section class="card"><h3>Engine</h3><div class="row2"><button data-act="start">Start</button><button data-act="stop">Stop</button><button data-act="cool">Let it cool</button></div>'+
-      '<label class="thr" for="thr">Throttle <input id="thr" type="range" min="0" max="100" value="'+Math.round(s.throttle*100)+'"></label>'+
+    h+='<section class="card"><h3>Engine</h3><div class="row2"><button data-act="cool">Let it cool</button></div>'+
+      '<p class="muted">Use the helm above for start, stop, alarms and throttle.</p>'+
       GAUGES.map(function(g){return '<div class="gauge" id="gr_'+g[0]+'"><span class="gl">'+g[1]+'</span><span class="gt"><i id="gf_'+g[0]+'"></i></span><b id="gv_'+g[0]+'"></b></div>'}).join("")+
       '<div class="chips"><span class="tag" id="cState"></span><span class="tag" id="cSmoke"></span><span class="tag" id="cVib"></span></div>'+
       '<div id="alarm" class="alarm" role="status" hidden></div><p id="simMsg" class="msg" aria-live="polite"></p></section>'+
@@ -314,12 +328,12 @@ function newFault(){
   var pool=SCEN.filter(function(x){return x!==sim.last}),sc=pool[Math.floor(Math.random()*pool.length)];
   sim.on=true;sim.sc=sc;sim.last=sc;sim.fx=fxOf(sc.fx);sim.state="off";sim.rpm=0;sim.rpmShown=0;sim.temp=25;sim.oilP=0;sim.volts=sc.fx.volts0||12.6;
   sim.t=0;sim.tc=0;sim.tr=0;sim.msg="Engine is cold and stopped. Press Start.";sim.wrong=0;sim.seen={};sim.nSeen=0;sim.log=[];sim.fb="";sim.done=false;sim.revealed=false;sim.alarms=[];
-  selected=null;if(api.refresh)api.refresh();renderPart();renderPrac();showTab("tPrac");
+  helm.reset(true);api.reset();renderPrac();showTab("tPrac");
 }
 function pracAction(a,b){
   var s=sim;
   if(a==="new")newFault();
-  else if(a==="end"){s.on=false;s.fx=fxOf();s.state="off";s.rpm=0;renderPrac()}
+  else if(a==="end"){s.on=false;s.fx=fxOf();helm.reset();renderPrac();renderPart();api.refresh()}
   else if(a==="start"){
     if(s.state!=="off")return;
     s.state="crank";s.tc=0;s.tr=0;
@@ -338,11 +352,11 @@ function pracAction(a,b){
   else if(a==="cause"){
     if(s.done)return;
     var c=+b.dataset.c;
-    if(c===s.sc.c){recordPrac(s.wrong===0);s.done=true;s.fx=fxOf();s.msg="Fault corrected. Start the engine to confirm.";if(api.flash)api.flash(s.sc.part)}
+    if(c===s.sc.c){recordPrac(s.wrong===0);s.done=true;s.fx=fxOf();helm.reset(true);s.msg="Fault corrected. Start the engine to confirm.";if(api.flash)api.flash(s.sc.part)}
     else{s.wrong++;s.fb=s.wrong>=2?"Not that one. Hint: look at the "+PARTS[s.sc.part].n.toLowerCase()+".":"Not that one. Compare the gauges and exhaust with what the parts show."}
     renderPrac();
   }
-  else if(a==="reveal"){recordPrac(null);s.done=true;s.revealed=true;s.fx=fxOf();s.msg="Fault corrected. Start the engine to confirm.";if(api.flash)api.flash(s.sc.part);renderPrac()}
+  else if(a==="reveal"){recordPrac(null);s.done=true;s.revealed=true;s.fx=fxOf();helm.reset(true);s.msg="Fault corrected. Start the engine to confirm.";if(api.flash)api.flash(s.sc.part);renderPrac()}
 }
 $("pPrac").addEventListener("click",function(e){var b=e.target.closest("button");if(b&&b.dataset.act)pracAction(b.dataset.act,b)});
 $("pPrac").addEventListener("input",function(e){if(e.target.id==="thr")sim.throttle=e.target.value/100});
@@ -361,15 +375,15 @@ function jobApply(){
   var pr=jobProc(),st=pr.steps[job.i];
   if(api.pose)api.pose(poseFor(pr,job.i));
   if(api.select)api.select(st.part,true);
-  if(api.view&&st.view)api.view(st.look,st.view);
+  if(api.view&&st.view)api.view(st.part==="oilfill"?[-.158,.63,-.026]:st.look,st.view);
 }
 function startJob(id){
   if(sim.on){pracAction("end")}
-  job.on=true;job.id=id;job.i=0;job.tries=[];job.ok=[];job.fb="";job.done=false;
+  helm.reset();api.reset();job.on=true;job.id=id;job.i=0;job.tries=[];job.ok=[];job.fb="";job.done=false;
   renderJob();showTab("tJob");jobApply();
 }
 function endJob(){
-  job.on=false;job.done=false;if(api.pose)api.pose(POSE0);if(api.select)api.select(null);renderJob();
+  job.on=false;job.done=false;if(helm)helm.paint();if(api.pose)api.pose(POSE0);if(api.select)api.select(null);if(api.reset)api.reset();renderJob();
 }
 function renderJob(){
   var el=$("pJob"),h,k;syncHash();
@@ -428,20 +442,28 @@ $("pJob").addEventListener("click",function(e){var b=e.target.closest("button");
   else if(b.dataset.jact)jobAct(b.dataset.jact)});
 renderJob();
 
+var helm=createHelm(sim,pracAction,()=>job.on);
+function noGL(){
+  $("stage").style.display="none";
+  $("tPrac").hidden=$("tJob").hidden=true;$("nogl").hidden=false;
+  api.select=function(id){selected=id;renderPart();showTab("tPart")};applyHash();
+  let t=performance.now();
+  setInterval(function(){const n=performance.now(),dt=Math.min((n-t)/1000,.25);t=n;simStep(dt);helm.step(dt);audioUpdate(sim.rpm,sim.state==="crank",0,helm.sounding(),dt)},50);
+}
 /* ---------- 3D ---------- */
-if(!THREE){$("tPrac").hidden=true;$("tJob").hidden=true;$("nogl").hidden=false;api.select=function(id){selected=id;renderPart();showTab("tPart")};applyHash();return}
+if(!THREE){noGL();return}
 var T=THREE, stage=$("stage"), renderer;
-try{renderer=new T.WebGLRenderer({antialias:true})}catch(e){$("tPrac").hidden=true;$("tJob").hidden=true;$("nogl").hidden=false;api.select=function(id){selected=id;renderPart();showTab("tPart")};applyHash();return}
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+try{renderer=new T.WebGLRenderer({antialias:true,alpha:true})}catch(e){noGL();return}
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,window.innerWidth<821?1.5:1.75));
 renderer.outputEncoding=T.sRGBEncoding;
-renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
+renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.94;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
 stage.appendChild(renderer.domElement);
 var scene=new T.Scene(), cam=new T.PerspectiveCamera(36,1,0.05,20);
 var HOME=new T.Vector3(-1.3,0.95,1.7), TGT=new T.Vector3(0.12,0.12,0);
 cam.position.copy(HOME);
 var ctl=new T.OrbitControls(cam,renderer.domElement);
-ctl.target.copy(TGT);ctl.enableDamping=true;ctl.minDistance=0.5;ctl.maxDistance=5;
+ctl.target.copy(TGT);ctl.enableDamping=true;ctl.minDistance=0.16;ctl.maxDistance=9;
 
 /* colour helper: palette is written as sRGB hex, materials need linear */
 var _lc={};function lin(h){return _lc[h]||(_lc[h]=new T.Color(h).convertSRGBToLinear())}
@@ -460,21 +482,17 @@ var _lc={};function lin(h){return _lc[h]||(_lc[h]=new T.Color(h).convertSRGBToLi
 })();
 scene.add(new T.HemisphereLight(0xffffff,0x4c5860,0.35));
 var sun=new T.DirectionalLight(0xffffff,1.55);sun.position.set(-1.3,2.4,1.9);
-sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+sun.castShadow=true;sun.shadow.mapSize.set(window.innerWidth<821?1024:2048,window.innerWidth<821?1024:2048);
 var sc=sun.shadow.camera;sc.left=-1;sc.right=1;sc.top=1;sc.bottom=-1;sc.near=0.5;sc.far=7;
 sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.01;scene.add(sun);
 var fill=new T.DirectionalLight(0xdfe9f5,0.35);fill.position.set(2,1,-2);scene.add(fill);
-function themeBg(){var c=getComputedStyle(document.documentElement).getPropertyValue("--stage").trim()||"#dfe5e9";scene.background=new T.Color(c)}
-themeBg();
-if(window.matchMedia){var mq=matchMedia("(prefers-color-scheme: dark)");(mq.addEventListener?mq.addEventListener("change",themeBg):mq.addListener(themeBg))}
-new MutationObserver(themeBg).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
-
+scene.background=null;
 /* palette: c = sRGB hex, r = roughness, m = metalness */
-var GREEN={c:"#257060",r:0.5,m:0.05}, GREENL={c:"#2e8070",r:0.5,m:0.05};
+var GREEN={c:"#217d69",r:0.385,m:0.12}, GREENL={c:"#2c8a76",r:0.385,m:0.12};
 var STEEL={c:"#aab2b9",r:0.34,m:0.9}, ALU={c:"#bcc2c8",r:0.42,m:0.78}, CAST={c:"#3f464b",r:0.62,m:0.55};
 var BLACK={c:"#1b1f23",r:0.6,m:0.15}, RUBBER={c:"#23272b",r:0.86,m:0}, WHITE={c:"#eef1f3",r:0.32,m:0.04};
 var BRASS={c:"#c49b3f",r:0.3,m:0.92}, ZINC={c:"#b4bac0",r:0.5,m:0.65}, YEL={c:"#ecc21c",r:0.45,m:0};
-var RED={c:"#c2382a",r:0.5,m:0.05}, BLUE={c:"#2a5db0",r:0.45,m:0}, GREY={c:"#7d858b",r:0.5,m:0.3};
+var RED={c:"#c2382a",r:0.385,m:0.12}, BLUE={c:"#2a5db0",r:0.45,m:0}, GREY={c:"#7d858b",r:0.5,m:0.3};
 var HULL={c:"#eaeef1",r:0.22,m:0}, PALE={c:"#b9d3a8",r:0.5,m:0}, CLEAR={c:"#8fb4c4",r:0.25,m:0};
 var rig=new T.Group();scene.add(rig);
 var groups={}, shells=["block","head","sump","rocker","flywheel"], decor=[];
@@ -533,23 +551,8 @@ g=part("rocker",[0,0.85,0]);
   for(k=n;k>=0;k--)sh.lineTo(pts[k][0],pts[k][1]);sh.closePath();
   var gg=new T.ExtrudeGeometry(sh,{depth:0.05,bevelEnabled:true,bevelThickness:0.004,bevelSize:0.004,bevelSegments:2,curveSegments:2});
   gg.rotateX(-Math.PI/2);add(g,gg,GREEN,[0,0.55,0])})();
-add(g,rbox(0.46,0.022,0.13,0.008),GREEN,[0,0.61,0]);
-add(g,rbox(0.20,0.004,0.06,0.001),BLACK,[-0.08,0.623,0]);
-(function(){var c=document.createElement("canvas");c.width=512;c.height=150;var x=c.getContext("2d");
-  x.fillStyle="#15191c";x.fillRect(0,0,512,150);x.strokeStyle="#9aa3a9";x.lineWidth=5;x.strokeRect(6,6,500,138);
-  x.fillStyle="#f2f4f5";x.font="700 92px Arial, Helvetica, sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText("D2-60",256,80);
-  var tx=new T.CanvasTexture(c);tx.encoding=T.sRGBEncoding;tx.anisotropy=4;
-  var bm=new T.Mesh(new T.PlaneGeometry(0.19,0.056),new T.MeshStandardMaterial({map:tx,roughness:0.45,metalness:0.1,transparent:true}));
-  bm.rotation.x=-Math.PI/2;bm.position.set(-0.08,0.6255,0);bm.userData.c="#ffffff";g.add(bm)})();
-/* stepped cover details: rear hump, front chamfer rail, rib bosses */
-add(g,rbox(0.40,0.02,0.05,0.008),GREEN,[0.03,0.628,-0.065]);
-add(g,rbox(0.46,0.012,0.03,0.005),GREENL,[0,0.6,0.1]);
-[-0.17,0,0.17].forEach(function(x){add(g,rbox(0.02,0.018,0.012,0.004),GREENL,[x,0.592,0.108])});
-[-0.24,-0.08,0.08,0.24].forEach(function(x){[1,-1].forEach(function(s){add(g,cyl(0.0085,0.012),GREEN,[x,0.600,s*0.088]);add(g,new T.SphereGeometry(0.0085,12,8),GREEN,[x,0.606,s*0.088])})});
-add(g,rbox(0.5,0.012,0.008,0.002),GREEN,[0,0.558,-0.112]);[-0.2,-0.07,0.07,0.2].forEach(function(x){add(g,rbox(0.012,0.04,0.008,0.002),GREEN,[x,0.575,-0.112])});
-
 g=part("oilfill",[0,1.2,0]);
-add(g,cyl(0.03,0.006),STEEL,[0.02,0.623,0]);var oc=osub("cap",[0.02,0.623,0],[0,1,0]);g.add(oc);
+add(g,cyl(0.03,0.006),STEEL,[-.158,.629,-.026]);var oc=osub("cap",[-.158,.629,-.026],[0,1,0]);g.add(oc);
 (function(){var sh=new T.Shape(),n=84,k;
   for(k=0;k<=n;k++){var th=k/n*Math.PI*2,rr=0.0295+0.0045*Math.cos(7*th);if(k===0)sh.moveTo(rr,0);else sh.lineTo(rr*Math.cos(th),rr*Math.sin(th))}
   var gg=new T.ExtrudeGeometry(sh,{depth:0.022,bevelEnabled:true,bevelThickness:0.003,bevelSize:0.0025,bevelSegments:2,curveSegments:1});
@@ -570,39 +573,22 @@ for(i=0;i<12;i++){var a=i/12*Math.PI*2;bolt(g,[0.408,0.20+0.17*Math.cos(a),0.17*
 add(g,rbox(0.10,0.03,0.34,0.01),GREEN,[0.35,0.03,0]);
 
 /* ---- front end: pulleys, pump, belt, alternator ---- */
-g=part("crankpulley",[-0.5,0,0]);
-add(g,cyl(0.075,0.022),STEEL,[PX,0.20,0],AX);
-add(g,cyl(0.083,0.004),STEEL,[PX-0.011,0.20,0],AX);add(g,cyl(0.083,0.004),STEEL,[PX+0.011,0.20,0],AX);
-add(g,cyl(0.032,0.018),STEEL,[PX-0.018,0.20,0],AX);bolt(g,[PX-0.03,0.20,0],AX,0.013,0.012);
-add(g,cyl(0.05,0.012),CAST,[PX+0.022,0.20,0],AX);
-
-g=part("circpump",[-0.5,0.2,0]);
-add(g,cyl(0.06,0.026),GREEN,[-0.343,0.42,0],AX);
-for(i=0;i<6;i++){var a2=i/6*Math.PI*2;bolt(g,[-0.358,0.42+0.05*Math.cos(a2),0.05*Math.sin(a2)],AX,0.005,0.006)}
-add(g,cyl(0.052,0.014),STEEL,[PX,0.42,0],AX);
-add(g,cyl(0.058,0.004),STEEL,[PX-0.009,0.42,0],AX);add(g,cyl(0.058,0.004),STEEL,[PX+0.009,0.42,0],AX);
-add(g,cyl(0.02,0.014),STEEL,[PX-0.012,0.42,0],AX);
-
-g=part("alternator",[-0.3,0.1,0.6]);
-add(g,cyl(0.066,0.06),ALU,[-0.29,0.36,0.22],AX);add(g,cyl(0.064,0.05),ALU,[-0.23,0.36,0.22],AX);
-add(g,cyl(0.05,0.03),BLACK,[-0.19,0.36,0.22],AX);add(g,cyl(0.024,0.012),RED,[-0.172,0.36,0.22],AX);
-for(i=0;i<10;i++){var a3=i/10*Math.PI*2+0.15;
-  add(g,rbox(0.03,0.016,0.008,0.002),BLACK,[-0.262,0.36+0.0665*Math.cos(a3),0.22+0.0665*Math.sin(a3)],[a3-Math.PI/2,0,0])}
-add(g,cyl(0.036,0.02),STEEL,[PX,0.36,0.22],AX);
-add(g,cyl(0.041,0.004),STEEL,[PX-0.009,0.36,0.22],AX);add(g,cyl(0.041,0.004),STEEL,[PX+0.009,0.36,0.22],AX);
-add(g,cyl(0.014,0.03),STEEL,[-0.335,0.36,0.22],AX);
-add(g,rbox(0.10,0.028,0.07,0.006),CAST,[-0.26,0.435,0.185]);
-add(g,rbox(0.08,0.03,0.05,0.006),CAST,[-0.26,0.295,0.185]);
-add(g,rbox(0.014,0.012,0.15,0.003),CAST,[-0.16,0.445,0.16]);
-for(i=0;i<5;i++)add(g,new T.TorusGeometry(0.0655,0.0032,6,40),ALU,[-0.31+i*0.0105,0.36,0.22],[0,Math.PI/2,0]);
-add(g,rbox(0.012,0.016,0.2,0.003),STEEL,[-0.27,0.485,0.12],[0.0,0,0]);
-add(g,rbox(0.045,0.012,0.012,0.003),STEEL,[-0.27,0.452,0.215]);
+part("crankpulley",[-.5,0,0]);
+g=part("circpump",[-.5,.2,0]);
+add(g,cyl(.06,.046),GREEN,[-.337,.47,0],AX);
+g=part("alternator",[-.3,.1,.6]);
+add(g,cyl(.056,.049),BLACK,[-.189,.36,.22],AX);
+add(g,cyl(.018,.022),RED,[-.162,.36,.22],AX);
+add(g,cyl(.027,.046),STEEL,[-.348,.36,.22],AX);
+add(g,rbox(.10,.028,.07,.006),GREEN,[-.26,.435,.185]);
+add(g,rbox(.08,.03,.09,.006),GREEN,[-.26,.295,.178]);
 var ab=osub("abolt",[0,0,0],[0,1,0]);g.add(ab);
 bolt(ab,[-0.26,0.452,0.185],null,0.01,0.012);bolt(ab,[-0.26,0.31,0.185],null,0.01,0.012);bolt(ab,[-0.27,0.495,0.12],null,0.01,0.012);
 
+var beltPath,beltMark;
 g=part("belt",[-0.9,0,0]);
 (function(){
-  var circ=[[0,0.20,0.075],[0,0.42,0.052],[0.22,0.36,0.036]], pts=[];
+  var circ=[[0,0.20,0.075],[0,0.47,0.052],[0.22,0.36,0.036]], pts=[];
   circ.forEach(function(c){for(var k=0;k<28;k++){var t=k/28*Math.PI*2;pts.push([c[0]+(c[2]+0.0055)*Math.sin(t),c[1]+(c[2]+0.0055)*Math.cos(t)])}});
   pts.sort(function(a,b){return a[0]-b[0]||a[1]-b[1]});
   function cr(o,a,b){return (a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0])}
@@ -610,8 +596,11 @@ g=part("belt",[-0.9,0,0]);
   for(k=0;k<pts.length;k++){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],pts[k])<=0)lo.pop();lo.push(pts[k])}
   for(k=pts.length-1;k>=0;k--){while(up.length>=2&&cr(up[up.length-2],up[up.length-1],pts[k])<=0)up.pop();up.push(pts[k])}
   up.pop();lo.pop();var h=lo.concat(up);
-  var path=h.filter(function(p,n){return n%2===0}).map(function(p){return [0,p[1],p[0]]});
-  var bgeo=tube(path,0.0045,true,160);
+  var path=h.map(function(p){return [0,p[1],p[0]]});
+  beltPath=new T.CurvePath();
+  path.forEach((p,i)=>beltPath.add(new T.LineCurve3(new T.Vector3(...p),new T.Vector3(...path[(i+1)%path.length]))));
+  var bgeo=new T.TubeGeometry(beltPath,220,.0045,10,true);
+  beltMark=add(g,rbox(.023,.007,.009,.001),GREY,[PX,.345,-.07]);
   [["beltOld",{c:"#3b352e",r:0.95,m:0}],["beltNew",RUBBER]].forEach(function(q){var bs=osub(q[0],[0,0,0],[-1,0,0]);g.add(bs);var m=add(bs,bgeo,q[1],[PX,0,0]);m.scale.x=3.2});
   OJ.beltNew.x=0.22;OJ.beltNew.tx=0.22;OJ.beltNew.s=0;OJ.beltNew.ts=0;
 })();
@@ -620,13 +609,6 @@ g=part("belt",[-0.9,0,0]);
 g=part("heatex",[0,0.5,0.6]);
 add(g,rbox(0.40,0.115,0.118,0.032),GREEN,[-0.08,0.53,0.19]);
 add(g,rbox(0.30,0.02,0.10,0.008),GREENL,[-0.05,0.595,0.19]);
-(function(){var c=document.createElement("canvas");c.width=512;c.height=220;var x=c.getContext("2d");
-  x.fillStyle="#f2c41a";x.fillRect(0,0,512,220);x.strokeStyle="#111";x.lineWidth=8;x.strokeRect(8,8,496,204);
-  x.fillStyle="#111";x.font="700 84px Arial, Helvetica, sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText("COOLANT",256,92);
-  x.font="600 40px Arial, Helvetica, sans-serif";x.fillText("Use correct mix only",256,168);
-  var tx=new T.CanvasTexture(c);tx.encoding=T.sRGBEncoding;tx.anisotropy=4;
-  var lm=new T.Mesh(new T.PlaneGeometry(0.17,0.073),new T.MeshStandardMaterial({map:tx,roughness:0.5,metalness:0,transparent:true}));
-  lm.position.set(-0.08,0.526,0.2495);lm.userData.c="#ffffff";g.add(lm)})();
 /* radiator-style pressure cap in a dished ring, as on the real tank */
 add(g,cyl(0.044,0.01),GREEN,[-0.15,0.608,0.19]);
 add(g,new T.TorusGeometry(0.041,0.0032,8,36),GREENL,[-0.15,0.613,0.19],[Math.PI/2,0,0]);
@@ -659,31 +641,7 @@ clampAt(g,[-0.305,0.585,0.118],[0,0,1],0.0215,0);clampAt(g,[-0.294,0.56,0.19],[1
 
 /* ---- air and exhaust ---- */
 g=part("turbo",[0.2,0.7,0.5]);
-add(g,rbox(0.42,0.045,0.04,0.012),CAST,[0.02,0.52,0.153]);
-add(g,cyl(0.03,0.06),CAST,[0.26,0.545,0.18],AZ);
-add(g,cyl(0.062,0.055),CAST,[0.275,0.57,0.225],AX);add(g,cyl(0.05,0.018),CAST,[0.31,0.57,0.225],AX);
-add(g,cyl(0.026,0.04),STEEL,[0.2375,0.57,0.225],AX);
-add(g,cyl(0.052,0.05),ALU,[0.19,0.57,0.225],AX);add(g,cyl(0.03,0.03),ALU,[0.15,0.57,0.225],AX);
-add(g,cyl(0.014,0.03),ALU,[0.2,0.62,0.245]);
-for(i=0;i<6;i++){var a5=i/6*Math.PI*2;bolt(g,[0.2985,0.57+0.047*Math.cos(a5),0.225+0.047*Math.sin(a5)],AX,0.004,0.006)}
-/* woven heat blanket wrapped round the turbine housing, laced with stainless wire */
-(function(){var c=document.createElement("canvas");c.width=128;c.height=128;var x=c.getContext("2d");
-  x.fillStyle="#d8d3c4";x.fillRect(0,0,128,128);
-  for(var a=0;a<128;a+=4){x.fillStyle=(a/4)%2?"#cdc7b6":"#e2ddcf";x.fillRect(a,0,2,128);x.fillRect(0,a,128,2)}
-  var gr=x.createLinearGradient(0,0,128,0);gr.addColorStop(0,"rgba(120,95,60,0.28)");gr.addColorStop(0.4,"rgba(120,95,60,0)");gr.addColorStop(1,"rgba(120,95,60,0.2)");x.fillStyle=gr;x.fillRect(0,0,128,128);
-  var tx=new T.CanvasTexture(c);tx.encoding=T.sRGBEncoding;tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.repeat.set(7,4);
-  var bm=new T.Mesh(new T.CylinderGeometry(0.073,0.073,0.072,36),new T.MeshStandardMaterial({map:tx,roughness:0.95,metalness:0}));
-  bm.rotation.z=Math.PI/2;bm.position.set(0.281,0.575,0.225);bm.userData.c="#d8d3c4";bm.castShadow=true;bm.receiveShadow=true;g.add(bm);
-  [-0.027,0.027].forEach(function(dx){add(g,new T.TorusGeometry(0.0738,0.0016,6,40),STEEL,[0.281+dx,0.575,0.225],[0,Math.PI/2,0])});
-  add(g,cyl(0.0014,0.07),STEEL,[0.281,0.649,0.225],AX)})();
-
 g=part("aircooler",[0.1,0.7,0.8]);
-/* charge air cooler: compressed air leaves the turbo outlet in a black pipe, runs down the end of the engine and into the cooler on the front */
-(function(){var CP=[[0.2,0.633,0.245],[0.2,0.605,0.268],[0.2,0.54,0.268],[0.19,0.49,0.262],[0.155,0.453,0.25],[0.12,0.445,0.245]];
-  hose(g,CP,0.0185,BLACK);var cc=curve(CP);[0.04,0.97].forEach(function(u,k){var q=cc.getPoint(u),t=cc.getTangent(u);clampAt(g,[q.x,q.y,q.z],[t.x,t.y,t.z],0.0205,k*Math.PI)});
-  add(g,cyl(0.032,0.12),ALU,[0.055,0.445,0.24],AX);add(g,cyl(0.036,0.01),ALU,[-0.007,0.445,0.24],AX);add(g,cyl(0.036,0.01),ALU,[0.117,0.445,0.24],AX);
-  add(g,rbox(0.1,0.012,0.04,0.004),ALU,[0.055,0.417,0.225])})();
-
 g=part("exhaust",[0.6,0.6,0.6]);
 /* hose clamp: flat band lying round the hose, axis along the hose, screw housing on the band */
 function clampAt(g,pos,axis,r,ang){
@@ -694,9 +652,9 @@ function clampAt(g,pos,axis,r,ang){
   add(sg,cyl(0.0022,0.02),STEEL,[r+0.003,0,0.002],[Math.PI/2,0,0]);
 }
 function nrm(a){var l=Math.sqrt(a[0]*a[0]+a[1]*a[1]+a[2]*a[2]);return[a[0]/l,a[1]/l,a[2]/l]}
-var EL=[[0.315,0.57,0.225],[0.375,0.57,0.225],[0.43,0.53,0.245],[0.455,0.43,0.285]];
+var EL=[[.366,.55,.225],[.398,.543,.225],[.43,.51,.245],[.455,.43,.285]];
 add(g,tube(EL,0.046,false,40),GREEN);
-add(g,cyl(0.058,0.014),GREEN,[0.322,0.57,0.225],AX);
+add(g,cyl(0.058,0.014),GREEN,[.36,.55,.225],AX);
 /* elbow outlet: bead and spigot along the outlet direction, hose slips over the spigot */
 var ET=nrm([EL[3][0]-EL[2][0],EL[3][1]-EL[2][1],EL[3][2]-EL[2][2]]),EQ=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3().fromArray(ET));
 var bead=add(g,cyl(0.05,0.012),GREEN,EL[3]);bead.quaternion.copy(EQ);
@@ -711,32 +669,6 @@ add(g,cyl(0.039,0.09),STEEL,[0.54,0.12,0.345]);add(g,cyl(0.05,0.012),STEEL,[0.54
 [0.88,0.96].forEach(function(u,k){var q=HC.getPoint(u),t=HC.getTangent(u);clampAt(g,[q.x,q.y,q.z],[t.x,t.y,t.z],HR+0.0025,k*Math.PI)});
 
 g=part("airfilter",[0.3,0.5,-0.7]);
-/* moulded black intake silencer: large rounded wedge, green hose to the turbo inlet */
-add(g,rbox(0.13,0.18,0.13,0.04),BLACK,[0.34,0.52,-0.215]);
-add(g,rbox(0.105,0.055,0.105,0.03),BLACK,[0.34,0.625,-0.205]);
-add(g,rbox(0.085,0.09,0.012,0.012),GREY,[0.34,0.5,-0.288]);
-for(i=0;i<5;i++)add(g,rbox(0.075,0.006,0.008,0.002),BLACK,[0.34,0.47+i*0.018,-0.29]);
-/* silencer outlet spigot, turbo inlet spigot; hose slips over both and is held by double clamps */
-add(g,cyl(0.0265,0.06),BLACK,[0.34,0.675,-0.205]);add(g,cyl(0.033,0.006),BLACK,[0.34,0.652,-0.205]);
-add(g,cyl(0.0265,0.06),CAST,[0.15,0.60,0.225]);add(g,cyl(0.033,0.006),CAST,[0.15,0.572,0.225]);
-var HG={c:"#2a7566",r:0.7,m:0},AP=[[0.34,0.668,-0.205],[0.335,0.72,-0.17],[0.30,0.745,-0.06],[0.22,0.74,0.08],[0.165,0.70,0.2],[0.152,0.65,0.222],[0.15,0.597,0.225]],AR=0.031;
-hose(g,AP,AR,HG);
-var AC=curve(AP);[0.04,0.11,0.89,0.96].forEach(function(u,k){var q=AC.getPoint(u),t=AC.getTangent(u);clampAt(g,[q.x,q.y,q.z],[t.x,t.y,t.z],AR+0.0025,(k%2)*Math.PI)});
-/* crankcase breather: round cover with five bolts on the valve cover, black hose rising to a tee on the intake hose, clamped both ends */
-(function(){var gr=g;g=groups.rocker;
-  var cx=0.16,cy=0.622,cz=0.015,RS={c:"#8a7f73",r:0.85,m:0.35};
-  add(g,cyl(0.047,0.006),GREEN,[cx,cy+0.003,cz]);
-  add(g,cyl(0.039,0.006),RS,[cx,cy+0.009,cz]);
-  add(g,cyl(0.012,0.004),RS,[cx,cy+0.0125,cz]);
-  for(i=0;i<5;i++){var ba=i/5*Math.PI*2+0.3;bolt(g,[cx+0.0335*Math.cos(ba),cy+0.0145,cz+0.0335*Math.sin(ba)],null,0.0042,0.007);add(g,cyl(0.0075,0.004),GREEN,[cx+0.0335*Math.cos(ba),cy+0.0095,cz+0.0335*Math.sin(ba)])}
-  add(g,cyl(0.0105,0.026),STEEL,[cx+0.047,cy+0.014,cz],AX);add(g,cyl(0.0125,0.004),STEEL,[cx+0.036,cy+0.014,cz],AX);
-  var q=AC.getPoint(0.57),tq=AC.getTangent(0.57);
-  add(g,cyl(0.0095,0.022),STEEL,[q.x,q.y-0.038,q.z]);add(g,cyl(0.0125,0.004),STEEL,[q.x,q.y-0.031,q.z]);
-  var BH=[[cx+0.05,cy+0.014,cz],[cx+0.085,cy+0.02,cz+0.01],[cx+0.1,cy+0.06,cz+0.03],[q.x+0.01,q.y-0.06,q.z-0.004],[q.x,q.y-0.044,q.z]];
-  hose(g,BH,0.0112,BLACK);
-  clampAt(g,[cx+0.059,cy+0.014,cz],[1,0.1,0],0.0132,0);clampAt(g,[q.x,q.y-0.047,q.z],[0,1,0],0.0132,0.4);
-  g=gr})();
-
 /* ---- fuel ---- */
 g=part("injpump",[0,0,-0.6]);
 add(g,rbox(0.20,0.08,0.02,0.006),ALU,[-0.12,0.35,-0.15]);
@@ -756,14 +688,16 @@ XS.forEach(function(x,k){
   add(g,cyl(0.0105,0.01),STEEL,[x,0.636,-0.139],[-0.3,0,0]);
   add(g,cyl(0.004,0.022),BRASS,[x+0.016,0.612,-0.134],[0,0,Math.PI/2]);
   var xd=[-0.22,-0.18,-0.14,-0.10][k],dx=x-xd;
-  var pts=[[xd,0.43,-0.185],[xd,0.466,-0.19],[xd+dx*0.35,0.505,-0.222],[xd+dx*0.75,0.575,-0.225],[x,0.615,-0.2],[x,0.63,-0.165],[x,0.632,-0.141]];
+  var pts=[[xd,.423,-.185],[xd,.46,-.19],[xd-.015,.487,-.224],[xd-.017,.526,-.230],[xd+.02,.544+.011*k,-.230],[x-.018,.55+.011*k,-.224],[x,.585+.01*k,-.19],[x,.632,-.163],[x,.632,-.141]];
   add(g,tube(pts,0.0048,false,60),GREEN);IPC.push(curve(pts));
 });
-/* plate clamps holding the four pipes together */
-[0.36,0.66].forEach(function(u){
-  var q=IPC.map(function(c){return c.getPoint(u)}),x0=q[0].x,x1=q[3].x,cx=(x0+x1)/2,w=Math.abs(x1-x0)+0.034;
-  add(g,rbox(w,0.016,0.018,0.004),GREENL,[cx,q[0].y,q[0].z]);
-  add(g,hex(0.0065,0.01),GREEN,[x0-0.012,q[0].y,q[0].z-0.011],[Math.PI/2,0,0]);add(g,hex(0.0065,0.01),GREEN,[x1+0.012,q[0].y,q[0].z-0.011],[Math.PI/2,0,0]);
+[.365,.51].forEach(u=>{
+  for(let i=0;i<3;i++){
+    const p=IPC[i].getPoint(u),q=IPC[i+1].getPoint(u),d=q.clone().sub(p);
+    const plate=add(g,rbox(d.length()+.016,.015,.015,.003),GREENL,p.clone().lerp(q,.5).toArray());
+    plate.quaternion.setFromUnitVectors(new T.Vector3(1,0,0),d.normalize());
+    bolt(g,[p.x,p.y,p.z-.01],AZ,.005,.006,GREEN);
+  }
 });
 add(g,tube([[-0.2,0.64,-0.14],[0,0.645,-0.145],[0.22,0.64,-0.14]],0.003,false,12),BLACK);
 
@@ -814,8 +748,8 @@ var PXC=-0.352,PYC=0.29,PZC=-0.16,PUMP={};
 add(g,lathe([[0.043,-0.0225],[0.05,-0.0225],[0.05,0.0225],[0.043,0.0225]],40),BRASS,[PXC,PYC,PZC],AX,{ds:true});
 add(g,cyl(0.05,0.008),BRASS,[PXC+0.0285,PYC,PZC],AX);add(g,cyl(0.012,0.012),STEEL,[PXC+0.0215,PYC,PZC],AX);
 add(g,cyl(0.0125,0.045),BRASS,[-0.352,0.345,-0.16]);add(g,cyl(0.0175,0.005),BRASS,[-0.352,0.3235,-0.16]);add(g,cyl(0.014,0.045),BRASS,[-0.352,0.25,-0.205],AZ);
-hose(g,[[-0.352,0.332,-0.16],[-0.352,0.395,-0.16],[-0.4,0.43,-0.12],[-0.42,0.47,0.0],[-0.39,0.512,0.14],[-0.34,0.523,0.188],[-0.30,0.525,0.19],[-0.2845,0.525,0.19]],0.0165,RUBBER);clampAt(g,[-0.294,0.525,0.19],[1,0,0],0.0195,Math.PI);
-clampAt(g,[-0.352,0.352,-0.16],[0,1,0],0.0188,0);clampAt(g,[-0.352,0.37,-0.16],[0,1,0],0.0188,Math.PI);
+hose(g,[[-.352,.332,-.16],[-.329,.39,-.111],[-.305,.432,-.075],[-.311,.486,.047],[-.312,.509,.147],[-.296,.525,.19]],.016,RUBBER);
+clampAt(g,[-.353,.347,-.151],[.2,1,.55],.018,.5);
 function sub(name,dx){var s2=new T.Group();s2.position.set(PXC+(dx||0),PYC,PZC);g.add(s2);PUMP[name]={g:s2,bx:s2.position.x,by:PYC,x:0,s:1,tx:0,ts:1};return s2}
 var OLDI={c:"#5a4636",r:0.9,m:0}, NEWI={c:"#16324a",r:0.8,m:0};
 var pb=sub("bolts"),pcv=sub("cover"),ga=sub("gOld"),gb=sub("gNew"),io=sub("impOld"),inw=sub("impNew");
@@ -859,7 +793,7 @@ g=part("mounts",[0,-0.9,0]);
   var SF={c:"#8c949a",r:0.5,m:0.6};
   var fp=new T.Shape();fp.moveTo(-0.045,0);fp.lineTo(0.045,0);fp.lineTo(0.045,0.028);fp.lineTo(0.02,0.068);fp.lineTo(-0.02,0.068);fp.lineTo(-0.045,0.028);fp.closePath();
   var fg=new T.ExtrudeGeometry(fp,{depth:0.07,bevelEnabled:false,curveSegments:1});fg.translate(0,0,-0.035);
-  [[-0.22,0.205],[-0.22,-0.205],[0.2,0.205],[0.2,-0.205]].forEach(function(p){
+  [[-0.22,0.205],[-0.22,-0.205]].forEach(function(p){
     var px=p[0],pz=p[1],sd=pz>0?1:-1;
     add(g,rbox(0.13,0.01,0.09,0.004),SF,[px,0.005,pz]);
     bolt(g,[px-0.052,0.014,pz],null,0.007,0.008);bolt(g,[px+0.052,0.014,pz],null,0.007,0.008);
@@ -875,45 +809,8 @@ g=part("mounts",[0,-0.9,0]);
   });
 })();
 
-/* rear saildrive-side mounts: stack on the transom platform, arms from the drive bracket */
-(function(){
-  var SF={c:"#8c949a",r:0.5,m:0.6};
-  [-1,1].forEach(function(sd){
-    var px=0.72,pz=sd*0.12,y0=0.115;
-    add(g,rbox(0.1,0.01,0.09,0.004),SF,[px,y0+0.005,pz]);
-    bolt(g,[px-0.036,y0+0.014,pz],null,0.007,0.008);bolt(g,[px+0.036,y0+0.014,pz],null,0.007,0.008);
-    add(g,rbox(0.07,0.04,0.07,0.01),SF,[px,y0+0.03,pz]);
-    add(g,cyl(0.03,0.005),STEEL,[px,y0+0.0525,pz]);
-    add(g,cyl(0.028,0.05,0.022),RUBBER,[px,y0+0.08,pz]);
-    add(g,cyl(0.032,0.005),STEEL,[px,y0+0.1075,pz]);
-    add(g,cyl(0.0055,0.12),STEEL,[px,y0+0.12,pz]);
-    add(g,cyl(0.017,0.003),STEEL,[px,y0+0.1675,pz]);
-    bolt(g,[px,y0+0.122,pz],null,0.011,0.009);bolt(g,[px,y0+0.1755,pz],null,0.011,0.009);bolt(g,[px,y0+0.187,pz],null,0.011,0.007);
-    add(g,rbox(0.1,0.022,0.07,0.007),BLACK,[0.675,y0+0.1285,pz]);
-    add(g,rbox(0.05,0.07,0.014,0.004),BLACK,[0.64,y0+0.095,pz+sd*0.04]);
-  });
-})();
-
-g=part("driveupper",[0.5,0.3,0]);
-var DG={c:"#9aa2a7",r:0.5,m:0.55}, DGL={c:"#b4bbc0",r:0.45,m:0.55};
-add(g,rbox(0.20,0.23,0.20,0.022),DG,[0.50,0.245,0]);
-add(g,cyl(0.105,0.02),DG,[0.50,0.132,0]);
-add(g,rbox(0.08,0.03,0.17,0.006),DG,[0.50,0.372,0]);
-[-1,1].forEach(function(s){
-  for(i=0;i<5;i++)add(g,rbox(0.17,0.006,0.007,0.002),DGL,[0.50,0.17+i*0.04,s*0.1035]);
-  for(i=0;i<5;i++)add(g,rbox(0.006,0.19,0.007,0.002),DGL,[0.43+i*0.035,0.245,s*0.1035])});
-add(g,cyl(0.025,0.07),WHITE,[0.52,0.2,-0.145],AZ);add(g,cyl(0.0255,0.016),BLUE,[0.52,0.2,-0.15],AZ);
-add(g,cyl(0.018,0.02),STEEL,[0.50,0.30,0.121],AZ);
-add(g,tube([[0.50,0.30,0.125],[0.50,0.3,0.2],[0.52,0.34,0.27]],0.0055,false,16),PALE);add(g,new T.SphereGeometry(0.013,12,10),PALE,[0.52,0.34,0.27]);
-/* rear mount: black U bracket behind the casing */
-[-1,1].forEach(function(sd){add(g,rbox(0.03,0.2,0.035,0.008),BLACK,[0.625,0.24,sd*0.12])});add(g,rbox(0.03,0.03,0.26,0.008),BLACK,[0.625,0.34,0]);
-add(g,rbox(0.1,0.03,0.28,0.008),BLACK,[0.58,0.13,0]);
-add(g,rbox(0.1,0.025,0.1,0.006),BLACK,[0.60,0.36,0]);
-
-g=part("sdip",[0.6,0.5,0.2]);
-/* saildrive oil dipstick: short tube in the top casing, brown cap */
-add(g,cyl(0.012,0.034),BLACK,[0.55,0.392,0.05]);add(g,cyl(0.0095,0.014),{c:"#a8602a",r:0.5,m:0.1},[0.55,0.416,0.05]);add(g,cyl(0.0125,0.006),{c:"#a8602a",r:0.5,m:0.1},[0.55,0.405,0.05]);
-
+part("driveupper",[.5,.3,0]);
+part("sdip",[.6,.5,.2]);
 g=part("seal",[0.6,-0.1,0]);
 add(g,lathe([[0.072,0.002],[0.085,0.018],[0.12,0.024],[0.155,0.014],[0.19,0.026],[0.2,0.004],[0.196,-0.004],[0.155,0.008],[0.12,0.017],[0.085,0.01],[0.074,-0.003]],48),RUBBER,[0.50,0.118,0],null,{ds:true});
 add(g,new T.TorusGeometry(0.201,0.004,8,56),STEEL,[0.50,0.122,0],[Math.PI/2,0,0]);
@@ -932,15 +829,15 @@ g=part("leg",[0.6,-0.4,0]);
 var LEGP=null,LEGSEC=null,LP={c:"#aab1b6",r:0.45,m:0.2};
 (function(){
   /* leg: blunt rounded-rectangle section, near-parallel sides, three real through-slots in the forward third */
-  var poly=[],k,n=40,A=0.11,B=0.052,E=3.0;
+  var poly=[],k,n=40,A=0.098,B=0.051,E=2.3;
   for(k=0;k<n;k++){var th=k/n*Math.PI*2,cs=Math.cos(th),sn=Math.sin(th);
     poly.push([A*(cs<0?-1:1)*Math.pow(Math.abs(cs),2/E),B*(sn<0?-1:1)*Math.pow(Math.abs(sn),2/E)])}
   LEGSEC=poly;
   function clip(pl,keep){var out=[];for(var i2=0;i2<pl.length;i2++){var a=pl[i2],b=pl[(i2+1)%pl.length],ia=keep(a),ib=keep(b);
       if(ia)out.push(a);
       if(ia!==ib){var lim=keep.lim,tt=(lim-a[0])/(b[0]-a[0]);out.push([lim,a[1]+tt*(b[1]-a[1])])}}return out}
-  var KA=function(p){return p[0]<=-0.07};KA.lim=-0.07;
-  var KB=function(p){return p[0]>=-0.03};KB.lim=-0.03;
+  var KA=function(p){return p[0]<=-0.057};KA.lim=-0.057;
+  var KB=function(p){return p[0]>=-0.035};KB.lim=-0.035;
   var YT=0.185,YB=-0.26;
   function seg(pl,y0,y1){
     var sh=new T.Shape(pl.map(function(p){return new T.Vector2(p[0],p[1])}));
@@ -950,7 +847,7 @@ var LEGP=null,LEGSEC=null,LP={c:"#aab1b6",r:0.45,m:0.2};
     for(var q=0;q<ps.count;q++){var yy=ps.getY(q),r=(YT-yy)/(YT-YB);ps.setX(q,ps.getX(q)*(1-0.1*r));ps.setZ(q,ps.getZ(q)*(1-0.08*r))}
     ps.needsUpdate=true;geo.computeVertexNormals();
     add(g,geo,LP,[0.50,-0.07,0])}
-  var bands=[[0.185,-0.012,0],[-0.012,-0.028,1],[-0.028,-0.046,0],[-0.046,-0.062,1],[-0.062,-0.080,0],[-0.080,-0.096,1],[-0.096,-0.26,0]];
+  var bands=[[.185,-.093,0],[-.093,-.106,1],[-.106,-.12,0],[-.12,-.133,1],[-.133,-.147,0],[-.147,-.160,1],[-.160,-.26,0]];
   bands.forEach(function(bd){
     if(!bd[2])seg(poly,bd[0],bd[1]);
     else{seg(clip(poly,KA),bd[0],bd[1]);seg(clip(poly,KB),bd[0],bd[1])}});
@@ -966,11 +863,9 @@ add(g,rbox(0.25,0.03,0.12,0.012),LP,[0.50,0.1,0]);
 
 g=part("lower",[0.6,-0.7,0]);
 /* straight shaft housing running aft from the leg, as on the 150S (no torpedo bulb) */
-add(g,cyl(0.041,0.2),LP,[0.64,-0.30,0],AX);
+add(g,cyl(0.039,0.115),LP,[0.596,-0.30,0],AX);
 add(g,lathe([[0.041,-0.004],[0.047,-0.002],[0.047,0.002],[0.041,0.004]],32),LP,[0.585,-0.30,0],[0,0,-Math.PI/2],{ds:true});
-add(g,lathe([[0.043,-0.007],[0.047,-0.007],[0.047,0.007],[0.043,0.007]],32),STEEL,[0.705,-0.30,0],[0,0,-Math.PI/2],{ds:true});
-add(g,rbox(0.014,0.012,0.012,0.003),STEEL,[0.705,-0.30,0.05]);
-
+add(g,cyl(.018,.105),STEEL,[.688,-.30,0],AX);
 g=part("sdrain",[0.5,-0.9,0.3]);
 /* saildrive oil drain: a round port in the underside of the foot, on the centreline and forward of the old plug, laid on the slope of the dome */
 (function(){var hx=0.45,hy=-0.3777,tl=[0,0,-0.31];
@@ -981,8 +876,7 @@ g=part("anode",[1.0,-0.7,0]);
 /* split anode collar with saw-tooth rim, clamped round the housing where it leaves the leg */
 (function(){var cx=0.612,cy=-0.30,R=0.054;
   add(g,lathe([[0.04,-0.016],[R,-0.016],[R,0.016],[0.04,0.016]],36),ZINC,[cx,cy,0],[0,0,-Math.PI/2],{ds:true});
-  for(i=0;i<20;i++){var ph=i/20*Math.PI*2,tx=i%2?-1:1;
-    add(g,rbox(0.014,0.012,0.011,0.002),ZINC,[cx+tx*0.011,cy+(R+0.003)*Math.cos(ph),(R+0.003)*Math.sin(ph)],[ph,0,0])}
+  add(g,rbox(.032,.003,.108,.001),CAST,[cx,cy,0]);
   add(g,rbox(0.03,0.016,0.03,0.004),ZINC,[cx,cy-0.057,0.0]);
   bolt(g,[cx,cy-0.058,0.0],null,0.008,0.03,STEEL);
 })();
@@ -993,14 +887,22 @@ var PROPB=[],foldV=1;
 add(g,lathe([[0,0],[0.028,0.004],[0.034,0.02],[0.034,0.05],[0.028,0.074],[0.012,0.088],[0,0.092]]),ALU,[0.672,-0.30,0],[0,0,-Math.PI/2]);
 add(g,cyl(0.034,0.012),STEEL,[0.676,-0.30,0],AX);
 (function(){
-  var pts=[[-0.026,0.0],[-0.05,0.04],[-0.058,0.10],[-0.044,0.16],[0,0.215],[0.045,0.19],[0.074,0.12],[0.066,0.05],[0.03,0.0]].map(function(p){return new T.Vector2(p[0],p[1])});
-  var sp=new T.Shape(new T.SplineCurve(pts).getPoints(40));
-  var bg=new T.ExtrudeGeometry(sp,{depth:0.0045,bevelEnabled:true,bevelThickness:0.0015,bevelSize:0.0015,bevelSegments:1,curveSegments:1});
-  bg.translate(0,0,-0.00225);bg.rotateY(-Math.PI/2);
+  /* Earlier explorer's six blade stations, lofted with a rounded, twisted section. */
+  var stations=[[.19,.065,0],[.306,.14,.035],[.504,.245,.095],[.684,.285,.155],[.837,.205,.205],[.9,.07,.225],[.91,.001,.226]];
+  var shapePath=new T.CatmullRomCurve3(stations.map(a=>new T.Vector3(...a))),xyz=[],idx=[];
+  for(let i=0;i<=38;i++){
+    const q=shapePath.getPoint(i/38);
+    for(let j=0;j<18;j++){
+      const t=j*Math.PI/9, chord=q.y*.19*Math.cos(t), pitch=.69-i*.01;
+      xyz.push(q.z*.092+Math.sin(pitch)*chord+.006*Math.sin(t)*(1-i/39), (q.x-.19)*.242,Math.cos(pitch)*chord-.026*(i/38)**2);
+      if(i){let a=i*18+j,b=i*18+(j+1)%18;idx.push(a-18,b-18,a,b,a,b-18)}
+    }
+  }
+  var bg=new T.BufferGeometry();bg.setAttribute("position",new T.Float32BufferAttribute(xyz,3));bg.setIndex(idx);bg.computeVertexNormals();
   [0,1,2].forEach(function(k){
     var sg=new T.Group();sg.position.set(0.715,-0.30,0);sg.rotation.x=k*Math.PI*2/3;
     var hb=new T.Group();hb.position.set(0,0.05,0);sg.add(hb);PROPB.push(hb);
-    var bl=add(hb,bg,BRASS,[0,0.002,0]);bl.rotation.y=0.55;bl.rotation.z=-0.1;
+    add(hb,bg,BRASS,[0,0,0],null,{ds:true});
     add(hb,cyl(0.0105,0.034),BRASS,[0,0,0],AZ);
     add(sg,rbox(0.036,0.03,0.007,0.002),ALU,[0,0.034,0.0205]);add(sg,rbox(0.036,0.03,0.007,0.002),ALU,[0,0.034,-0.0205]);
     add(sg,cyl(0.0042,0.056),STEEL,[0,0.05,0],AZ);
@@ -1009,20 +911,8 @@ add(g,cyl(0.034,0.012),STEEL,[0.676,-0.30,0],AX);
   });
 })();
 
-var PSPIN=new T.Group(),spinA=0;PSPIN.position.set(0.76,-0.30,0);
+var PSPIN=new T.Group(),spinA=0;PSPIN.position.set(0.738,-0.30,0);
 g.children.slice().forEach(function(c){c.position.x-=0.7;c.position.y+=0.30;PSPIN.add(c)});g.add(PSPIN);
-
-/* ---- hull and engine bed (context only, not clickable) ---- */
-(function(){
-  function dm(geo,pos){var m=new T.Mesh(geo,mat(HULL));m.position.fromArray(pos);m.userData.c=HULL.c;m.castShadow=true;m.receiveShadow=true;scene.add(m);decor.push(m);return m}
-  dm(rbox(0.74,0.03,0.58,0.01),[-0.05,-0.0225,0]);
-  dm(rbox(0.04,0.16,0.58,0.01),[0.335,0.04,0]);
-  var s=new T.Shape();s.moveTo(-0.25,-0.4);s.lineTo(0.25,-0.4);s.lineTo(0.25,0.4);s.lineTo(-0.25,0.4);s.closePath();
-  var h=new T.Path();h.absarc(-0.07,0,0.085,0,Math.PI*2,true);s.holes.push(h);
-  var geo=new T.ExtrudeGeometry(s,{depth:0.02,bevelEnabled:true,bevelThickness:0.005,bevelSize:0.005,bevelSegments:2,curveSegments:32});
-  geo.translate(0,0,-0.01);geo.rotateX(-Math.PI/2);
-  dm(geo,[0.57,0.1,0]);
-})();
 
 /* ---- casting detail on block, head and sump ---- */
 (function(){
@@ -1040,17 +930,6 @@ g.children.slice().forEach(function(c){c.position.x-=0.7;c.position.y+=0.30;PSPI
   [0.17,0.25,0.33,0.40].forEach(function(y){[1,-1].forEach(function(sd){bolt(b,[-0.333,y,sd*0.112],AX,0.0055,0.006)})});
   [-0.06,0.06].forEach(function(z){bolt(b,[-0.333,0.165,z],AX,0.0055,0.006);bolt(b,[-0.333,0.405,z],AX,0.0055,0.006)});
   add(b,cyl(0.04,0.01),GREENL,[-0.335,0.20,0],AX);
-  /* engine identification plate, riveted to the block */
-  (function(){var c=document.createElement("canvas");c.width=256;c.height=144;var x=c.getContext("2d");
-    x.fillStyle="#c9ced2";x.fillRect(0,0,256,144);x.strokeStyle="#5d666c";x.lineWidth=5;x.strokeRect(10,10,236,124);
-    x.fillStyle="#2a3135";x.font="700 26px Arial, Helvetica, sans-serif";x.textAlign="left";x.textBaseline="middle";
-    x.fillText("ENGINE No.",24,46);x.fillText("PROD No.",24,98);
-    x.font="400 26px 'Courier New', monospace";x.fillText("2260 418",132,46);x.fillText("8691 02",132,98);
-    [[18,18],[238,18],[18,126],[238,126]].forEach(function(p){x.beginPath();x.arc(p[0],p[1],5,0,7);x.fill()});
-    var tx=new T.CanvasTexture(c);tx.encoding=T.sRGBEncoding;tx.anisotropy=4;
-    var pm=new T.Mesh(new T.PlaneGeometry(0.08,0.045),new T.MeshStandardMaterial({map:tx,roughness:0.4,metalness:0.6,transparent:true}));
-    pm.position.set(0.07,0.333,0.1505);pm.userData.c="#ffffff";b.add(pm)})();
-
   /* head gasket line between block and head */
   add(h,rbox(0.604,0.0035,0.284,0.001),BLACK,[0,0.4505,0]);
   /* lifting eyes, front and rear */
@@ -1080,16 +959,8 @@ g.children.slice().forEach(function(c){c.position.x-=0.7;c.position.y+=0.30;PSPI
   add(ip,new T.TorusGeometry(0.009,0.0035,8,18),STEEL,[-0.11,0.355,-0.2245]);bolt(ip,[-0.11,0.355,-0.2275],AZ,0.006,0.008);
   /* stop solenoid: connector and lead */
   add(ip,rbox(0.018,0.012,0.022,0.003),BLACK,[-0.235,0.441,-0.2]);
-  hose(ip,[[-0.235,0.447,-0.2],[-0.24,0.47,-0.22],[-0.27,0.48,-0.25],[-0.3,0.45,-0.27],[-0.33,0.35,-0.27]],0.0028,WIRE);
-  /* throttle: cable bracket, outer sheath clamp and cable to the helm */
-  add(ip,rbox(0.006,0.03,0.05,0.002),STEEL,[-0.27,0.44,-0.245]);
-  add(ip,cyl(0.007,0.03),BLACK,[-0.27,0.445,-0.27],AZ);
-  hose(ip,[[-0.27,0.445,-0.285],[-0.27,0.44,-0.32],[-0.24,0.36,-0.35],[-0.18,0.2,-0.34],[-0.13,0.06,-0.29],[-0.12,-0.01,-0.27]],0.0055,BLACK);
-  /* hoses and cables leave the engine through rubber grommets in the bed */
-  function grommet(gr,x,z){add(gr,cyl(0.013,0.006),RUBBER,[x,0.0,z])}
-  grommet(ip,-0.12,-0.27);
-  add(ip,cyl(0.0018,0.05),STEEL,[-0.278,0.432,-0.235],[0.7,0,0]);
-
+  hose(ip,[[-0.235,0.447,-0.2],[-0.24,0.47,-0.22],[-0.27,0.48,-0.25],[-.299,.455,-.19],[-.284,.412,-.139]],0.0028,WIRE);
+  function grommet(gr,x,z){add(gr,cyl(.013,.006),RUBBER,[x,0,z])}
   /* injectors: hold-down clamps and nuts, leak-off banjos, return hose to the tank */
   XS.forEach(function(x){
     add(inj,rbox(0.012,0.008,0.034,0.002),GREENL,[x-0.02,0.606,-0.118],[-0.3,0,0]);
@@ -1110,7 +981,7 @@ g.children.slice().forEach(function(c){c.position.x-=0.7;c.position.y+=0.30;PSPI
 })();
 
 /* ---- internals (visible in X-ray) ---- */
-var R=0.03, ROD=0.15, PHI=[0,Math.PI,Math.PI,0], crank=new T.Group(), camsh=null;
+var R=0.05, ROD=0.15, PHI=[0,Math.PI,Math.PI,0], crank=new T.Group(), camsh=null;
 crank.position.set(0,0.20,0);rig.add(crank);
 (function(){
   var CS=function(p,pos,geo,rot){var m=add(crank,geo,p,pos,rot);return m};
@@ -1130,7 +1001,7 @@ var pistons=[], rods=[];
 (function(){
   XS.forEach(function(x){
     var pg=new T.Group();rig.add(pg);
-    add(pg,cyl(0.046,0.06),ALU,[0,0.015,0]);[0.032,0.022,0.012].forEach(function(dy){add(pg,cyl(0.0475,0.004),STEEL,[0,dy,0])});
+    add(pg,cyl(0.042,0.06),ALU,[0,0.015,0]);[0.032,0.022,0.012].forEach(function(dy){add(pg,cyl(0.0425,0.004),STEEL,[0,dy,0])});
     add(pg,cyl(0.009,0.07),STEEL,[0,0,0],AX);
     pg.position.x=x;pistons.push(pg);
     var rd=new T.Group();rig.add(rd);
@@ -1201,16 +1072,27 @@ var idler=null, GR_C=0.028, GR_I=0.05;
   add(rig,rbox(0.05,0.04,0.05,0.008),CAST,[-0.27,0.15,-0.09]);
 })();
 
+var detailMotion=buildDetails({T,groups,part,add,rbox,cyl,hex,lathe,tube,hose,clampAt,bolt,AX,AZ,GREEN,GREENL,STEEL,ALU,BLACK,CAST,RUBBER,RED,BRASS,WHITE,YEL,ZINC,OJ,PSPIN});
+var core=rig.children.filter(o=>!o.userData.id);
+shells.push("driveupper","leg","lower","anode","seal");
+beltMark.userData.moves=true;
+Object.values(groups).forEach(g=>batchMeshes(T,g));
+core.filter(o=>o.isGroup).forEach(o=>batchMeshes(T,o));
 /* state */
-var camGoal=null, levT=0, levV=0, xray=false, running=false, explode=0, angle=0, focus=null, flashId=null;
+var camGoal=null, levT=0, levV=0, xray=false, explode=0, angle=0, focus=null, flashId=null;
 function refresh(){
+  idleFrames=0;
+  core.forEach(o=>o.visible=!sysFilter||sysFilter==="structure");
+  groups.battery.visible=selected==="battery"||sysFilter==="elec"||sim.on;
+  groups.shafts.visible=xray||selected==="shafts";
   Object.keys(groups).forEach(function(id){
     var gr=groups[id], dim=sysFilter&&PARTS[id].s!==sysFilter, shell=xray&&shells.indexOf(id)>=0;
-    gr.userData.pick=!dim&&!shell;
+    gr.userData.pick=gr.visible&&!dim&&!shell;
     gr.traverse(function(m){if(!m.isMesh)return;
       m.material.color.copy(lin(m.userData.c));
       if(sysFilter&&!dim)m.material.color.lerp(lin(SYS[sysFilter].color),0.5);
-      m.material.opacity=dim?0.07:(shell?0.16:1);
+      m.material.transparent=!!(dim||shell);
+      m.material.opacity=dim?0.055:(shell?0.135:1);
       m.material.depthWrite=!(dim||shell);
       m.castShadow=!(dim||shell);
       m.material.emissive.copy(lin(id===flashId?"#2f9e5f":(id===selected?"#c8551b":"#000000")));
@@ -1218,6 +1100,7 @@ function refresh(){
     });
     gr.position.copy(gr.userData.dir).multiplyScalar(explode*0.42);
   });
+  if(views)views.labels();
   decor.forEach(function(m){m.material.opacity=sysFilter?0.1:(xray?0.5:1);m.material.depthWrite=!(sysFilter||xray);m.castShadow=!(sysFilter||xray)});
 }
 function centre(id){var b=new T.Box3().setFromObject(groups[id]);return b.getCenter(new T.Vector3())}
@@ -1240,8 +1123,8 @@ function stepPose(dt){
     if(n==="fpump")o.g.rotation.z=o.x*(0.25+0.25*Math.sin(performance.now()/110));
     o.g.visible=o.s>0.02;
     if(n==="ofNew"||n==="ofOld")o.g.rotation.z=o.x*18});
-  var open=running||(sim.on&&sim.rpm>250),fk=1-Math.exp(-dt*(open?2.5:1.2));
-  foldV+=((open?0:1)-foldV)*fk;PROPB.forEach(function(h){h.rotation.z=-foldV*1.5});
+  var open=Math.abs(helm.state.shaft)>25,fk=1-Math.exp(-dt*(open?2.5:1.2));
+  foldV+=((open?0:1)-foldV)*fk;PROPB.forEach(function(h){h.rotation.z=-foldV*1.50});
   levV+=(levT-levV)*k;LEV.rotation.y=-levV*Math.PI/2;
 }
 api.flash=function(id){flashId=id;refresh();setTimeout(function(){flashId=null;refresh()},1800)};
@@ -1249,14 +1132,20 @@ api.select=function(id,fromPanel){
   selected=id||null;
   if(selected&&sysFilter&&PARTS[selected].s!==sysFilter){sysFilter=null;[].forEach.call($("sys").children,function(c){c.setAttribute("aria-pressed","false")})}
   refresh();renderPart();
-  if(selected){focus=centre(selected);if(sim.on)showTab("tPrac");else if(job.on){}else if(!fromPanel||window.innerWidth>820)showTab("tPart")}
+  if(selected){if(!job.on&&views)views.focus(selected,fromPanel);if(sim.on)showTab("tPrac");else if(job.on){}else showTab("tPart")}
   if(sim.on)renderSel();
 };
 $("bXray").onclick=function(){xray=!xray;this.setAttribute("aria-pressed",xray);refresh()};
-$("bRun").onclick=function(){running=!running;this.setAttribute("aria-pressed",running);this.textContent=running?"Stop engine":"Run engine";if(running&&!xray)$("bXray").click()};
-$("explode").oninput=function(){explode=this.value/100;refresh();if(selected)focus=centre(selected)};
-$("bReset").onclick=function(){cam.position.copy(HOME);focus=TGT.clone()};
-
+var views=installViews({T,cam,ctl,stage,groups,PARTS,SYS,api,refresh,
+  state:()=>({selected,sysFilter,xray,explode,job:job.on,sim:sim.on}),
+  move:(pos,target,instant)=>{camGoal=pos;focus=target;if(instant)api.camSnap()},
+  clear:()=>{selected=null;sysFilter=null;explode=0;xray=false;$("explode").value=0;$("bXray").setAttribute("aria-pressed",false);
+    document.querySelectorAll("[data-sys]").forEach(b=>b.setAttribute("aria-pressed",false));refresh();renderPart();if(sim.on)renderSel()},
+  seeThrough:()=>{if(!xray)$("bXray").click()}
+});
+$("explode").oninput=function(){explode=this.value/100;refresh();views.fit()};
+$("bReset").onclick=api.reset;
+api.pose(POSE0);
 /* picking */
 var ray=new T.Raycaster(), down=null;
 renderer.domElement.addEventListener("pointerdown",function(e){down=[e.clientX,e.clientY]});
@@ -1266,10 +1155,10 @@ renderer.domElement.addEventListener("pointerup",function(e){
   ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),cam);
   var list=[];Object.keys(groups).forEach(function(id){if(groups[id].userData.pick)list.push(groups[id])});
   var hit=ray.intersectObjects(list,true);
-  if(hit.length){var o=hit[0].object;while(o&&!o.userData.id)o=o.parent;api.select(o.userData.id)}
+  var pick=hit.find(h=>{for(let m=h.object;m;m=m.parent)if(!m.visible)return false;return true});if(pick){var o=pick.object;while(o&&!o.userData.id)o=o.parent;api.select(o.userData.id)}
 });
 
-function size(){var w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+function size(){idleFrames=0;var w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();views.resize()}
 window.addEventListener("resize",size);if(window.ResizeObserver)new ResizeObserver(size).observe(stage);size();refresh();
 
 function crankAngle(a){
@@ -1284,6 +1173,8 @@ function crankAngle(a){
   camsh.rotation.x=a/2;
   if(idler)idler.rotation.x=-a*GR_C/GR_I;
 }
+var idleFrames=0, idlePause=0;
+ctl.addEventListener("change",()=>{idleFrames=0});
 var still=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches, last=performance.now();
 /* smoke and steam */
 var PN=90, plist=[], pidx=0, pgeo=new T.SphereGeometry(0.022,8,6), emitAcc=0, steamAcc=0, tGauge=0;
@@ -1302,10 +1193,10 @@ crankAngle(0);
 
 (function loop(now){
   requestAnimationFrame(loop);
-  var dt=Math.min((now-last)/1000,0.05);last=now;
-  if(sim.on){
-    simStep(dt);
-    if(sim.rpm>0){angle+=dt*(2+sim.rpm/3300*14)*(still?0.2:1);crankAngle(angle)}
+  var dt=Math.min((now-last)/1000,0.15);last=now;
+  simStep(dt);helm.step(dt);
+  if(sim.on||sim.rpm>0||helm.state.power){
+    if(sim.rpm>0){angle+=dt*(sim.rpm/3000*15)*(still?0.2:1);crankAngle(angle)}
     var a=(sim.state==="run"?0.0005+sim.vib*0.0035:(sim.state==="crank"&&sim.rpm>0?0.0006:0))*(still?0.3:1),t=now*0.001;
     rig.position.set(Math.sin(t*47)*a,Math.sin(t*61+1)*a,Math.sin(t*53+2)*a);
     rig.rotation.set(sim.fx.tilt+Math.sin(t*39)*a*2,0,Math.sin(t*43)*a*2);
@@ -1316,14 +1207,21 @@ crankAngle(0);
     tGauge+=dt;if(tGauge>0.12){tGauge=0;updateGauges()}
   }else{
     rig.position.set(0,0,0);rig.rotation.set(0,0,0);
-    if(running){angle+=dt*(still?1.5:9);crankAngle(angle)}
   }
   stepParticles(dt);stepPose(dt);
-  var pr=sim.on?sim.rpm:(running?2200:0);spinA+=dt*pr/3300*16*(still?0.2:1);PSPIN.rotation.x=spinA;
-  audioUpdate(pr,sim.on&&sim.state==='crank',sim.on?(sim.fx.rough||0)+(sim.fx.vib||0)*0.5:0,sim.on&&sim.alarms&&sim.alarms.length>0&&sim.state==='run',dt);
-  if(camGoal){cam.position.lerp(camGoal,0.08);if(cam.position.distanceTo(camGoal)<0.01)camGoal=null}
-  if(focus){ctl.target.lerp(focus,0.12);if(ctl.target.distanceTo(focus)<0.002)focus=null}
-  ctl.update();renderer.render(scene,cam);
+  spinA+=dt*helm.state.shaft/3000*15*(still ? .2 : 1);
+  PSPIN.rotation.x=spinA;
+  detailMotion(angle,spinA,sim.throttle,helm.state.gear);
+  const mark=beltPath.getPoint((angle*.075/beltPath.getLength())%1);
+  beltMark.position.set(PX,mark.y,mark.z);beltMark.visible=!job.on;
+  audioUpdate(sim.rpm,sim.state==="crank",(sim.fx.rough||0)+(sim.fx.vib||0)*.5,helm.sounding(),dt);
+  if(camGoal){cam.position.lerp(camGoal,still?1:1-Math.exp(-dt*9));if(cam.position.distanceTo(camGoal)<0.003){cam.position.copy(camGoal);camGoal=null}}
+  if(focus){ctl.target.lerp(focus,still?1:1-Math.exp(-dt*9));if(ctl.target.distanceTo(focus)<0.002){ctl.target.copy(focus);focus=null}}
+  ctl.update();
+  // Keep interaction smooth and avoid redrawing the entire static engine at 60 Hz.
+  if(sim.rpm||sim.state!=="off"||job.on||focus||camGoal||foldV<.999||plist.some(p=>p.visible))idleFrames=0;
+  if(++idleFrames<=5||now-idlePause>400){renderer.render(scene,cam);views.step();idlePause=now}
+
 })(last);
 applyHash();
 })();
