@@ -7,6 +7,7 @@ import {SCEN} from "./data/scenarios.js";
 import {POSE0,PROCS} from "./data/jobs.js";
 import {audioUpdate} from "./audio.js";
 import * as store from "./store.js";
+import * as path from "./path.js";
 import "./shell.js";
 
 /* three.js loads from the CDN (cached by the service worker). If it fails, the text tabs still work. */
@@ -152,12 +153,12 @@ document.querySelector("aside").addEventListener("click",function(e){
   if(b.dataset.job&&typeof startJob==="function"){startJob(b.dataset.job);return}
   if(b.dataset.part){api.select(b.dataset.part,true)}
 });
-var tabs=[["tPart","pPart"],["tSvc","pSvc"],["tFault","pFault"],["tPrac","pPrac"],["tJob","pJob"]];
+var tabs=[["tStart","pStart"],["tPart","pPart"],["tSvc","pSvc"],["tFault","pFault"],["tPrac","pPrac"],["tJob","pJob"]];
 /* ---------- app shell: deep links and progress saved on this device ---------- */
-var curTab="tPart",hashReady=false,TABHASH={tPart:"part",tSvc:"service",tFault:"faults",tPrac:"practice",tJob:"jobs"};
+var curTab="tStart",hashReady=false,TABHASH={tStart:"start",tPart:"part",tSvc:"service",tFault:"faults",tPrac:"practice",tJob:"jobs"};
 function syncHash(){
   if(!hashReady)return;
-  var h=TABHASH[curTab]||"part";
+  var h=TABHASH[curTab]||"start";
   if(curTab==="tPart"&&selected)h+="/"+selected;else if(curTab==="tJob"&&job.on)h+="/"+job.id;
   if(location.hash!=="#"+h)history.replaceState(null,"","#"+h);
 }
@@ -173,7 +174,7 @@ window.addEventListener("hashchange",function(){hashReady=false;applyHash()});
 function recordPrac(firstTry){
   var p=store.get("prac",{solved:0,first:0,shown:0});
   if(firstTry===null)p.shown++;else{p.solved++;if(firstTry)p.first++}
-  store.set("prac",p);
+  store.set("prac",p);path.render();
 }
 function pracStats(){
   var p=store.get("prac",null);if(!p||!(p.solved+p.shown))return "";
@@ -182,11 +183,12 @@ function pracStats(){
 function recordJob(pr){
   var first=0;job.tries.forEach(function(t){if(t===1)first++});
   var all=store.get("jobs",{}),r=all[pr.id]||{runs:0,best:0};
-  r.runs++;r.best=Math.max(r.best,first);r.last=new Date().toISOString().slice(0,10);all[pr.id]=r;store.set("jobs",all);
+  r.runs++;r.best=Math.max(r.best,first);r.last=new Date().toISOString().slice(0,10);all[pr.id]=r;store.set("jobs",all);path.render();
 }
 function jobBest(p){var r=store.get("jobs",{})[p.id];return r?"Best "+r.best+"/"+p.steps.length+" · done "+r.runs+"×":p.steps.length+" steps"}
 
-function showTab(id){curTab=id;tabs.forEach(function(t){$(t[0]).setAttribute("aria-selected",t[0]===id);$(t[1]).hidden=t[0]!==id});syncHash()}
+function showTab(id){curTab=id;tabs.forEach(function(t){$(t[0]).setAttribute("aria-selected",t[0]===id);$(t[1]).hidden=t[0]!==id});syncHash();
+  if(id==="tSvc")path.mark("svc");else if(id==="tFault")path.mark("faults")}
 tabs.forEach(function(t){$(t[0]).onclick=function(){showTab(t[0])}});
 Object.keys(SYS).forEach(function(k){
   var b=document.createElement("button");b.dataset.sys=k;b.setAttribute("aria-pressed","false");
@@ -220,10 +222,12 @@ var DF={
   starter:"Cables tight and clean.",
   alternator:"Wiring tight, no damage."
 };
+var drove=false;
 var sim={on:false,sc:null,fx:fxOf(),state:"off",rpm:0,rpmShown:0,temp:25,oilP:0,volts:12.6,t:0,tc:0,tr:0,throttle:0,msg:"",wrong:0,seen:{},nSeen:0,log:[],fb:"",done:false,revealed:false,alarms:[],smoke:"none",smokeI:0,vib:0,steam:false,last:-1};
 function simStep(dt){
   var s=sim,f=s.fx,lerp=function(a,b,k){return a+(b-a)*Math.min(1,k)};
   s.t+=dt;
+  if(s.state==="run"&&helm&&helm.state.gear&&!drove){drove=true;path.mark("drive")}
   if(s.state==="crank"){
     s.tc+=dt;
     if(f.noCrank||f.clickOnly){if(s.tc>2.5)s.state="off";s.rpm=0;s.volts=lerp(s.volts,f.clickOnly?12.3:f.crankV,dt*8)}
@@ -276,6 +280,13 @@ function updateGauges(){
   if(sim.alarms.length){al.hidden=false;al.textContent="Alarm: "+sim.alarms.map(function(a){return a[0]}).join(", ");al.className="alarm"+(sim.alarms.every(function(a){return a[1]})?" warn":"")}
   else al.hidden=true;
   if($("simMsg").textContent!==sim.msg)$("simMsg").textContent=sim.msg;
+  pracSteps();
+}
+function pracSteps(){
+  var ps=$("pstep");if(!ps)return;
+  if(sim.state!=="off")sim.ran=true;
+  var d=[true,!!sim.ran,sim.nSeen>0,sim.done],cur=d.indexOf(false);
+  [].forEach.call(ps.children,function(li,i){li.className=d[i]?"ok":i===cur?"cur":""});
 }
 function findingFor(id){
   var o=sim.sc.find&&sim.sc.find[id];
@@ -301,14 +312,14 @@ function renderPrac(){
       '<div><button class="primary" data-act="new">Start a fault</button></div>'+pracStats();
   }else{
     var sc=s.sc,sv=serviceFor(sc.part);
-    h='<h2>Fault finding practice</h2><div><h3>Customer report</h3><p>'+esc(SYMPTOMS[sc.sym][0])+'</p></div>';
+    h='<h2>Fault finding practice</h2><ol class="pstep" id="pstep">'+["Report","Run","Inspect","Diagnose"].map(function(t,i){return '<li data-i="'+i+'">'+t+'</li>'}).join("")+'</ol><div class="report"><h3>Customer report</h3><p>'+esc(SYMPTOMS[sc.sym][0])+'</p></div>';
     if(s.done){
       h+='<section class="res'+(s.revealed?' rev':'')+'"><h3>'+(s.revealed?'The answer':'Correct')+'</h3><p><b>'+esc(CAUSES[sc.c][0])+'</b></p><p>'+esc(sc.why)+'</p>'+
         '<div><h3>Fix</h3><p>'+esc(sc.fix)+'</p></div>'+
         (sv.length?'<div><h3>Prevented by</h3><p>'+sv.map(esc).join("<br>")+'</p></div>':'')+(sc.part==="rawpump"?'<div><button data-job="impeller">Walk through the repair</button></div>':'')+
         '<p class="muted">'+(s.revealed?'Answer shown.':'Wrong answers: '+s.wrong+'. Parts inspected: '+s.nSeen+'.')+' Start the engine to confirm it now runs normally.</p></section>';
     }
-    h+='<section class="card"><h3>Engine</h3><div class="row2"><button data-act="cool">Let it cool</button></div>'+
+    h+='<section class="card"><h3>Engine</h3><div class="row2"><button data-act="cool" title="Skip the wait and bring the engine to a safe temperature">Fast cool-down</button></div>'+
       '<p class="muted">Use the helm above for start, stop, alarms and throttle.</p>'+
       GAUGES.map(function(g){return '<div class="gauge" id="gr_'+g[0]+'"><span class="gl">'+g[1]+'</span><span class="gt"><i id="gf_'+g[0]+'"></i></span><b id="gv_'+g[0]+'"></b></div>'}).join("")+
       '<div class="chips"><span class="tag" id="cState"></span><span class="tag" id="cSmoke"></span><span class="tag" id="cVib"></span></div>'+
@@ -327,7 +338,7 @@ function newFault(){
   if(job.on)endJob();
   var pool=SCEN.filter(function(x){return x!==sim.last}),sc=pool[Math.floor(Math.random()*pool.length)];
   sim.on=true;sim.sc=sc;sim.last=sc;sim.fx=fxOf(sc.fx);sim.state="off";sim.rpm=0;sim.rpmShown=0;sim.temp=25;sim.oilP=0;sim.volts=sc.fx.volts0||12.6;
-  sim.t=0;sim.tc=0;sim.tr=0;sim.msg="Engine is cold and stopped. Press Start.";sim.wrong=0;sim.seen={};sim.nSeen=0;sim.log=[];sim.fb="";sim.done=false;sim.revealed=false;sim.alarms=[];
+  sim.t=0;sim.tc=0;sim.tr=0;sim.msg="Engine is cold and stopped. Press Start.";sim.wrong=0;sim.ran=false;sim.seen={};sim.nSeen=0;sim.log=[];sim.fb="";sim.done=false;sim.revealed=false;sim.alarms=[];
   helm.reset(true);api.reset();renderPrac();showTab("tPrac");
 }
 function pracAction(a,b){
@@ -343,7 +354,7 @@ function pracAction(a,b){
   else if(a==="cool"){if(s.state!=="off")s.msg="Stop the engine first.";else{s.temp=Math.min(s.temp,30);s.msg="Thirty minutes later the engine is cold."}}
   else if(a==="inspect"){
     var id=selected;if(!id)return;
-    if(id==="heatex"&&s.temp>60){s.msg="The engine is hot. Opening the coolant cap now can scald. Stop the engine and use Let it cool first.";return}
+    if(id==="heatex"&&s.temp>60){s.msg="The engine is hot. Opening the coolant cap now can scald. Stop the engine and use Fast cool-down first.";return}
     var txt=findingFor(id);
     s.log=s.log.filter(function(l){return l.id!==id});s.log.unshift({id:id,txt:txt});
     if(!s.seen[id]){s.seen[id]=1;s.nSeen++}
@@ -443,10 +454,20 @@ $("pJob").addEventListener("click",function(e){var b=e.target.closest("button");
 renderJob();
 
 var helm=createHelm(sim,pracAction,()=>job.on);
+/* Compact helm: a slim strip so the training panes get the height. The choice is remembered. */
+function setCompact(on){
+  $("helm").classList.toggle("compact",on);
+  $("helmToggle").setAttribute("aria-expanded",String(!on));
+  $("helmToggle").title=on?"Show the full helm":"Shrink the helm to a strip";
+  $("helmToggle").setAttribute("aria-label",$("helmToggle").title);
+}
+$("helmToggle").onclick=function(){var on=!$("helm").classList.contains("compact");store.set("helmCompact",on);setCompact(on)};
+setCompact(store.get("helmCompact",innerWidth>820&&innerHeight<900));
+path.init({showTab:showTab,expandHelm:function(){setCompact(false);$("helm").scrollIntoView({block:"nearest",behavior:"smooth"});$("power").focus({preventScroll:true})}});
 function noGL(){
   $("stage").style.display="none";
   $("tPrac").hidden=$("tJob").hidden=true;$("nogl").hidden=false;
-  api.select=function(id){selected=id;renderPart();showTab("tPart")};applyHash();
+  api.select=function(id){selected=id;if(id)path.mark("part",id);renderPart();showTab("tPart")};applyHash();
   let t=performance.now();
   setInterval(function(){const n=performance.now(),dt=Math.min((n-t)/1000,.25);t=n;simStep(dt);helm.step(dt);audioUpdate(sim,helm.state.gear,helm.sounding())},50);
 }
@@ -1143,6 +1164,7 @@ function stepPose(dt){
 api.flash=function(id){flashId=id;refresh();setTimeout(function(){flashId=null;refresh()},1800)};
 api.select=function(id,fromPanel){
   selected=id||null;
+  if(selected)path.mark("part",selected);
   if(selected&&sysFilter&&PARTS[selected].s!==sysFilter){sysFilter=null;[].forEach.call($("sys").children,function(c){c.setAttribute("aria-pressed","false")})}
   refresh();renderPart();
   if(selected){if(!job.on&&views)views.focus(selected,fromPanel);if(sim.on)showTab("tPrac");else if(job.on){}else showTab("tPart")}

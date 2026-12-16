@@ -9,7 +9,8 @@ let soundOn=store.get('sound',true), audio=null;
 const sampleUrl=new URL('./penta-md22.wav',import.meta.url);
 function showSound(){
   button.setAttribute('aria-pressed',String(soundOn));
-  button.textContent=soundOn?'Sound on':'Sound off';
+  button.innerHTML=soundOn?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4zM16 9q2 3 0 6M18.5 6.5q4 5.5 0 11"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4zM16 9l5 6M21 9l-5 6"/></svg>';
+  button.title=soundOn?'Sound on':'Sound off';
 }
 showSound();
 
