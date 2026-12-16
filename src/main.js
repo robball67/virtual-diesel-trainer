@@ -448,7 +448,7 @@ function noGL(){
   $("tPrac").hidden=$("tJob").hidden=true;$("nogl").hidden=false;
   api.select=function(id){selected=id;renderPart();showTab("tPart")};applyHash();
   let t=performance.now();
-  setInterval(function(){const n=performance.now(),dt=Math.min((n-t)/1000,.25);t=n;simStep(dt);helm.step(dt);audioUpdate(sim.rpm,sim.state==="crank",0,helm.sounding(),dt)},50);
+  setInterval(function(){const n=performance.now(),dt=Math.min((n-t)/1000,.25);t=n;simStep(dt);helm.step(dt);audioUpdate(sim,helm.state.gear,helm.sounding())},50);
 }
 /* ---------- 3D ---------- */
 if(!THREE){noGL();return}
@@ -585,22 +585,35 @@ add(g,rbox(.08,.03,.09,.006),GREEN,[-.26,.295,.178]);
 var ab=osub("abolt",[0,0,0],[0,1,0]);g.add(ab);
 bolt(ab,[-0.26,0.452,0.185],null,0.01,0.012);bolt(ab,[-0.26,0.31,0.185],null,0.01,0.012);bolt(ab,[-0.27,0.495,0.12],null,0.01,0.012);
 
+// One set of centre lines and pitch radii drives both the belt and the wheels.
+// The pitch line runs 5.5 mm above the metal radius, through the belt section.
+const pulleys=[['crankpulley',.20,0,.075],['circpump',.47,0,.052],['alternator',.36,.22,.036]];
+const pitchRadius=r=>r+.0055;
+const crankPitch=pitchRadius(pulleys[0][3]);
 var beltPath,beltMark;
 g=part("belt",[-0.9,0,0]);
 (function(){
-  var circ=[[0,0.20,0.075],[0,0.47,0.052],[0.22,0.36,0.036]], pts=[];
-  circ.forEach(function(c){for(var k=0;k<28;k++){var t=k/28*Math.PI*2;pts.push([c[0]+(c[2]+0.0055)*Math.sin(t),c[1]+(c[2]+0.0055)*Math.cos(t)])}});
+  var pts=[];
+  for(const [,y,z,r] of pulleys){
+    for(let i=0;i<96;i++){
+      const t=i/96*Math.PI*2;
+      pts.push([z+pitchRadius(r)*Math.sin(t),y+pitchRadius(r)*Math.cos(t)]);
+    }
+  }
   pts.sort(function(a,b){return a[0]-b[0]||a[1]-b[1]});
   function cr(o,a,b){return (a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0])}
   var lo=[],up=[],k;
   for(k=0;k<pts.length;k++){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],pts[k])<=0)lo.pop();lo.push(pts[k])}
   for(k=pts.length-1;k>=0;k--){while(up.length>=2&&cr(up[up.length-2],up[up.length-1],pts[k])<=0)up.pop();up.push(pts[k])}
   up.pop();lo.pop();var h=lo.concat(up);
-  var path=h.map(function(p){return [0,p[1],p[0]]});
+  // The hull winds counterclockwise in (z,y). Reverse it so the top run
+  // travels toward +z, the tangent of a positive rotation about the crank's X axis.
+  var path=h.reverse().map(function(p){return [0,p[1],p[0]]});
   beltPath=new T.CurvePath();
   path.forEach((p,i)=>beltPath.add(new T.LineCurve3(new T.Vector3(...p),new T.Vector3(...path[(i+1)%path.length]))));
   var bgeo=new T.TubeGeometry(beltPath,220,.0045,10,true);
-  beltMark=add(g,rbox(.023,.007,.009,.001),GREY,[PX,.345,-.07]);
+  // A single light witness mark remains visible on the face and edge.
+  beltMark=add(g,rbox(.031,.0098,.008,.001),PALE,[PX,0,0]);
   [["beltOld",{c:"#3b352e",r:0.95,m:0}],["beltNew",RUBBER]].forEach(function(q){var bs=osub(q[0],[0,0,0],[-1,0,0]);g.add(bs);var m=add(bs,bgeo,q[1],[PX,0,0]);m.scale.x=3.2});
   OJ.beltNew.x=0.22;OJ.beltNew.tx=0.22;OJ.beltNew.s=0;OJ.beltNew.ts=0;
 })();
@@ -1072,7 +1085,7 @@ var idler=null, GR_C=0.028, GR_I=0.05;
   add(rig,rbox(0.05,0.04,0.05,0.008),CAST,[-0.27,0.15,-0.09]);
 })();
 
-var detailMotion=buildDetails({T,groups,part,add,rbox,cyl,hex,lathe,tube,hose,clampAt,bolt,AX,AZ,GREEN,GREENL,STEEL,ALU,BLACK,CAST,RUBBER,RED,BRASS,WHITE,YEL,ZINC,OJ,PSPIN});
+var detailMotion=buildDetails({T,pulleys,pitchRadius,crankPitch,groups,part,add,rbox,cyl,hex,lathe,tube,hose,clampAt,bolt,AX,AZ,GREEN,GREENL,STEEL,ALU,BLACK,CAST,RUBBER,RED,BRASS,WHITE,YEL,ZINC,OJ,PSPIN});
 var core=rig.children.filter(o=>!o.userData.id);
 shells.push("driveupper","leg","lower","anode","seal");
 beltMark.userData.moves=true;
@@ -1195,8 +1208,11 @@ crankAngle(0);
   requestAnimationFrame(loop);
   var dt=Math.min((now-last)/1000,0.15);last=now;
   simStep(dt);helm.step(dt);
+  // Keep the fastest five-hole pulley below half a hole pitch per frame,
+  // even on slow displays. All rotating components share this teaching time scale.
+  const phase=Math.min(dt*15/3000,.30/Math.max(1,sim.rpm))*(still ? .2 : 1);
   if(sim.on||sim.rpm>0||helm.state.power){
-    if(sim.rpm>0){angle+=dt*(sim.rpm/3000*15)*(still?0.2:1);crankAngle(angle)}
+    if(sim.rpm>0){angle+=sim.rpm*phase;crankAngle(angle)}
     var a=(sim.state==="run"?0.0005+sim.vib*0.0035:(sim.state==="crank"&&sim.rpm>0?0.0006:0))*(still?0.3:1),t=now*0.001;
     rig.position.set(Math.sin(t*47)*a,Math.sin(t*61+1)*a,Math.sin(t*53+2)*a);
     rig.rotation.set(sim.fx.tilt+Math.sin(t*39)*a*2,0,Math.sin(t*43)*a*2);
@@ -1209,12 +1225,15 @@ crankAngle(0);
     rig.position.set(0,0,0);rig.rotation.set(0,0,0);
   }
   stepParticles(dt);stepPose(dt);
-  spinA+=dt*helm.state.shaft/3000*15*(still ? .2 : 1);
+  spinA+=helm.state.shaft*phase;
   PSPIN.rotation.x=spinA;
   detailMotion(angle,spinA,sim.throttle,helm.state.gear);
-  const mark=beltPath.getPoint((angle*.075/beltPath.getLength())%1);
-  beltMark.position.set(PX,mark.y,mark.z);beltMark.visible=!job.on;
-  audioUpdate(sim.rpm,sim.state==="crank",(sim.fx.rough||0)+(sim.fx.vib||0)*.5,helm.sounding(),dt);
+  const u=(angle*crankPitch/beltPath.getLength())%1;
+  const mark=beltPath.getPoint(u), tangent=beltPath.getTangent(u);
+  beltMark.position.set(PX,mark.y,mark.z);
+  beltMark.rotation.x=Math.atan2(-tangent.y,tangent.z);
+  beltMark.visible=!job.on;
+  audioUpdate(sim,helm.state.gear,helm.sounding());
   if(camGoal){cam.position.lerp(camGoal,still?1:1-Math.exp(-dt*9));if(cam.position.distanceTo(camGoal)<0.003){cam.position.copy(camGoal);camGoal=null}}
   if(focus){ctl.target.lerp(focus,still?1:1-Math.exp(-dt*9));if(ctl.target.distanceTo(focus)<0.002){ctl.target.copy(focus);focus=null}}
   ctl.update();
