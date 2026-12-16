@@ -1,4 +1,7 @@
 /* The simulation, fault exercises and panel all use the same engine state. */
+import {READY_SECONDS,soundReady,cancelReady} from "./audio.js";
+// The manual describes the logo and two signals. The interval is illustrative.
+const CHECK_SECONDS=1.55;
 const $=id=>document.getElementById(id);
 export const REDUCTION=2.19;
 function dial(){
@@ -27,6 +30,9 @@ function dial(){
   <rect id="lcd" x="73" y="154" width="94" height="38" rx="2" fill="#515640"/>
   <g id="display" fill="#15241d" style="display:none"><text id="digits" x="123" y="178" font-family="Menlo,monospace" font-size="25" font-weight="bold" letter-spacing="2">0</text>
     <text id="indicator" x="120" y="189" font-size="8.3" font-weight="bold" letter-spacing="1">RPM</text></g>
+  <g id="logo" fill="#15241d" style="display:none" font-family="Georgia,serif" font-size="15" font-weight="bold">
+    <text x="120" y="171">VOLVO</text><text x="120" y="187">PENTA</text>
+  </g>
   <g id="needle" transform="rotate(-120 120 120)">
     <path d="M121 32l4 99h-7z" fill="#000" opacity=".65"/>
     <path d="M119 30h2l3 102h-8z" fill="#e94424"/><path d="M119 30h1v101h-4z" fill="#ff7343"/>
@@ -37,7 +43,7 @@ function dial(){
 }
 export function createHelm(s,action,blocked){
   dial();
-  const h={power:false,gear:0,brightness:5,lit:true,contrast:2,ack:'',test:false,shaft:0,preheat:0,notify:'',until:0};
+  const h={power:false,checking:0,gear:0,brightness:5,lit:true,contrast:2,ack:'',test:false,shaft:0,preheat:0,notify:'',until:0};
   const alarms=()=>h.power?[...s.alarms.map(a=>a[0]),...(h.test?['Test alarm']:[])].join(' · '):'';
   const say=(a)=>{h.notify=a;h.until=performance.now()+2600;paint()};
   const speed=()=>Math.max(0,Math.round(s.rpmShown/10)*10);
@@ -47,11 +53,14 @@ export function createHelm(s,action,blocked){
     const warn=alarms(),run=s.state==='run',turn=s.state==='crank',v=speed(),job=blocked();
     if(warn!==h.ack)h.ack='';
     const alert=warn&&!h.ack;
-    const status=!h.power?'Off':turn?'Cranking':run?(s.throttle===0?'Idle':'Running'):'Ready';
+    const status=!h.power?'Off':h.checking?'Checking':turn?'Cranking':run?(s.throttle===0?'Idle':'Running'):'Ready';
     text('state',status);$('state').dataset.mode=run?'run':h.power?'ready':'off';
     text('shaft',['Astern','Shaft','Ahead'][h.gear+1]+' '+Math.round(Math.abs(h.shaft))+' rpm');
     $('needle').setAttribute('transform','rotate('+(-120+Math.min(v,4000)*.06)+' 120 120)');
-    $('display').style.display=h.power?'':'none';
+    $('display').style.display=h.power&&!h.checking?'':'none';
+    $('logo').style.display=h.checking?'':'none';
+    $('start').disabled=!!h.checking;
+    $('start').title=h.checking?'Wait for the two ready beeps':'';
     $('lcd').setAttribute('fill',!h.power?'#525643':!h.lit?'#889078':['#8a967a','#a4b88c','#b6cf99','#c7e4ac','#d6f1b7'][h.brightness-1]);
     $('display').style.opacity=.65+h.contrast*.17;
     $('tach').style.color=h.power&&h.lit?'hsl(45 56% '+(58+h.brightness*7)+'%)':'#c5c5bd';
@@ -61,7 +70,7 @@ export function createHelm(s,action,blocked){
     $('power').setAttribute('aria-pressed',String(h.power));
     $('start').classList.toggle('lit',turn);
     $('dim').classList.toggle('lit',!!warn);
-    $('testAlarm').disabled=!h.power; text('testAlarm',h.test?'Clear test':'Test alarm');
+    $('testAlarm').disabled=!h.power||!!h.checking; text('testAlarm',h.test?'Clear test':'Test alarm');
     $('throttle').disabled=!run;
     text('demand',s.throttle?Math.round(s.throttle*100)+'%':'Idle');
     $('throttle').value=Math.round(s.throttle*100);
@@ -69,6 +78,7 @@ export function createHelm(s,action,blocked){
     document.querySelectorAll('[data-gear]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.gear===h.gear)));
     let hint=job?'Guided job active. End the job to use the helm.':
       !h.power?'Press ON/OFF to power the panel.':
+      h.checking?'Panel check · Wait for two beeps or the Ready light.':
       turn?(s.fx.clickOnly||s.fx.noCrank||s.tc>3?s.msg:'Starter engaged. Watch the needle rise.'):
       !run?(s.rpm>30?'Engine slowing down.':h.gear?'Select neutral (N) before starting.':'In neutral. Press START to crank the engine.'):
       !h.gear?(s.throttle?'Return to idle to select a gear.':'Neutral · Select F or R to engage the propeller.'):
@@ -78,18 +88,23 @@ export function createHelm(s,action,blocked){
     $('advice').classList.toggle('warning',!!warn);text('advice',hint);
   }
   function reset(power=false){
-    Object.assign(h,{power,gear:0,ack:'',test:false,shaft:0,preheat:0,until:0});
+    cancelReady();
+    Object.assign(h,{power,checking:0,gear:0,ack:'',test:false,shaft:0,preheat:0,until:0});
     Object.assign(s,{state:'off',rpm:0,rpmShown:0,tc:0,tr:0,throttle:0,alarms:[],temp:25,oilP:0,volts:s.fx.volts0,smoke:'none',steam:false,vib:0});
     paint();
   }
   $('power').onclick=()=>{
     if(blocked())return say('End the guided job first.');
     if(s.state!=='off'||s.rpm>30)return say('Stop the engine before switching off.');
-    h.power=!h.power;h.preheat=0;h.ack='';h.test=false;h.until=0;paint();
+    cancelReady();
+    h.power=!h.power;
+    h.checking=h.power?CHECK_SECONDS+READY_SECONDS:0;
+    h.preheat=0;h.ack='';h.test=false;h.until=0;paint();
   };
   $('start').onclick=()=>{
     if(blocked())return say('End the guided job first.');
     if(!h.power)return say('Switch ON/OFF on first.');
+    if(h.checking)return;
     if(s.state!=='off'||s.rpm>30)return say('The engine is already turning.');
     if(h.gear||s.throttle)return say('Select neutral and idle to start.');
     h.preheat=s.temp<50?20:0;h.until=0;action('start');paint();
@@ -122,6 +137,15 @@ export function createHelm(s,action,blocked){
   $('throttle').oninput=e=>{if(s.state==='run')s.throttle=Number(e.target.value)/100;h.until=0;paint()};
   let clock=0;
   function step(dt){
+    if(h.checking>0){
+      const before=h.checking;
+      h.checking=Math.max(0,before-dt);
+      if(before>READY_SECONDS&&h.checking<=READY_SECONDS){
+        soundReady();
+        h.checking=READY_SECONDS;
+      }
+      if(!h.checking){h.until=0;paint()}
+    }
     h.preheat=Math.max(0,h.preheat-dt);
     h.shaft+=(rpm()-h.shaft)*(1-Math.exp(-dt*6));
     if(Math.abs(h.shaft)<.5)h.shaft=0;

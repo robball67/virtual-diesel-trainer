@@ -1,45 +1,160 @@
-/* Synthesised sound: firing pulses, injector clatter, starter, alarm. */
+/* A Volvo Penta MD22 recorded aboard a sailboat by AugustSandberg (CC0).
+   https://freesound.org/people/AugustSandberg/sounds/264864/
+   Processed to 41 complete four-stroke cycles at about 915 rpm.
+   Ready tones, solenoid, cranking and fault cues are trainer effects. */
 import * as store from "./store.js";
-var $=function(id){return document.getElementById(id)};
-var AU={ctx:null,on:store.get("sound",true)};
-$("bSnd").setAttribute("aria-pressed",AU.on);$("bSnd").textContent=AU.on?"Sound on":"Sound off";
-function audioInit(){
-  if(AU.ctx||!AU.on)return;
-  try{
-    var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
-    var c=new AC(),m=c.createGain();m.gain.value=0.9;m.connect(c.destination);
-    var lp=c.createBiquadFilter();lp.type="lowpass";lp.frequency.value=400;lp.Q.value=0.7;
-    var eg=c.createGain();eg.gain.value=0;lp.connect(eg);eg.connect(m);
-    var o1=c.createOscillator();o1.type="sawtooth";var g1=c.createGain();g1.gain.value=1;o1.connect(g1);g1.connect(lp);
-    var o2=c.createOscillator();o2.type="square";var g2=c.createGain();g2.gain.value=0.5;o2.connect(g2);g2.connect(lp);
-    var nb=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=nb.getChannelData(0);for(var k=0;k<d.length;k++)d[k]=Math.random()*2-1;
-    var ns=c.createBufferSource();ns.buffer=nb;ns.loop=true;
-    var bp=c.createBiquadFilter();bp.type="bandpass";bp.frequency.value=1500;bp.Q.value=0.8;
-    var cg=c.createGain();cg.gain.value=0;
-    var lfo=c.createOscillator();lfo.type="square";var lg=c.createGain();lg.gain.value=0;lfo.connect(lg);lg.connect(cg.gain);
-    ns.connect(bp);bp.connect(cg);cg.connect(m);
-    var so=c.createOscillator();so.type="sawtooth";var sg=c.createGain();sg.gain.value=0;
-    var sf=c.createBiquadFilter();sf.type="bandpass";sf.frequency.value=900;sf.Q.value=1.5;so.connect(sf);sf.connect(sg);sg.connect(m);
-    var ao=c.createOscillator();ao.type="square";ao.frequency.value=880;var ag=c.createGain();ag.gain.value=0;ao.connect(ag);ag.connect(m);
-    [o1,o2,ns,lfo,so,ao].forEach(function(n){n.start()});
-    AU.ctx=c;AU.m=m;AU.lp=lp;AU.eg=eg;AU.o1=o1;AU.o2=o2;AU.cg=cg;AU.lfo=lfo;AU.lg=lg;AU.bp=bp;AU.so=so;AU.sg=sg;AU.ag=ag;AU.t=0;
-  }catch(e){AU.ctx=null}
+
+const button=document.getElementById('bSnd');
+let soundOn=store.get('sound',true), audio=null;
+const sampleUrl=new URL('./penta-md22.wav',import.meta.url);
+function showSound(){
+  button.setAttribute('aria-pressed',String(soundOn));
+  button.textContent=soundOn?'Sound on':'Sound off';
 }
-["pointerdown","keydown"].forEach(function(ev){document.addEventListener(ev,function(){audioInit();if(AU.ctx&&AU.ctx.state==="suspended")AU.ctx.resume()},true)});
-$("bSnd").onclick=function(){AU.on=!AU.on;store.set("sound",AU.on);this.setAttribute("aria-pressed",AU.on);this.textContent=AU.on?"Sound on":"Sound off";
-  if(AU.ctx)AU.m.gain.setTargetAtTime(AU.on?0.9:0,AU.ctx.currentTime,0.05);else audioInit()};
-export function audioUpdate(rpm,starter,rough,alarm,dt){
-  var c=AU.ctx;if(!c||c.state!=="running")return;var t=c.currentTime;AU.t+=dt;
-  var run=rpm>120&&!starter,fire=Math.max(rpm,1)/60*2;
-  fire*=1+rough*0.04*Math.sin(AU.t*9);
-  var load=Math.min(rpm/3300,1);
-  AU.o1.frequency.setTargetAtTime(fire,t,0.04);AU.o2.frequency.setTargetAtTime(fire*0.5,t,0.04);
-  AU.lp.frequency.setTargetAtTime(260+load*900,t,0.1);
-  AU.eg.gain.setTargetAtTime(run?0.10+load*0.16:0,t,0.12);
-  AU.lfo.frequency.setTargetAtTime(fire,t,0.04);
-  AU.cg.gain.setTargetAtTime(run?0.03+load*0.06:0,t,0.12);AU.lg.gain.setTargetAtTime(run?0.03+load*0.06:0,t,0.12);
-  AU.bp.frequency.setTargetAtTime(1200+load*1500,t,0.1);
-  AU.so.frequency.setTargetAtTime(110+rpm*0.35,t,0.05);
-  AU.sg.gain.setTargetAtTime(starter&&rpm>20?0.07:0,t,0.08);
-  AU.ag.gain.setTargetAtTime(alarm&&(AU.t%0.8)<0.25?0.035:0,t,0.01);
+showSound();
+
+function gainTo(ctx,to,level=0){
+  const g=ctx.createGain();
+  g.gain.value=level;
+  g.connect(to);
+  return g;
+}
+function filter(ctx,to,type,hz,q){
+  const f=ctx.createBiquadFilter();
+  f.type=type; f.frequency.value=hz; f.Q.value=q; f.connect(to);
+  return f;
+}
+function source(ctx,buffer,out,loop=false){
+  const s=ctx.createBufferSource();
+  s.buffer=buffer; s.loop=loop; s.connect(out);
+  return s;
+}
+function pcm(ctx,seconds,fn){
+  const buf=ctx.createBuffer(1,Math.round(ctx.sampleRate*seconds),ctx.sampleRate);
+  const data=buf.getChannelData(0);
+  for(let i=0;i<data.length;i++)data[i]=fn(i/ctx.sampleRate);
+  return buf;
+}
+
+const tau=2*Math.PI;
+const envelope=(t,length,attack,release)=>Math.max(0,Math.min(1,t/attack,(length-t)/release));
+function panelTone(t){
+  const a=tau*1750*t;
+  return envelope(t,.145,.004,.009)*(.105*Math.sin(a)+.022*Math.sin(a*2)+.009*Math.sin(a*3));
+}
+// A loaded starter speeds up between compression strokes. Seven pulses per
+// loop give 280 rpm on the four-cylinder engine (two compressions per turn).
+function starterSound(t){
+  const cycle=t*28/3,theta=tau*cycle,stroke=cycle%1;
+  const whine=tau*cycle*20-2.6*Math.sin(theta);
+  const compression=Math.exp(-stroke*7);
+  return .075*(1-.48*Math.cos(theta))*(Math.sin(whine)+.35*Math.sin(whine*2))
+    +compression*(.23*Math.sin(theta*8)+.11*(Math.random()*2-1));
+}
+// If a download fails, keep a quiet four-cylinder pulse train for offline use.
+function fallback(t){
+  const phase=t*915/30%1;
+  return Math.exp(-5*phase)*(.38*Math.sin(tau*phase*2)+.13*Math.sin(tau*phase*8)+.12*(Math.random()*2-1));
+}
+function installLoop(a,buf,reference){
+  const {ctx}=a;
+  const motor=source(ctx,buf,a.tone,true);
+  // The full-speed track carries the firing cadence. At high revs mix back
+  // some slower mechanical texture above the firing harmonics.
+  const texture=source(ctx,buf,a.high,true);
+  motor.start();texture.start(0,buf.duration*.43);
+  Object.assign(a,{motor,texture,reference});
+}
+async function loadEngine(a){
+  try{
+    const r=await fetch(sampleUrl);
+    if(!r.ok)throw Error('HTTP '+r.status);
+    const buf=await a.ctx.decodeAudioData(await r.arrayBuffer());
+    installLoop(a,buf,41*120/buf.duration);
+  }catch(err){
+    console.warn('Using backup diesel sound',err);
+    installLoop(a,pcm(a.ctx,60/915*16,fallback),915);
+  }
+}
+
+function unlock(){
+  if(!soundOn)return;
+  if(!audio){
+    const Context=window.AudioContext||window.webkitAudioContext;
+    if(!Context)return;
+    try{
+      const ctx=new Context();
+      const master=gainTo(ctx,ctx.destination,.85);
+      const engine=gainTo(ctx,master);
+      const tone=filter(ctx,engine,'lowpass',5000,.62);
+      const textureLevel=gainTo(ctx,master);
+      const high=filter(ctx,textureLevel,'highpass',650,.65);
+      const crank=gainTo(ctx,master);
+      const starter=source(ctx,pcm(ctx,.75,starterSound),crank,true);
+      starter.start();
+      const alarm=gainTo(ctx,master),buzzer=ctx.createOscillator();
+      buzzer.frequency.value=1050; buzzer.type='triangle';
+      buzzer.connect(alarm);buzzer.start();
+      const click=pcm(ctx,.085,t=>Math.exp(-75*t)*(.39*Math.sin(tau*304*t)+.32*(Math.random()*2-1)));
+      audio={ctx,master,engine,tone,textureLevel,high,crank,starter,alarm,click,
+        lastState:'off',nextClick:0,ready:null};
+      loadEngine(audio);
+    }catch(e){console.warn('Audio unavailable',e);return}
+  }
+  if(audio.ctx.state!=='running')audio.ctx.resume().catch(()=>{});
+}
+for(const ev of ['pointerdown','keydown','click'])document.addEventListener(ev,unlock,true);
+button.onclick=()=>{
+  soundOn=!soundOn;
+  showSound();store.set('sound',soundOn);
+  if(soundOn)unlock();
+  else cancelReady();
+  if(audio)audio.master.gain.setTargetAtTime(soundOn ? .85:0,audio.ctx.currentTime,.008);
+};
+
+// Two short, equal-pitch piezo pulses. The whole cue can be cancelled on
+// power-off, reset, mute or a change of exercise without stale callbacks.
+export const READY_SECONDS=.42;
+export function cancelReady(){
+  if(!audio?.ready)return;
+  audio.ready.stop();audio.ready=null;
+}
+export function soundReady(){
+  cancelReady();
+  if(!soundOn||!audio||audio.ctx.state!=='running')return;
+  const a=audio;
+  const buf=pcm(a.ctx,READY_SECONDS,t=>panelTone(t<.275?t:t-.275));
+  a.ready=source(a.ctx,buf,a.master);
+  a.ready.start();
+}
+
+export function audioUpdate(sim,gear,warning){
+  const a=audio;
+  if(!a||a.ctx.state!=='running')return;
+  const {ctx}=a,now=ctx.currentTime;
+  const aim=(p,v,smooth=.045)=>p.setTargetAtTime(v,now,smooth);
+  const {rpm,state,fx}=sim,cranking=state==='crank',running=state==='run';
+  const turning=cranking&&!fx.noCrank&&!fx.clickOnly;
+  if(cranking&&(a.lastState!=='crank'||(fx.noCrank&&now>=a.nextClick))){
+    source(ctx,a.click,a.master).start();a.nextClick=now+.125;
+  }
+  a.lastState=state;
+  aim(a.crank.gain,turning ? .98:0,turning ? .025:.037);
+  aim(a.starter.playbackRate,.48+.52*Math.min(1,rpm/280),.027);
+  aim(a.alarm.gain,warning&&now%.8<.25 ? .103:0,.006);
+  if(!a.motor)return;
+  const load=Math.max(0,Math.min(1,(rpm-850)/2150));
+  const rough=(fx.rough||0)+(fx.vib||0)*.45;
+  const wobble=1+rough*.038*Math.sin(now*9);
+  const demand=running?Math.max(475,rpm):Math.max(330,rpm);
+  aim(a.motor.playbackRate,demand/a.reference*wobble,.035);
+  aim(a.texture.playbackRate,(.94+.47*load)*wobble,.055);
+  aim(a.tone.frequency,5200-1900*load,.09);
+  // Fade on run-down but never introduce firing sounds after a failed start.
+  if(running)a.fired=true;
+  if(cranking||rpm<80)a.fired=false;
+  const firing=a.fired?(running?1:Math.min(1,rpm/810)):0;
+  const level=firing*(.60+.20*load+(gear ? .065:0))*(1+rough*.09*Math.sin(9*now));
+  aim(a.engine.gain,level,running ? .055:.07);
+  aim(a.textureLevel.gain,level*load*.6,.085);
 }

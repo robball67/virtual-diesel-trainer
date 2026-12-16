@@ -7,6 +7,7 @@ export function describe(parts,sys){
     breather:{n:'Crankcase breather',s:'air',d:'The round metal housing on the valve cover connects to the intake through the narrow black hose. It routes crankcase vapour back into the intake.'},
     shafts:{n:'Drive shafts and bevel gears',s:'drive',d:'This simplified cutaway traces the power path down the leg and aft to the propeller. Neutral disconnects the output. The indicated shaft speed uses 2.19:1 reduction. Gear teeth and internal layout are schematic.'}
   });
+  parts.belt.d='The crankshaft drives the coolant pump and alternator. Choose Belt and follow the pale marks. The smaller pulleys turn faster while the belt speed at each pulley stays the same.';
   parts.prop.d='The three hinged blades spread under drive and fold aft to reduce drag under sail. Start the engine, select F at idle and compare with neutral. This model assumes still water. Blade pitch, diameter, hand and folding time are estimates.';
   parts.driveupper.d='The ribbed aluminium housing contains the reversing gear. Look for the red oil dipstick and the cable-operated selector above the black diaphragm.';
   parts.leg.d='The leg carries a vertical driveshaft. Water enters through the lower ports. Choose X-ray to see the drive path. The underwater profile and port dimensions are approximate.';
@@ -86,8 +87,12 @@ export function buildDetails(kit){
     disc(alt,GREEN,c,.016,.019,AX);bolt(alt,[c[0]-.012,c[1],c[2]],AX,.008,.008);
   }
   const wheels=[];
-  for(const [id,y,z,r] of [['crankpulley',.2,0,.075],['circpump',.47,0,.052],['alternator',.36,.22,.036]]){
-    const g=groups[id],w=pivot(g,[-.37,y,z]);wheels.push([w,.075/r]);
+  const {pulleys,pitchRadius,crankPitch}=kit;
+  for(const [id,y,z,r] of pulleys){
+    const g=groups[id],w=pivot(g,[-.37,y,z]);
+    wheels.push([w,crankPitch/pitchRadius(r)]);
+    // One paint stroke on the rim makes each revolution easy to follow.
+    box(w,paint('#e8dbad',.64,.04),[-.021,r-.007,0],[.002,.011,.004],.0005);
     for(let i=0;i<5;i++)ring(w,[-.009+i*.0045,0,0],r,.0015,iron,X);
     disc(w,iron,[-.014,0,0],r+.001,.008,AX);
     ring(w,[-.018,0,0],r-.007,.0025,CAST,X);
