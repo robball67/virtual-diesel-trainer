@@ -3,17 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Virtual Diesel Trainer</title>
+<title>D2-60F · Virtual Diesel Trainer</title>
 <meta name="description" content="Interactive 3D trainer for a four-cylinder marine diesel with saildrive: parts, service schedule, fault finder, practice faults and guided jobs.">
-<meta name="theme-color" content="#c8551b">
+<meta name="theme-color" content="#102531">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Diesel Trainer">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="src/styles.css">
 <script type="importmap">
 {"imports":{
@@ -26,30 +23,57 @@
 <body>
 <div class="app">
   <header>
-    <h1>Virtual Diesel Trainer</h1>
-    <span class="sub">Four-cylinder marine diesel with saildrive. Stylised training model, not to scale.</span>
+    <svg class="logo" width="37" height="37" viewBox="0 0 40 40" aria-hidden="true"><path fill="#56ddc0" d="M19 2v25H4zM22 8l14 19H22zM2 30h36l-6 6H8z"/><path d="M20 6L8 26" stroke="#102531" stroke-width="2"/></svg>
+    <div class="wordmark"><h1>Virtual Diesel Trainer</h1><span>MARINE PROPULSION</span></div>
     <div class="hdr-actions">
       <button id="bInstall" hidden>Install app</button>
+      <button id="bSnd" aria-pressed="true">Sound on</button>
       <button id="bTheme">Theme: Auto</button>
+      <button id="bGuide" aria-label="How to use the trainer" title="How to use the trainer">?</button>
     </div>
   </header>
-
   <div class="stagewrap">
-    <div id="stage"></div>
-    <div id="nogl" hidden>3D could not start in this browser. The Service and Faults tabs still work.</div>
-    <div class="tools">
-      <button id="bXray" aria-pressed="false">X-ray</button>
-      <button id="bSnd" aria-pressed="true">Sound on</button>
-      <button id="bRun" aria-pressed="false">Run engine</button>
-      <label class="slider" for="explode">Explode <input id="explode" type="range" min="0" max="100" value="0"></label>
-      <button id="bReset">Reset view</button>
+    <div class="modelHead"><div><h2>D2-60F <span>/</span> 150S</h2><p>Volvo Penta · 2.2 L · 4 cylinders · 60 hp</p></div>
+      <div class="tools">
+        <button id="bLabels" aria-pressed="true">Labels</button>
+        <button id="bXray" aria-pressed="false">X-ray</button>
+        <button id="bReset" title="Restore the full assembly">Reset</button>
+      </div>
     </div>
-    <div class="sys" id="sys"></div>
+    <div id="stage"><div id="leaders"></div></div>
+    <div id="nogl" hidden>3D requires WebGL. Try a browser with hardware acceleration. Service and Faults remain available.</div>
+    <div class="stageFoot">
+      <div id="views" aria-label="Camera angles"></div>
+      <div class="modelControls">
+        <div id="zoom"><button id="zOut" aria-label="Zoom out">−</button><button id="zIn" aria-label="Zoom in">+</button></div>
+        <span class="hint">Drag to rotate · Select a part</span>
+        <label class="slider" for="explode">Explode <input id="explode" type="range" min="0" max="100" value="0"></label>
+      </div>
+      <div class="sys" id="sys" aria-label="Highlight a system"></div>
+    </div>
   </div>
 
   <aside>
+    <section id="helm" aria-label="Simulated helm">
+      <div class="instruments">
+        <div id="tach"></div>
+        <div class="keypad">
+          <strong>VOLVO PENTA</strong>
+          <button id="power" aria-label="On/Off" aria-pressed="false"><span>ON/OFF</span><i><svg viewBox="0 0 32 32"><path d="M10 7a11 11 0 1 0 12 0M16 3v12"/></svg></i></button>
+          <button id="start" aria-label="Start"><span>START</span><i><svg viewBox="0 0 32 32"><path d="M10 9V4h12v5a12 10 0 1 1-12 0zM10 17a6 5 0 0 1 12 0"/></svg></i></button>
+          <button id="dim" aria-label="Alarm/Dim" title="Tap to acknowledge or dim. Hold for backlight."><i><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="11"/><path d="M16 2v3m0 22v3M2 16h3m22 0h3M6 6l2 2m16 16 2 2M6 26l2-2M24 8l2-2M9 14h3l4-3v10l-4-3H9zM19 13q2 3 0 6M22 11q3 5 0 10" stroke-width="1.5"/></svg></i><span>ALARM/DIM</span></button>
+          <button id="stop" aria-label="Stop"><i><svg viewBox="0 0 32 32"><path d="M10 9V4h12v5a12 10 0 1 1-12 0z"/><text x="16" y="20" fill="currentColor" stroke="none" font-size="7" font-weight="800" text-anchor="middle">STOP</text></svg></i><span>STOP</span></button>
+        </div>
+      </div>
+      <div class="signals"><b id="state">OFF</b><span id="shaft">Shaft 0 rpm</span><button id="testAlarm">Test alarm</button></div>
+      <div class="drive">
+        <div id="gear" role="group" aria-label="Gear"><button data-gear="-1" aria-label="Astern" title="Astern">R</button><button data-gear="0" aria-label="Neutral" title="Neutral" aria-pressed="true">N</button><button data-gear="1" aria-label="Ahead" title="Ahead">F</button></div>
+        <label for="throttle"><span>Throttle <output id="demand">Idle</output></span><input type="range" id="throttle" min="0" max="100" value="0"></label>
+      </div>
+      <div id="advice" role="status">Press ON/OFF to power the panel.</div>
+    </section>
     <div class="tabs" role="tablist">
-      <button role="tab" id="tPart" aria-selected="true">Part</button>
+      <button role="tab" id="tPart" aria-selected="true">Parts</button>
       <button role="tab" id="tSvc" aria-selected="false">Service</button>
       <button role="tab" id="tFault" aria-selected="false">Faults</button>
       <button role="tab" id="tPrac" aria-selected="false">Practice</button>
@@ -62,6 +86,13 @@
     <div class="pane" id="pJob" hidden></div>
   </aside>
 </div>
+<dialog id="guide"><form method="dialog"><button>Close</button></form>
+<h2>Using the trainer</h2>
+<h3>At the helm</h3><p>Press ON/OFF, then START. One tap simulates holding the starter. Watch the needle settle at 850 rpm. In neutral the belt turns and the shaft stays still. Select F (ahead) or R (astern) at idle, then raise the throttle. Return to idle and neutral before changing direction. STOP ends the run.</p>
+<h3>Alarms and light</h3><p>Try Test alarm. Press ALARM/DIM to silence the tone. The warning stays visible until cleared. With no pending alarm, tap to cycle five brightness levels, hold 1–5 seconds for backlighting or over 5 seconds for contrast.</p>
+<h3>Explore</h3><p>Pick a camera view, select a label or mesh and open Close-up. Use the coloured system filters to trace related parts. X-ray reveals the crank, pistons and shafts. Explode separates assemblies. Reset restores the view without stopping the engine.</p>
+<h3>What is simulated?</h3><p>Based on installation photos, the D2-60 brochure, operator’s manual 47709770 (08/2022, including p. 51), and 150S workshop drawings. The dial spans 0–4,000 rpm. The trainer uses 850 rpm idle, 3,000 rpm maximum and a 2.19:1 reduction. Motion is slowed for teaching. Digital RPM is a training addition.</p>
+<p>Geometry, concealed passages, hose runs, gear linkage, propeller hand, blade pitch and rope cutter are illustrative. The folding animation assumes no water-driven shaft rotation. Timing, alarms and control interlocks are simplified. Check the fitted equipment and its own manuals for real operation and service.</p></dialog>
 <noscript><p style="padding:16px">This trainer needs JavaScript.</p></noscript>
 </body>
 </html>
