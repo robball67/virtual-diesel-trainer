@@ -41,7 +41,9 @@ When you release changes, bump `VERSION` in `sw.js` so installed copies drop the
 
 - **Installable and offline.** It has a manifest, icons and a service worker (`sw.js`). App files are fetched network-first; three.js and OrbitControls are cached after the first load.
 - **Remembers on this device** (localStorage, keys prefixed `vdt:`): engine hours and months on the Service tab, sound on or off, theme, practice record and best score per guided job.
-- **Deep links.** `#part/rawpump`, `#service`, `#faults`, `#practice`, `#jobs/impeller` (also `oilchange`, `fuelfilter`, `beltchange`).
+- **Start here path.** A Start tab with six steps (explore, run, service, faults, job, practice), progress saved on this device and badges on the tabs.
+- **Compact helm.** The helm collapses to a strip so the tabs get more height. The choice is remembered.
+- **Deep links.** `#start`, `#part/rawpump`, `#service`, `#faults`, `#practice`, `#jobs/impeller` (also `oilchange`, `fuelfilter`, `beltchange`).
 - **Theme switch** (Auto, Light, Dark) and safe-area padding for notched phones.
 
 ## Layout
@@ -58,6 +60,7 @@ src/main.js             panels, practice simulator, guided jobs, 3D model, rende
 src/audio.js            sample playback, starter and panel tones
 src/penta-md22.wav      CC0 marine diesel loop
 src/shell.js            theme, install button, service worker registration
+src/path.js             Start tab learning path, progress and tab badges
 src/store.js            localStorage wrapper
 src/data/engine.js      systems, parts, service schedule, fault table
 src/data/faults.js      cause details, alarm lamps, emergency start, reference values

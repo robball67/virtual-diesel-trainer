@@ -27,8 +27,8 @@
     <div class="wordmark"><h1>Virtual Diesel Trainer</h1><span>MARINE PROPULSION</span></div>
     <div class="hdr-actions">
       <button id="bInstall" hidden>Install app</button>
-      <button id="bSnd" aria-pressed="true">Sound on</button>
-      <button id="bTheme">Theme: Auto</button>
+      <button id="bSnd" class="icon" aria-pressed="true" aria-label="Sound" title="Sound on"></button>
+      <button id="bTheme" class="icon" aria-label="Theme: Auto" title="Theme: Auto"></button>
       <button id="bGuide" aria-label="How to use the trainer" title="How to use the trainer">?</button>
     </div>
   </header>
@@ -55,6 +55,7 @@
 
   <aside>
     <section id="helm" aria-label="Simulated helm">
+      <button id="helmToggle" aria-expanded="true" aria-controls="helm"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10l4-4 4 4"/></svg></button>
       <div class="instruments">
         <div id="tach"></div>
         <div class="keypad">
@@ -65,7 +66,7 @@
           <button id="stop" aria-label="Stop"><i><svg viewBox="0 0 32 32"><path d="M10 9V4h12v5a12 10 0 1 1-12 0z"/><text x="16" y="20" fill="currentColor" stroke="none" font-size="7" font-weight="800" text-anchor="middle">STOP</text></svg></i><span>STOP</span></button>
         </div>
       </div>
-      <div class="signals"><b id="state">OFF</b><span id="shaft">Shaft 0 rpm</span><button id="testAlarm">Test alarm</button></div>
+      <div class="signals"><b id="state">OFF</b><span id="rpmMini">0 rpm</span><span id="shaft">Shaft 0 rpm</span><button id="testAlarm">Test alarm</button></div>
       <div class="drive">
         <div id="gear" role="group" aria-label="Gear"><button data-gear="-1" aria-label="Astern" title="Astern">R</button><button data-gear="0" aria-label="Neutral" title="Neutral" aria-pressed="true">N</button><button data-gear="1" aria-label="Ahead" title="Ahead">F</button></div>
         <label for="throttle"><span>Throttle <output id="demand">Idle</output></span><input type="range" id="throttle" min="0" max="100" value="0"></label>
@@ -73,13 +74,15 @@
       <div id="advice" role="status">Press ON/OFF to power the panel.</div>
     </section>
     <div class="tabs" role="tablist">
-      <button role="tab" id="tPart" aria-selected="true">Parts</button>
+      <button role="tab" id="tStart" aria-selected="true">Start</button>
+      <button role="tab" id="tPart" aria-selected="false">Parts</button>
       <button role="tab" id="tSvc" aria-selected="false">Service</button>
       <button role="tab" id="tFault" aria-selected="false">Faults</button>
       <button role="tab" id="tPrac" aria-selected="false">Practice</button>
       <button role="tab" id="tJob" aria-selected="false">Jobs</button>
     </div>
-    <div class="pane" id="pPart"></div>
+    <div class="pane" id="pStart"></div>
+    <div class="pane" id="pPart" hidden></div>
     <div class="pane" id="pSvc" hidden></div>
     <div class="pane" id="pFault" hidden></div>
     <div class="pane" id="pPrac" hidden></div>
@@ -88,6 +91,7 @@
 </div>
 <dialog id="guide"><form method="dialog"><button>Close</button></form>
 <h2>Using the trainer</h2>
+<h3>Start here</h3><p>The Start tab walks you through six steps, from exploring parts to diagnosing a hidden fault. Progress is saved on this device. The arrow on the helm shrinks it to a slim strip, so the tabs get more room.</p>
 <h3>At the helm</h3><p>Press ON/OFF and wait for two beeps. With sound off, watch for Ready. Then press START. One tap simulates holding the starter. Watch the needle settle at 850 rpm. In neutral the belt turns and the shaft stays still. Select F (ahead) or R (astern) at idle, then raise the throttle. Return to idle and neutral before changing direction. STOP ends the run.</p>
 <h3>Alarms and light</h3><p>Try Test alarm. Press ALARM/DIM to silence the tone. The warning stays visible until cleared. With no pending alarm, tap to cycle five brightness levels, hold 1–5 seconds for backlighting or over 5 seconds for contrast.</p>
 <h3>Explore</h3><p>Pick a camera view, select a label or mesh and open Close-up. Use the coloured system filters to trace related parts. X-ray reveals the crank, pistons and shafts. Explode separates assemblies. Reset restores the view without stopping the engine.</p>

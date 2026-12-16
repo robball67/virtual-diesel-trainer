@@ -64,7 +64,7 @@ export function createHelm(s,action,blocked){
     $('lcd').setAttribute('fill',!h.power?'#525643':!h.lit?'#889078':['#8a967a','#a4b88c','#b6cf99','#c7e4ac','#d6f1b7'][h.brightness-1]);
     $('display').style.opacity=.65+h.contrast*.17;
     $('tach').style.color=h.power&&h.lit?'hsl(45 56% '+(58+h.brightness*7)+'%)':'#c5c5bd';
-    text('digits',String(v));text('indicator',warn?'! ALARM':turn?'CRANK':h.preheat>0?'PREHEAT · RPM':'RPM');
+    text('digits',String(v));if($('rpmMini'))text('rpmMini',(h.power&&!h.checking?v:0)+' rpm');text('indicator',warn?'! ALARM':turn?'CRANK':h.preheat>0?'PREHEAT · RPM':'RPM');
     $('indicator').classList.toggle('blink',!!alert);
     $('indicator').setAttribute('fill',warn?'#8c210d':'#192413');
     $('power').setAttribute('aria-pressed',String(h.power));
