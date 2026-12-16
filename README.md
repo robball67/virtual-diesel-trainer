@@ -8,11 +8,19 @@ It installs as an app (PWA) and works offline after the first visit.
 
 ## Helm and model
 
-Select ON/OFF then START. The assisted start is simulated with one click. Select ahead (F) or astern (R) at idle. Return to idle and neutral before reversing. STOP ends the run. ALARM/DIM acknowledges an alarm, cycles brightness, toggles backlighting (1–5 seconds) or changes contrast (over 5 seconds). Test alarm demonstrates acknowledgement. Panel controls share the practice simulation. Guided jobs isolate the engine.
+Select ON/OFF. Wait for two short beeps or the Ready indication before pressing START. The assisted start is simulated with one click. Select ahead (F) or astern (R) at idle. Return to idle and neutral before reversing. STOP ends the run. ALARM/DIM acknowledges an alarm, cycles brightness, toggles backlighting (1–5 seconds) or changes contrast (over 5 seconds). Test alarm demonstrates acknowledgement. Panel controls share the practice simulation. Guided jobs isolate the engine.
 
 The 0–4,000 dial shows simulated engine RPM. The shaft indication uses 2.19:1, with a brief simulated lag. A zero water speed assumption lets the blades fold in neutral. Rotation is slowed for visibility. The interactive control logic is a teaching aid and does not operate equipment.
 
 Seven camera angles, selectable meshes, close-ups, system filters, exploded views and X-ray mode are available. The model uses the supplied D2-60 photographs, the D2-60 brochure (11/2022), the combined D2 operator’s manual 47709770 (08/2022, especially pp. 24–25, 34, 51, 85 and 92) and the 150S workshop drawings. Proportions, internals, cable routes, charge air plumbing, propeller geometry, shaft hand and rope cutter are illustrative. Use serial-specific documentation for real operation or service.
+
+## Motion and sound
+
+The belt marker and pulleys share pitch-line speed. The pulley face marks show the direction of rotation. A frame-step limit keeps the five-hole pattern from appearing to run backwards on slow displays.
+
+Power-up shows the Volvo Penta logo before two ready signals (operator’s manual 47709770, p. 34). The simulated check lasts about two seconds. The panel tones and starter are recreated for training. Mute still allows a visual ready check.
+
+The engine loop is adapted from [Marine diesel engine by AugustSandberg](https://freesound.org/people/AugustSandberg/sounds/264864/) ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)). It is a Volvo Penta MD22 recorded in a sailboat engine compartment. The edited mono loop contains 41 four-stroke cycles at roughly 915 rpm. Playback follows simulated engine speed with a filtered mechanical layer and simulated load. The sound approximates the D2-60F.
 
 ## Run locally
 
@@ -47,7 +55,8 @@ src/styles.css          all styles (theme tokens at the top)
 src/details.js          model refinements, mesh batching and camera presets
 src/helm.js             panel, dial, gear and shaft behaviour
 src/main.js             panels, practice simulator, guided jobs, 3D model, render loop
-src/audio.js            synthesised engine sound
+src/audio.js            sample playback, starter and panel tones
+src/penta-md22.wav      CC0 marine diesel loop
 src/shell.js            theme, install button, service worker registration
 src/store.js            localStorage wrapper
 src/data/engine.js      systems, parts, service schedule, fault table

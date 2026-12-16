@@ -1,7 +1,7 @@
 /* Offline support. App files are network-first (always fresh when online),
    CDN files (three.js, fonts) are cache-first since their URLs are versioned. Bump VERSION on release. */
-var VERSION="vdt-d260-3";
-var SHELL=["./","index.html","manifest.webmanifest","src/helm.js","src/details.js","src/styles.css","src/main.js","src/shell.js","src/store.js","src/audio.js",
+var VERSION="vdt-d260-4";
+var SHELL=["./","index.html","manifest.webmanifest","src/helm.js","src/details.js","src/styles.css","src/main.js","src/shell.js","src/store.js","src/audio.js","src/penta-md22.wav",
   "src/data/engine.js","src/data/faults.js","src/data/scenarios.js","src/data/jobs.js",
   "icons/icon.svg","icons/icon-180.png","icons/icon-192.png","icons/icon-512.png","icons/icon-maskable-512.png"];
 var CDN=["https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.module.js",
