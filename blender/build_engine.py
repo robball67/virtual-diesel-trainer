@@ -433,6 +433,97 @@ wire(P, "RUBBER", [(.323, .511, -.19), (.282, .482, -.211), (.24, .385, -.22), (
 cyl(P, "FOAM", (.231, .288, -.215), .061, .135, "y", 48, bevel=.012)    # foam filter sleeve
 cyl(P, "BLACK", (.231, .2245, -.215), .044, .002, "y", 48)
 
+# ===================== saildrive: upper gear housing =====================
+P = "driveupper"
+MATS["ALLOY"] = MATS["SILVER"].copy()
+MATS["ALLOY"].name = "ALLOY"
+
+
+def upper():
+    box(P, "ALLOY", (.498, .248, 0), (.176, .222, .183))
+    box(P, "ALLOY", (.498, .345, 0), (.174, .055, .195))
+    cyl(P, "ALLOY", (.504, .16, 0), .109, .038, "y", 96)
+    cyl(P, "ALLOY", (.504, .149, 0), .119, .011, "y", 96)
+    cyl(P, "ALLOY", (.411, .245, 0), .115, .035, "x", 96)          # bell flange onto the flywheel housing
+    for sd in (1, -1):
+        for i in range(5):                                            # clean vertical ribs, cast in
+            box(P, "ALLOY", (.44 + .029 * i, .25, sd * .094), (.008, .19, .014))
+        for x in (.428, .56):
+            cyl(P, "ALLOY", (x, .274, sd * .094), .011, .183, "y", 32)
+    for x in (.45, .489, .528, .567):                                 # ribs across the top
+        box(P, "ALLOY", (x, .361, 0), (.008, .035, .186))
+
+
+fuse(P, "ALLOY", .004, upper)
+for sd in (1, -1):
+    for x in (.428, .56):
+        hexb(P, "STEEL", (x, .369, sd * .094), .009, .014)
+wire(P, "BLACK", [(.556, .335, -.109), (.548, .283, -.118), (.515, .207, -.122), (.5, .17, -.111)], .005)
+
+# ===================== saildrive: leg with water inlet slots =====================
+P = "leg"
+MATS["LEGP"] = MATS["ALU"].copy()
+MATS["LEGP"].name = "LEGP"
+
+
+def leg_solid():
+    n, A, Bw, E = 64, .098, .051, 2.3
+    sec = []
+    for k in range(n):
+        th = k / n * 2 * math.pi
+        cs, sn = math.cos(th), math.sin(th)
+        sec.append((A * math.copysign(abs(cs) ** (2 / E), cs), Bw * math.copysign(abs(sn) ** (2 / E), sn)))
+    YT, YB, X0 = .115, -.33, .50
+    levels = [YT - (YT - YB) * i / 12 for i in range(13)]
+    bm = bmesh.new()
+    rings = []
+    for y in levels:
+        r = (YT - y) / (YT - YB)
+        rings.append([bm.verts.new(B((X0 + px * (1 - .1 * r), y, pz * (1 - .08 * r)))) for px, pz in sec])
+    # rounded foot closing the section
+    for j in range(1, 7):
+        ph = j / 7 * math.pi / 2
+        f, y = math.cos(ph), YB - .055 * math.sin(ph)
+        rings.append([bm.verts.new(B((X0 + px * .9 * f, y, pz * .92 * f))) for px, pz in sec])
+    tip = bm.verts.new(B((X0, YB - .055, 0)))
+    for a_, b_ in zip(rings, rings[1:]):
+        for k in range(n):
+            bm.faces.new((a_[k], a_[(k + 1) % n], b_[(k + 1) % n], b_[k]))
+    for k in range(n):
+        bm.faces.new((rings[-1][k], rings[-1][(k + 1) % n], tip))
+    bm.faces.new(rings[0])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new("leg")
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new("leg", me)
+    col.objects.link(o)
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = o
+    o.select_set(True)
+    for y0, y1 in ((-.163, -.176), (-.19, -.203), (-.217, -.23)):    # three inlet slots through the leg
+        bpy.ops.mesh.primitive_cube_add(size=1, location=B((X0 - .046, (y0 + y1) / 2, 0)))
+        cut = bpy.context.object
+        cut.scale = (.022, .2, y0 - y1)
+        bpy.context.view_layer.objects.active = o
+        md = o.modifiers.new("slot", "BOOLEAN")
+        md.operation, md.solver, md.object = "DIFFERENCE", "EXACT", cut
+        bpy.ops.object.modifier_apply(modifier=md.name)
+        bpy.data.objects.remove(cut)
+    o.data.materials.clear()
+    for poly in o.data.polygons:
+        poly.material_index = 0
+    return finish(o, P, "LEGP", .0025, 2, 40)
+
+
+leg_solid()
+box(P, "LEGP", (.50, .10, 0), (.25, .03, .12), .012)                   # mounting plate under the seal
+
+# ===================== saildrive: propeller shaft housing =====================
+P = "lower"
+lathe_x(P, "LEGP", -.30, [(.538, 0), (.538, .047), (.546, .047), (.548, .039), (.635, .037), (.648, .03), (.654, 0)])
+cyl(P, "STEEL", (.688, -.30, 0), .018, .105, "x", 32, bevel=.003)
+
 # ===================== join per part and export =====================
 for part, objs in PIECES.items():
     bpy.ops.object.select_all(action="DESELECT")
