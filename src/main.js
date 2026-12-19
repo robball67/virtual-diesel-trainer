@@ -6,6 +6,7 @@ import {CDET,LAMPS,EMERG,REFV} from "./data/faults.js";
 import {SCEN} from "./data/scenarios.js";
 import {POSE0,PROCS} from "./data/jobs.js";
 import {audioUpdate} from "./audio.js";
+import {createCylinder} from "./cylinder.js";
 import * as store from "./store.js";
 import * as path from "./path.js";
 import "./shell.js";
@@ -1171,6 +1172,7 @@ api.select=function(id,fromPanel){
   if(sim.on)renderSel();
 };
 $("bXray").onclick=function(){xray=!xray;this.setAttribute("aria-pressed",xray);refresh()};
+var cylView=createCylinder(T,{host:stage,button:$("bCyl"),state:()=>({angle,rpm:sim.rpm,firing:sim.state==="run"})});
 var views=installViews({T,cam,ctl,stage,groups,PARTS,SYS,api,refresh,
   state:()=>({selected,sysFilter,xray,explode,job:job.on,sim:sim.on}),
   move:(pos,target,instant)=>{camGoal=pos;focus=target;if(instant)api.camSnap()},
@@ -1246,7 +1248,7 @@ crankAngle(0);
   }else{
     rig.position.set(0,0,0);rig.rotation.set(0,0,0);
   }
-  stepParticles(dt);stepPose(dt);
+  stepParticles(dt);stepPose(dt);cylView.step(dt);
   spinA+=helm.state.shaft*phase;
   PSPIN.rotation.x=spinA;
   detailMotion(angle,spinA,sim.throttle,helm.state.gear);
