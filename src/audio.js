@@ -142,7 +142,8 @@ export function audioUpdate(sim,gear,warning){
   a.lastState=state;
   aim(a.crank.gain,turning ? .98:0,turning ? .025:.037);
   aim(a.starter.playbackRate,.48+.52*Math.min(1,rpm/280),.027);
-  aim(a.alarm.gain,warning&&now%.8<.25 ? .103:0,.006);
+  // 'steady' is the long continuous tone for a panel left on after stopping.
+  aim(a.alarm.gain,warning==='steady'||(warning&&now%.8<.25) ? .103:0,.006);
   if(!a.motor)return;
   const load=Math.max(0,Math.min(1,(rpm-850)/2150));
   const rough=(fx.rough||0)+(fx.vib||0)*.45;

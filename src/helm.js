@@ -43,7 +43,9 @@ function dial(){
 }
 export function createHelm(s,action,blocked){
   dial();
-  const h={power:false,checking:0,gear:0,brightness:5,lit:true,contrast:2,ack:'',test:false,shaft:0,preheat:0,notify:'',until:0};
+  const h={power:false,checking:0,gear:0,brightness:5,lit:true,contrast:2,ack:'',test:false,shaft:0,preheat:0,notify:'',until:0,ran:false,offSince:0,offFor:0,leftOn:false,leftAck:false};
+  // Operator's Manual p. 39: engine stopped with the panel still on, an alarm sounds after 10 s.
+  const LEFT_ON_SECONDS=10;
   const alarms=()=>h.power?[...s.alarms.map(a=>a[0]),...(h.test?['Test alarm']:[])].join(' · '):'';
   const say=(a)=>{h.notify=a;h.until=performance.now()+2600;paint()};
   const speed=()=>Math.max(0,Math.round(s.rpmShown/10)*10);
@@ -69,7 +71,9 @@ export function createHelm(s,action,blocked){
     $('indicator').setAttribute('fill',warn?'#8c210d':'#192413');
     $('power').setAttribute('aria-pressed',String(h.power));
     $('start').classList.toggle('lit',turn);
-    $('dim').classList.toggle('lit',!!warn);
+    const nag=h.leftOn&&!h.leftAck;
+    $('dim').classList.toggle('lit',!!warn||nag);
+    $('power').classList.toggle('callout-btn',h.ran&&h.power&&s.state==='off'&&s.rpm<30&&!h.checking);
     $('testAlarm').disabled=!h.power||!!h.checking; text('testAlarm',h.test?'Clear test':'Test alarm');
     $('throttle').disabled=!run;
     text('demand',s.throttle?Math.round(s.throttle*100)+'%':'Idle');
@@ -85,11 +89,17 @@ export function createHelm(s,action,blocked){
       'Drive engaged · Select Prop to watch the blades.';
     if(h.until>performance.now())hint=h.notify;
     if(warn)hint=warn+(alert?' · Press ALARM/DIM to silence.':' · Acknowledged');
-    $('advice').classList.toggle('warning',!!warn);text('advice',hint);
+    else if(h.ran&&h.power&&s.state==='off'&&s.rpm<30&&!job){
+      if(nag)hint='Panel left on · Press ON/OFF to switch off, or ALARM/DIM to keep it on.';
+      else if(!h.leftAck)hint='Engine stopped · Press ON/OFF to switch off the panel. Alarm in '+Math.max(1,Math.ceil(LEFT_ON_SECONDS-h.offFor))+' s.';
+    }
+    if(nag)text('indicator','! PANEL ON');
+    $('indicator').classList.toggle('blink',!!alert||nag);
+    $('advice').classList.toggle('warning',!!warn||nag);text('advice',hint);
   }
   function reset(power=false){
     cancelReady();
-    Object.assign(h,{power,checking:0,gear:0,ack:'',test:false,shaft:0,preheat:0,until:0});
+    Object.assign(h,{power,checking:0,gear:0,ack:'',test:false,shaft:0,preheat:0,until:0,ran:false,offSince:0,offFor:0,leftOn:false,leftAck:false});
     Object.assign(s,{state:'off',rpm:0,rpmShown:0,tc:0,tr:0,throttle:0,alarms:[],temp:25,oilP:0,volts:s.fx.volts0,smoke:'none',steam:false,vib:0});
     paint();
   }
@@ -99,7 +109,7 @@ export function createHelm(s,action,blocked){
     cancelReady();
     h.power=!h.power;
     h.checking=h.power?CHECK_SECONDS+READY_SECONDS:0;
-    h.preheat=0;h.ack='';h.test=false;h.until=0;paint();
+    h.preheat=0;h.ack='';h.test=false;h.until=0;h.ran=false;h.offSince=0;h.offFor=0;h.leftOn=false;h.leftAck=false;paint();
   };
   $('start').onclick=()=>{
     if(blocked())return say('End the guided job first.');
@@ -120,6 +130,7 @@ export function createHelm(s,action,blocked){
   $('dim').onclick=e=>{
     const held=pressed&&e.detail?performance.now()-pressed:0;pressed=0;
     if(!h.power)return say('Power the panel first.');
+    if(h.leftOn&&!h.leftAck){h.leftAck=true;paint();return}
     if(alarms()!==h.ack){h.ack=alarms();paint();return}
     if(held>5000){h.contrast=(h.contrast+1)%3;say('LCD contrast '+(h.contrast+1)+' / 3')}
     else if(held>=1000){h.lit=!h.lit;say('Backlight '+(h.lit?'on':'off'))}
@@ -147,10 +158,16 @@ export function createHelm(s,action,blocked){
       if(!h.checking){h.until=0;paint()}
     }
     h.preheat=Math.max(0,h.preheat-dt);
+    if(s.state==='run')h.ran=true;
+    // Timed by the wall clock, so a slow frame rate does not stretch the 10 seconds.
+    if(h.power&&h.ran&&s.state==='off'&&s.rpm<30&&!blocked()){
+      const t=performance.now();if(!h.offSince)h.offSince=t;
+      h.offFor=(t-h.offSince)/1000;if(h.offFor>=LEFT_ON_SECONDS)h.leftOn=true}
+    else{h.offSince=0;h.offFor=0;h.leftOn=false;h.leftAck=false}
     h.shaft+=(rpm()-h.shaft)*(1-Math.exp(-dt*6));
     if(Math.abs(h.shaft)<.5)h.shaft=0;
     clock+=dt;if(clock>.05){clock=0;paint()}
   }
   paint();
-  return {state:h,step,reset,paint,sounding:()=>!!alarms()&&h.ack!==alarms()};
+  return {state:h,step,reset,paint,sounding:()=>h.leftOn&&!h.leftAck?'steady':!!alarms()&&h.ack!==alarms()};
 }
