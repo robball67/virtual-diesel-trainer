@@ -378,3 +378,7 @@ ul.ticks small{display:block;color:var(--muted);font-size:13px}
 ul.ticks input:checked+span b{text-decoration:line-through;color:var(--muted)}
 .kit{display:inline-block;margin:0 0 6px;font-weight:700;color:var(--accent)}
 @media(max-width:1360px){.tabs button{font-size:13px;padding-left:3px;padding-right:3px}.tabs .tb{margin-left:3px;padding:0 4px}}
+/* Panel left on after the engine stops: point at ON/OFF */
+#power.callout-btn i{color:#ffbb53;animation:offcue 1.2s ease-in-out infinite}
+@keyframes offcue{0%,100%{box-shadow:0 0 0 0 #ffbb5300}50%{box-shadow:0 0 0 6px #ffbb5399}}
+@media(prefers-reduced-motion:reduce){#power.callout-btn i{animation:none;box-shadow:0 0 0 4px #ffbb5399}}
