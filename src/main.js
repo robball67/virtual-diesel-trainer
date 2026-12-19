@@ -971,7 +971,8 @@ g=part("sdrain",[0.5,-0.9,0.3]);
 /* saildrive oil drain: a round port in the underside of the foot, on the centreline and forward of the old plug, laid on the slope of the dome */
 (function(){var hx=0.45,hy=-0.3777,tl=[0,0,-0.31];
   add(g,lathe([[0.0105,-0.0012],[0.0155,-0.0012],[0.0155,0.0006],[0.0105,0.0006]],32),LP,[hx,hy,0],tl,{ds:true});
-  add(g,cyl(0.0105,0.0014),{c:"#0d1114",r:0.9,m:0},[hx,hy-0.0006,0],tl)})();
+  /* no cap: the port opens into the water channel inside the leg */
+})();
 
 g=part("anode",[1.0,-0.7,0]);
 /* split anode collar with saw-tooth rim, clamped round the housing where it leaves the leg */

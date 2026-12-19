@@ -1,7 +1,7 @@
 /* Photo study. +X aft, +Z alternator side, +Y up. Dimensions are illustrative. */
 export function describe(parts,sys){
   Object.assign(parts,{
-    ropecutter:{n:'Rope cutter',s:'drive',d:'A fixed serrated blade at the top is bolted to the leg. Behind it, three serrated blades on a bronze collar turn with the propeller. A rope that wraps the shaft is pulled between the turning blades and the fixed one and cut, like scissors. Check the blade edges and the fixed blade\u2019s bolts when the boat is lifted.'},
+    ropecutter:{n:'Rope cutter',s:'drive',d:'A fixed plain blade at the top is bolted to the leg. Behind it, three serrated blades on a bronze collar turn with the propeller. A rope that wraps the shaft is pulled between the turning blades and the fixed one and cut, like scissors. Check the blade edges and the fixed blade\u2019s bolts when the boat is lifted.'},
     selector:{n:'Gear selector and cable',s:'drive',d:'The cable moves the lever on top of the gearbox. Select ahead, neutral and astern at idle to compare positions. Linkage travel is illustrative.'},
     governor:{n:'Throttle linkage',s:'fuel',d:'The control cable moves the lever at the injection pump. Change the throttle to see the lever and spring move together.'},
     breather:{n:'Crankcase breather',s:'air',d:'The round metal housing on the valve cover connects to the intake through the narrow black hose. It routes crankcase vapour back into the intake.'},
@@ -297,7 +297,7 @@ export function buildDetails(kit){
   bevel(shaft,[0,-.265,0],[Math.PI,0,0]);bevel(out,[.035,0,0],[0,0,Math.PI/2]);
   // Preserve separate service parts and pivots while batching stationary siblings.
   const cut=part('ropecutter',[.92,-.72,.32]);
-  // Rope cutter as fitted (owner's photo): one fixed serrated blade at the top, bolted to the leg,
+  // Rope cutter as fitted (owner's photo): one fixed plain blade at the top, bolted to the leg,
   // and three serrated blades on a bronze collar that turns with the propeller. Coordinates: u along
   // the shaft (aft +), v radial, from the collar centre at x .65.
   const CX=.65,CY=-.30,TH=.0025;
@@ -306,22 +306,20 @@ export function buildDetails(kit){
     const geo=new T.ExtrudeGeometry(sh,{depth:TH,bevelEnabled:false});geo.translate(0,0,-TH/2);
     return add(g,geo,p,pos,rot);
   }
-  const fin=[[0,.029],[.02,.029],[.02,.05]];
-  for(let i=0;i<5;i++)fin.push([.02-i*.004-.002,.059],[.02-(i+1)*.004,.05]);
-  for(let i=0;i<3;i++)fin.push([-.0035,.0465-i*.007],[0,.043-i*.007]);
+  // Each blade is tall and narrow, with its teeth running up and down both radial edges.
+  const teeth=(u0,dir,v0,v1,n,d)=>{const out=[],st=(v1-v0)/n;for(let i=0;i<n;i++)out.push([u0+dir*d,v0+st*(i+.5)],[u0,v0+st*(i+1)]);return out};
+  const fin=[[.003,.029],[.015,.029],...teeth(.015,1,.029,.064,6,.0035),[.003,.064],...teeth(.003,-1,.064,.029,6,.0035)];
   const rotor=pivot(cut,[CX,CY,0]);
   // The collar runs aft to the propeller hub. A stainless band clamps it near the hub.
   disc(rotor,BRASS,[.02,0,0],.031,.076,AX);
   disc(rotor,STEEL,[.041,0,0],.0325,.007,AX);
   disc(rotor,BRASS,[0,0,0],.033,.004,AX);
-  circle(3,a=>{const arm=pivot(rotor,[0,0,0]);arm.rotation.x=a;plate(arm,fin,STEEL,[0,0,0])});
-  const fixed=[[-.026,.066],[-.026,.039]];
-  for(let i=0;i<4;i++)fixed.push([-.026+i*.0045+.00225,.0345],[-.026+(i+1)*.0045,.039]);
-  for(let i=0;i<4;i++)fixed.push([-.0055,.0425+i*.0059],[-.008,.0455+i*.0059]);
-  fixed.push([-.008,.066]);
+  circle(3,a=>{const arm=pivot(rotor,[0,0,0]);arm.rotation.x=a+Math.PI/3;plate(arm,fin,STEEL,[0,0,0])});
+  // The fixed blade has plain, straight edges: only the turning blades are serrated.
+  const fixed=[[-.019,.038],[-.006,.038],[-.006,.06],[-.019,.06]];
   plate(cut,fixed,STEEL,[CX,CY,0]);
-  box(cut,CAST,[CX-.024,CY+.062,0],[.03,.009,.014]);
-  for(const u of [-.033,-.017])bolt(cut,[CX+u,CY+.067,0],null,.0045,.006);
+  box(cut,CAST,[CX-.022,CY+.059,0],[.032,.01,.014]);
+  for(const u of [-.032,-.012])bolt(cut,[CX+u,CY+.065,0],null,.0045,.006);
   disc(PSPIN,BRASS,[.007,0,0],.044,.078,AX);
   bolt(PSPIN,[.065,0,0],AX,.022,.021);
   // Animate motions at a common slow-motion factor. The HUD shows unscaled RPM.
