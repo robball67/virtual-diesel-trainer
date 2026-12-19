@@ -10,7 +10,7 @@ export function describe(parts,sys){
   parts.belt.d='The crankshaft drives the coolant pump and alternator. Choose Belt and follow the pale marks. The smaller pulleys turn faster while the belt speed at each pulley stays the same.';
   parts.prop.d='The three hinged blades spread under drive and fold aft to reduce drag under sail. Start the engine, select F at idle and compare with neutral. This model assumes still water. Blade pitch, diameter, hand and folding time are estimates.';
   parts.driveupper.d='The ribbed aluminium housing contains the reversing gear. Look for the red oil dipstick and the cable-operated selector above the black diaphragm.';
-  parts.leg.d='The leg carries a vertical driveshaft. Water enters through the lower ports. Choose X-ray to see the drive path. The underwater profile and port dimensions are approximate.';
+  parts.leg.d='The leg carries a vertical driveshaft. Cooling water enters through the three slots on the side, which open into one chamber inside, and through the open intake hole underneath, straight below the slots. A channel joins the two and feeds the raw water pump. The drain nut under the aft part of the leg is for the drive oil. Choose X-ray to see the drive path. Profile and port sizes are approximate.';
   parts.sdip.n='Saildrive oil dipstick';
   parts.aircooler.d='The charge air cooler removes heat from compressed intake air. Item 4 in the combined D2-60/75 illustration. Its position and pipe routing here are estimates.';
   parts.anode.d='The split collar is sacrificial metal. Its corrosion helps protect the drive. Compare its position with the separate rope cutter behind it. Profile and material are illustrative.';

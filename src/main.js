@@ -968,10 +968,13 @@ add(g,cyl(0.039,0.115),LP,[0.596,-0.30,0],AX);
 add(g,lathe([[0.041,-0.004],[0.047,-0.002],[0.047,0.002],[0.041,0.004]],32),LP,[0.585,-0.30,0],[0,0,-Math.PI/2],{ds:true});
 add(g,cyl(.018,.105),STEEL,[.688,-.30,0],AX);
 g=part("sdrain",[0.5,-0.9,0.3]);
-/* saildrive oil drain: a round port in the underside of the foot, on the centreline and forward of the old plug, laid on the slope of the dome */
-(function(){var hx=0.45,hy=-0.3777,tl=[0,0,-0.31];
-  add(g,lathe([[0.0105,-0.0012],[0.0155,-0.0012],[0.0155,0.0006],[0.0105,0.0006]],32),LP,[hx,hy,0],tl,{ds:true});
-  /* no cap: the port opens into the water channel inside the leg */
+/* saildrive oil drain nut, under the aft part of the foot (owner's photo). The round hole further forward,
+   straight below the three slots, is the cooling water intake (part of the Blender leg). */
+(function(){var hx=0.56,hy=-0.3703,th=0.528,tl=[0,0,th],nx=Math.sin(th),ny=-Math.cos(th);
+  var at=function(d){return [hx+nx*d,hy+ny*d,0]};
+  add(g,lathe([[0,-0.0012],[0.0145,-0.0012],[0.0145,0.0012],[0,0.0012]],32),STEEL,at(0.0006),tl);
+  add(g,hex(0.0095,0.007),STEEL,at(0.0048),tl);
+  add(g,cyl(0.0035,0.0012),{c:"#2a3036",r:0.6,m:0.4},at(0.0085),tl);
 })();
 
 g=part("anode",[1.0,-0.7,0]);
