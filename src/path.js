@@ -3,25 +3,23 @@ import * as store from "./store.js";
 import {PROCS} from "./data/jobs.js";
 var $=function(id){return document.getElementById(id)};
 
+/* One step per section of the trainer, in teaching order. */
 var STEPS=[
-  {id:"explore",tab:"tPart",title:"Explore the engine",
-   text:"Select parts on the model or in the list. Read what each one does and which system it belongs to.",
+  {id:"explore",tab:"tPart",title:"Engine parts",
+   text:"Meet the engine one system at a time: fuel, cooling, lubrication, electrics and the saildrive. Open at least three parts.",
    go:"Explore parts",need:3,count:function(p){return (p.parts||[]).length}},
-  {id:"run",tab:null,title:"Start the engine and engage drive",
-   text:"Use the helm: ON/OFF, wait for two beeps, START, then select F or R at idle and open the throttle.",
-   go:"Show the helm",need:1,count:function(p){return p.drive?1:0}},
-  {id:"service",tab:"tSvc",title:"Plan the service",
-   text:"Enter engine hours and see which service is due and what it includes.",
-   go:"Open service",need:1,count:function(p){return p.svc?1:0}},
-  {id:"faults",tab:"tFault",title:"Learn the fault finder",
-   text:"Work through a symptom and its causes, alarm lamps and emergency procedures.",
-   go:"Open faults",need:1,count:function(p){return p.faults?1:0}},
-  {id:"job",tab:"tJob",title:"Complete a guided job",
-   text:"Follow a real service job step by step, with tools, torques and a check question at each step.",
+  {id:"operate",tab:"tOp",title:"Start and operate",
+   text:"Do the pre-start checks, start the engine, warm it up, cruise within its limits and shut it down. The steps tick off as you use the helm.",
+   go:"Start the engine",need:1,count:function(p){return p.operate?1:0}},
+  {id:"service",tab:"tSvc",title:"Servicing",
+   text:"See which service is due for your hours, then complete a guided job with tools, torques and a check at each step.",
    go:"Choose a job",need:1,count:function(){return jobsDone()}},
-  {id:"practice",tab:"tPrac",title:"Diagnose a hidden fault",
-   text:"Run the engine, read the gauges, inspect parts and name the cause.",
-   go:"Start practice",need:1,count:function(){return store.get("prac",{solved:0}).solved||0}}
+  {id:"trouble",tab:"tFault",title:"Troubleshoot",
+   text:"Pick a problem and work through the checks, one at a time, easiest first, until you find the cause.",
+   go:"Troubleshoot a problem",need:1,count:function(p){return p.trouble?1:0}},
+  {id:"practice",tab:"tPrac",title:"Scenario tester",
+   text:"A fault is hidden in the engine. Run it, read the gauges, inspect parts and name the cause.",
+   go:"Start a scenario",need:1,count:function(){return store.get("prac",{solved:0}).solved||0}}
 ];
 function jobsDone(){var all=store.get("jobs",{});return PROCS.filter(function(p){return all[p.id]&&all[p.id].runs>0}).length}
 function prog(){return store.get("path",{parts:[]})}
@@ -42,10 +40,10 @@ export function render(){
   var p=prog(),done=STEPS.filter(function(s){return isDone(s,p)}).length,next=null;
   STEPS.forEach(function(s){if(!next&&!isDone(s,p))next=s});
   var pct=Math.round(done/STEPS.length*100);
-  var h='<div class="hero"><p class="eyebrow">Start here</p><h2>'+(done===STEPS.length?'Course complete. Nice work.':done?'Keep going: '+esc(next.title.toLowerCase()):'Learn the D2\u201160F in six steps')+'</h2>'+
-    '<p>Each step uses the 3D engine and the helm. Your progress is saved on this device.</p>'+
+  var h='<div class="hero"><p class="eyebrow">Start here</p><h2>'+(done===STEPS.length?'Course complete. Nice work.':done?'Keep going: '+esc(next.title.toLowerCase()):'Learn the D2\u201160F in five sections')+'</h2>'+
+    '<p>Work through the sections in order: know the parts, run the engine, service it, fix it, then test yourself. Progress is saved on this device.</p>'+
     '<div class="meter" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax="'+STEPS.length+'" aria-valuenow="'+done+'"><i style="width:'+pct+'%"></i></div>'+
-    '<p class="meterTxt"><b>'+done+' of '+STEPS.length+'</b> steps done</p></div><ol class="path">';
+    '<p class="meterTxt"><b>'+done+' of '+STEPS.length+'</b> sections done</p></div><ol class="path">';
   STEPS.forEach(function(s,i){
     var ok=isDone(s,p),n=s.count(p),isNext=s===next;
     h+='<li class="'+(ok?'done':isNext?'next':'')+'"><span class="num" aria-hidden="true">'+(ok?'✓':i+1)+'</span><div><h4>'+esc(s.title)+(s.need>1&&!ok?' <small>'+n+'/'+s.need+'</small>':'')+'</h4><p>'+esc(s.text)+'</p>'+
@@ -58,7 +56,7 @@ export function render(){
 function badges(p){
   var j=jobsDone(),pr=store.get("prac",{solved:0}).solved||0,d=STEPS.filter(function(s){return isDone(s,p)}).length;
   setBadge("tStart",d+"/"+STEPS.length);
-  setBadge("tJob",j?j+"/"+PROCS.length:"");
+  setBadge("tSvc",j?j+"/"+PROCS.length:"");
   setBadge("tPrac",pr?String(pr):"");
 }
 function setBadge(id,t){
@@ -74,5 +72,5 @@ document.addEventListener("click",function(e){
   var id=b.dataset.step;
   if(id==="reset"){store.set("path",{parts:[]});render();return}
   var s=STEPS.filter(function(x){return x.id===id})[0];if(!s)return;
-  if(s.tab)ctx.showTab(s.tab);else ctx.expandHelm();
+  ctx.showTab(s.tab);if(id==="operate")ctx.expandHelm();
 });
