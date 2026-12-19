@@ -9,6 +9,7 @@ import {KITS} from "./data/kits.js";
 import {audioUpdate} from "./audio.js";
 import {createCylinder} from "./cylinder.js";
 import {buildFront,BOLTS,TAGS} from "./frontface.js";
+import {loadCastings} from "./castings.js";
 import * as store from "./store.js";
 import * as path from "./path.js";
 import * as operate from "./operate.js";
@@ -1168,6 +1169,8 @@ shells.push("driveupper","leg","lower","anode","seal");
 beltMark.userData.moves=true;
 Object.values(groups).forEach(g=>batchMeshes(T,g));
 core.filter(o=>o.isGroup).forEach(o=>batchMeshes(T,o));
+/* swap in the Blender castings once they load (add ?drawn to the address to compare with the drawn ones) */
+if(!/[?&]drawn/.test(location.search))loadCastings(T,{groups,mat,palette:{GREEN,GREENL,STEEL,BLACK,BRASS,COPPER:{c:"#b87333",r:0.4,m:0.85}},done:function(){refresh()}});
 /* state */
 var camGoal=null, levT=0, levV=0, xray=false, explode=0, angle=0, focus=null, flashId=null;
 function refresh(){
