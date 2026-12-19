@@ -39,7 +39,7 @@ export const PARTS={
   mounts:{n:"Engine mounts",s:"structure",d:"Rubber mounts that isolate vibration. A failed mount shows as new vibration."},
   driveupper:{n:"Saildrive upper gear",s:"drive",d:"Reverse gear and oil reservoir of the drive. Has its own dipstick and oil filter."},
   sdip:{n:"Oil dipstick, S-drive",s:"drive",m:"11",d:"Checks the oil level in the saildrive. Read it with the engine stopped and the boat level, and top up through the same opening if low. Follow the operator's manual for the interval and the oil grade."},
-  sdrain:{n:"Oil drain, S-drive",s:"drive",m:"16",d:"Drain port in the underside of the drive leg, used to empty the drive oil when changing it. Catch the oil, and follow the service manual for the plug and seal."},
+  sdrain:{n:"Oil drain plug, S-drive",s:"drive",m:"16",d:"Drain plug towards the front of the underside of the drive leg, used to empty the drive oil when changing it. Do not confuse it with the open cooling water intake just behind it. Catch the oil, clean the magnet, fit a new gasket and tighten to 10 Nm."},
   seal:{n:"Hull seal (rubber diaphragm)",s:"drive",d:"Seals the hole in the hull around the drive. It has a fixed replacement age regardless of hours."},
   seacock:{n:"Sea cock, S-drive, and raw water strainer",s:"raw",m:"8",d:"Shut-off valve on the drive for the cooling water supply, with the strainer after it."},
   leg:{n:"Drive leg and cooling water inlet, S-drive",s:"drive",m:"9",d:"Carries the vertical shaft. Cooling water enters through slots in the leg."},
