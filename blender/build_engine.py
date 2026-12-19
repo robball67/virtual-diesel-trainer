@@ -45,9 +45,13 @@ def B(p):
 
 
 PIECES = {}
+RAW = None   # while fusing, primitives are collected here unbevelled
 
 
 def finish(obj, part, mat, bevel=0.0, segs=3, angle=None):
+    if RAW is not None:
+        RAW.append(obj)
+        return obj
     obj.data.materials.append(MATS[mat])
     if bevel > 0:
         md = obj.modifiers.new("bevel", "BEVEL")
@@ -130,50 +134,112 @@ def wire(part, mat, pts, r):
     return finish(bpy.context.object, part, mat)
 
 
+def fuse(part, mat, bevel, build, segs=3):
+    """Union everything build() makes into one casting, then round every edge,
+    so pieces meet in a fillet instead of a seam."""
+    global RAW
+    RAW = []
+    build()
+    objs, RAW = RAW, None
+    base = objs[0]
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = base
+    base.select_set(True)
+    for o in objs[1:]:
+        md = base.modifiers.new("u", "BOOLEAN")
+        md.operation, md.solver, md.object = "UNION", "EXACT", o
+        bpy.ops.object.modifier_apply(modifier=md.name)
+        bpy.data.objects.remove(o)
+    bm = bmesh.new()
+    bm.from_mesh(base.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(1), verts=bm.verts, edges=bm.edges)
+    bm.to_mesh(base.data)
+    bm.free()
+    return finish(base, part, mat, bevel, segs, 30)
+
+
+def lathe_x(part, mat, cy, prof, steps=96):
+    """solid of revolution about the trainer X axis through (y=cy, z=0); prof = [(x, r)] from the axis out and back."""
+    bm = bmesh.new()
+    vs = [bm.verts.new((x, 0, cy + r)) for x, r in prof]
+    es = [bm.edges.new((vs[i], vs[i + 1])) for i in range(len(vs) - 1)]
+    bmesh.ops.spin(bm, geom=vs + es, cent=(0, 0, cy), axis=(1, 0, 0), angle=2 * math.pi, steps=steps, use_merge=True)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new("lathe")
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new("lathe", me)
+    col.objects.link(o)
+    return finish(o, part, mat)
+
+
 # ===================== block =====================
 P = "block"
-box(P, "GREEN", (0, .375, 0), (.60, .15, .272), .014)              # upper block (cylinder jackets)
-box(P, "GREEN", (0, .235, 0), (.60, .15, .284), .014)              # crankcase
-box(P, "GREEN", (0, .162, 0), (.62, .025, .30), .008)              # sump rail
-box(P, "GREEN", (0, .438, 0), (.604, .018, .282), .006)            # deck
-box(P, "GREEN", (-.315, .285, 0), (.03, .27, .25), .01)           # front plate
+
+
+def block_core():
+    box(P, "GREEN", (0, .375, 0), (.60, .15, .272))                # upper block (cylinder jackets)
+    box(P, "GREEN", (0, .235, 0), (.60, .15, .284))                # crankcase
+    box(P, "GREEN", (0, .162, 0), (.62, .025, .30))                # sump rail
+    box(P, "GREEN", (0, .438, 0), (.604, .018, .282))              # deck
+    box(P, "GREEN", (-.315, .285, 0), (.03, .27, .25))             # front plate
+    for sd in (1, -1):
+        for x in XS:                                                # core plug bosses
+            cyl(P, "GREEN", (x, .38, sd * .139), .021, .008, "z", 48)
+        for x in (-.14, 0, .14):                                    # ribs between cylinders
+            box(P, "GREEN", (x, .30, sd * .142), (.014, .24, .02))
+        box(P, "GREEN", (0, .19, sd * .144), (.58, .012, .01))      # main bearing rail
+    box(P, "GREEN", (-.296, .362, -.141), (.112, .148, .14))       # gear case under the model plate
+    for y in (.221, .286, .402):
+        box(P, "GREEN", (-.163, y, -.152), (.165, .009, .028))
+
+
+fuse(P, "GREEN", .005, block_core)
 for sd in (1, -1):
-    for x in XS:                                                    # core plugs in raised bosses
-        cyl(P, "GREEN", (x, .38, sd * .139), .021, .008, "z", bevel=.003)
+    for x in XS:
         cyl(P, "STEEL", (x, .38, sd * .1435), .0155, .003, "z", bevel=.001)
-    for x in (-.14, 0, .14):                                        # ribs between cylinders
-        box(P, "GREENL", (x, .30, sd * .142), (.014, .24, .02), .005)
-    box(P, "GREENL", (0, .19, sd * .144), (.58, .012, .01), .004)   # main bearing rail
     for x in (-.28, -.14, 0, .14, .28):
         hexb(P, "STEEL", (x, .175, sd * .147), .0075, .008, "z")
-# timing gear cover with its seal boss and bolts
-box(P, "GREEN", (-.338, .292, 0), (.016, .285, .232), .03)
+
+
+def timing_cover():
+    box(P, "GREEN", (-.338, .292, 0), (.016, .285, .232))
+    cyl(P, "GREEN", (-.352, .20, 0), .046, .012, "x", 64)
+    for y, z, r in [(.375, -.082, .036), (.445, -.057, .017), (.232, -.093, .024), (.16, .086, .025), (.343, .035, .017)]:
+        cyl(P, "GREEN", (-.332, y, z), r, .022, "x", 48)
+    box(P, "GREEN", (-.332, .30, .052), (.015, .232, .016))
+
+
+fuse(P, "GREEN", .004, timing_cover)
 box(P, "GREENL", (-.348, .292, 0), (.008, .25, .2), .022)
-cyl(P, "GREEN", (-.352, .20, 0), .046, .012, "x", bevel=.004)
 for y, z in [(.168, -.095), (.168, .095), (.23, -.105), (.23, .105), (.30, -.105), (.30, .105),
              (.37, -.1), (.37, .1), (.418, -.07), (.418, .07)]:
     hexb(P, "STEEL", (-.354, y, z), .0058, .007, "x")
 for y, z, r in [(.375, -.082, .036), (.445, -.057, .017), (.232, -.093, .024), (.16, .086, .025), (.343, .035, .017)]:
-    cyl(P, "GREEN", (-.332, y, z), r, .022, "x", bevel=.004)
     hexb(P, "GREENL", (-.346, y, z), .007, .01, "x")
-box(P, "GREEN", (-.332, .30, .052), (.015, .232, .016), .005)
-box(P, "GREEN", (-.296, .362, -.141), (.112, .148, .14), .023)   # gear case under the model plate
-for y in (.221, .286, .402):
-    box(P, "GREEN", (-.163, y, -.152), (.165, .009, .028), .004)
 
 # ===================== head =====================
 P = "head"
-box(P, "GREEN", (0, .50, 0), (.60, .10, .26), .012)
-box(P, "GREEN", (0, .454, 0), (.606, .008, .272), .003)            # joint face, same colour: no dark line
-box(P, "GREEN", (0, .505, -.15), (.42, .055, .045), .014)          # intake manifold
-box(P, "GREEN", (-.02, .505, -.18), (.05, .04, .05), .012)
-for x in XS:
-    cyl(P, "GREEN", (x, .505, -.132), .022, .03, "z", bevel=.004)  # runners into the head
+
+
+def head_core():
+    box(P, "GREEN", (0, .50, 0), (.60, .10, .26))
+    box(P, "GREEN", (0, .454, 0), (.606, .008, .272))
+    box(P, "GREEN", (0, .505, -.15), (.42, .055, .045))             # intake manifold
+    box(P, "GREEN", (-.02, .505, -.18), (.05, .04, .05))
+    for x in XS:
+        cyl(P, "GREEN", (x, .505, -.132), .022, .03, "z", 48)       # runners into the head
+    for px, pz in ((-.305, -.06), (.305, 0)):                       # lifting eye plates
+        box(P, "GREEN", (px, .53, pz), (.01, .07, .05))
+
+
+fuse(P, "GREEN", .005, head_core)
 box(P, "GREENL", (0, .48, -.168), (.44, .008, .014), .003)
 for x in (-.14, 0, .14):
     hexb(P, "STEEL", (x, .52, -.176), .0055, .006, "z")
-for px, pz in ((-.305, -.06), (.305, 0)):                           # lifting eyes
-    box(P, "GREEN", (px, .53, pz), (.01, .07, .05), .003)
+for px, pz in ((-.305, -.06), (.305, 0)):
     torus(P, "GREEN", (px, .58, pz), .017, .005, "x")
     sx = -1 if px < 0 else 1
     for dz in (-.015, .015):
@@ -187,23 +253,36 @@ wire(P, "COPPER", [(-.21, .463, -.153), (-.07, .463, -.153), (-.035, .462, -.154
 
 # ===================== sump =====================
 P = "sump"
-box(P, "GREEN", (0, .14, 0), (.58, .03, .27), .008)
-box(P, "GREEN", (0, .085, 0), (.54, .10, .23), .022, taper=.9)
-box(P, "GREEN", (0, .032, 0), (.50, .03, .20), .012)
+
+
+def sump_core():
+    box(P, "GREEN", (0, .14, 0), (.58, .03, .27))
+    box(P, "GREEN", (0, .085, 0), (.54, .10, .23), taper=.9)
+    box(P, "GREEN", (0, .032, 0), (.50, .03, .20))
+    for x in (-.18, -.06, .06, .18):
+        for sd in (1, -1):
+            box(P, "GREEN", (x, .085, sd * .112), (.012, .085, .014))
+
+
+fuse(P, "GREEN", .006, sump_core)
 hexb(P, "STEEL", (-.2, .012, 0), .014, .016)
 for i in range(12):
     for sd in (1, -1):
         hexb(P, "STEEL", (-.26 + i * .0473, .158, sd * .12), .006, .006)
-for x in (-.18, -.06, .06, .18):
-    for sd in (1, -1):
-        box(P, "GREENL", (x, .085, sd * .114), (.012, .085, .012), .004)
 
 # ===================== valve cover =====================
 P = "rocker"
 box(P, "GREENL", (0, .583, 0), (.572, .012, .196), .004)           # bolting flange
-box(P, "GREEN", (0, .602, 0), (.557, .047, .183), .016)
+
+
+def cover_core():
+    box(P, "GREEN", (0, .602, 0), (.557, .047, .183))
+    for x in (-.207, -.069, .069, .207):
+        box(P, "GREEN", (x, .609, -.081), (.090, .048, .064))
+
+
+fuse(P, "GREEN", .012, cover_core, segs=4)
 for x in (-.207, -.069, .069, .207):
-    box(P, "GREEN", (x, .609, -.081), (.090, .048, .064), .016)
     cyl(P, "GREENL", (x, .632, -.063), .013, .009, bevel=.002)
     hexb(P, "GREEN", (x, .639, -.063), .007, .008)
 for x in (-.226, -.148):
@@ -212,20 +291,26 @@ for x in (-.226, -.148):
 
 # ===================== flywheel housing =====================
 P = "flywheel"
-cyl(P, "GREEN", (.35, .20, 0), .19, .10, "x", 96, bevel=.01)
-cyl(P, "GREEN", (.303, .20, 0), .207, .014, "x", 96, bevel=.004)
-cyl(P, "GREEN", (.33, .20, 0), .2, .012, "x", 96, bevel=.004)
-for i in range(10):
-    ra = i / 10 * 2 * math.pi + .15
-    box(P, "GREENL", (.35, .20 + .192 * math.cos(ra), .192 * math.sin(ra)), (.075, .022, .012), .004, rotx=ra - math.pi / 2)
+
+
+def bell():
+    # one turned profile: engine flange, a step, the bell tapering aft, the rear face
+    lathe_x(P, "GREEN", .20, [(.296, 0), (.296, .207), (.31, .207), (.31, .2), (.336, .2), (.336, .192),
+                              (.394, .184), (.394, 0)])
+    for i in range(10):
+        ra = i / 10 * 2 * math.pi + .15
+        box(P, "GREEN", (.35, .20 + .187 * math.cos(ra), .187 * math.sin(ra)), (.075, .022, .012), rotx=ra - math.pi / 2)
+    box(P, "GREEN", (.35, .03, 0), (.10, .03, .34))
+
+
+fuse(P, "GREEN", .004, bell)
+cyl(P, "GREENL", (.40, .20, 0), .178, .012, "x", 96, bevel=.004)
 for i in range(8):
     rb = i / 8 * 2 * math.pi
     hexb(P, "STEEL", (.303, .20 + .2 * math.cos(rb), .2 * math.sin(rb)), .0085, .009, "x")
-cyl(P, "GREENL", (.40, .20, 0), .178, .012, "x", 96, bevel=.004)
 for i in range(12):
     a = i / 12 * 2 * math.pi
     hexb(P, "STEEL", (.408, .20 + .17 * math.cos(a), .17 * math.sin(a)), .0075, .008, "x")
-box(P, "GREEN", (.35, .03, 0), (.10, .03, .34), .01)
 
 # ===================== join per part and export =====================
 for part, objs in PIECES.items():
@@ -244,6 +329,6 @@ for part, objs in PIECES.items():
 
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", export_apply=True, export_yup=True,
-                          export_materials="EXPORT", export_normals=True)
+                          export_materials="EXPORT", export_normals=True, export_texcoords=False)
 bpy.ops.wm.save_as_mainfile(filepath=SAVE_BLEND)
 print("WROTE", OUT, os.path.getsize(OUT))
