@@ -9,7 +9,8 @@ import {KITS} from "./data/kits.js";
 import {GLOSSARY} from "./data/glossary.js";
 import {audioUpdate} from "./audio.js";
 import {createCylinder} from "./cylinder.js";
-import {buildFront,BOLTS} from "./frontface.js";
+import {buildFront,BOLTS,TAGS} from "./frontface.js";
+import {loadCastings} from "./castings.js";
 import * as store from "./store.js";
 import * as path from "./path.js";
 import * as operate from "./operate.js";
@@ -778,7 +779,6 @@ add(g,cyl(0.036,0.18),ALU,[-0.12,0.355,-0.185],AX);
 add(g,cyl(0.044,0.03),BLACK,[-0.225,0.355,-0.185],AX);add(g,cyl(0.03,0.02),STEEL,[-0.045,0.355,-0.185],AX);
 [-0.18,-0.14,-0.10,-0.06].forEach(function(x){add(g,hex(0.0135,0.03),GREEN,[x,0.4,-0.185]);add(g,cyl(0.009,0.012),GREEN,[x,0.42,-0.185])});
 add(g,cyl(0.022,0.06),BLACK,[-0.195,0.405,-0.2]);
-add(g,rbox(0.01,0.07,0.006,0.002),ALU,[-0.245,0.39,-0.215],[0,0,0.3]);add(g,new T.SphereGeometry(0.008,10,8),BLACK,[-0.255,0.425,-0.215]);
 shiftG(g,[-0.04,0,0]);
 
 g=part("injectors",[0,0.9,-0.4]);
@@ -1061,7 +1061,6 @@ g.children.slice().forEach(function(c){c.position.x-=0.7;c.position.y+=0.30;PSPI
   add(ip,new T.TorusGeometry(0.009,0.0035,8,18),STEEL,[-0.11,0.355,-0.2245]);bolt(ip,[-0.11,0.355,-0.2275],AZ,0.006,0.008);
   /* stop solenoid: connector and lead */
   add(ip,rbox(0.018,0.012,0.022,0.003),BLACK,[-0.235,0.441,-0.2]);
-  hose(ip,[[-0.235,0.447,-0.2],[-0.24,0.47,-0.22],[-0.27,0.48,-0.25],[-.299,.455,-.19],[-.284,.412,-.139]],0.0028,WIRE);
   function grommet(gr,x,z){add(gr,cyl(.013,.006),RUBBER,[x,0,z])}
   /* injectors: hold-down clamps and nuts, leak-off banjos, return hose to the tank */
   XS.forEach(function(x){
@@ -1070,12 +1069,11 @@ g.children.slice().forEach(function(c){c.position.x-=0.7;c.position.y+=0.30;PSPI
     add(inj,hex(0.0055,0.006),STEEL,[x-0.02,0.616,-0.1],[-0.3,0,0]);
     add(inj,cyl(0.0055,0.008),BRASS,[x,0.643,-0.142]);
   });
-  hose(inj,[[0.22,0.64,-0.14],[0.245,0.62,-0.165],[0.252,0.52,-0.2],[0.248,0.36,-0.235],[0.25,0.2,-0.28],[0.285,0.06,-0.28],[0.29,-0.01,-0.27]],0.0045,FUELH);grommet(inj,0.29,-0.27);
-  clampAt(inj,[0.2495,0.56,-0.19],[0,1,0.25],0.006,0);
+  /* the leak-off return hose and the tank supply hose are left off for now: they hung below the engine as loose lines */
 
   /* feed pump: inlet banjo and supply hose from the tank */
   add(fp,new T.TorusGeometry(0.008,0.003,8,18),STEEL,[0.14,0.418,-0.172],[Math.PI/2,0,0]);bolt(fp,[0.14,0.413,-0.172],null,0.0055,0.008);
-  hose(fp,[[0.14,0.408,-0.18],[0.15,0.36,-0.21],[0.15,0.25,-0.28],[0.11,0.08,-0.285],[0.1,-0.01,-0.27]],0.0062,FUELH);grommet(fp,0.1,-0.27);
+
 
   /* filter head: mounting bolts and in/out banjos */
   [-0.02,0.06].forEach(function(x){bolt(ff,[x,0.485,-0.1395],AZ,0.005,0.006)});
@@ -1181,6 +1179,8 @@ shells.push("driveupper","leg","lower","anode","seal");
 beltMark.userData.moves=true;
 Object.values(groups).forEach(g=>batchMeshes(T,g));
 core.filter(o=>o.isGroup).forEach(o=>batchMeshes(T,o));
+/* swap in the Blender castings once they load (add ?drawn to the address to compare with the drawn ones) */
+if(!/[?&]drawn/.test(location.search))loadCastings(T,{groups,mat,palette:{GREEN,GREENL,STEEL,BLACK,BRASS,ALU,CAST,RUBBER,RED,COPPER:{c:"#b87333",r:0.4,m:0.85},SILVER:{c:"#c5c4bb",r:0.38,m:0.72},FOAM:{c:"#3b3e41",r:0.98,m:0},GOLD:{c:"#c9a44c",r:0.45,m:0.45},COPPERW:{c:"#bd7847",r:0.43,m:0.7},ALLOY:{c:"#b8b6ad",r:0.5,m:0.63},LEGP:{c:"#aab1b6",r:0.45,m:0.2}},done:function(){refresh()}});
 /* state */
 var camGoal=null, levT=0, levV=0, xray=false, explode=0, angle=0, focus=null, flashId=null;
 function refresh(){
@@ -1208,7 +1208,7 @@ function refresh(){
 }
 function centre(id){var b=new T.Box3().setFromObject(groups[id]);return b.getCenter(new T.Vector3())}
 api.refresh=refresh;
-api.pose=function(p){levT=p.lever;Object.keys(OJ).forEach(function(k){var o=OJ[k],q=(p[k]||{});o.tx=q.x||0;o.ts=q.s===undefined?1:q.s});["bolts","cover","impOld","impNew","gOld","gNew"].forEach(function(k){var o=PUMP[k],q=p[k]||{};o.tx=q.x||0;o.ts=q.s===undefined?1:q.s})};
+api.pose=function(p){levT=p.lever;var showTags=job.on&&job.id==="beltchange";TAGS.forEach(function(t){t.visible=showTags});Object.keys(OJ).forEach(function(k){var o=OJ[k],q=(p[k]||{});o.tx=q.x||0;o.ts=q.s===undefined?1:q.s});["bolts","cover","impOld","impNew","gOld","gNew"].forEach(function(k){var o=PUMP[k],q=p[k]||{};o.tx=q.x||0;o.ts=q.s===undefined?1:q.s})};
 api.view=function(look,off){var c=new T.Vector3().fromArray(look);camGoal=c.clone().add(new T.Vector3().fromArray(off));focus=c};
 api.camSnap=function(){if(camGoal){cam.position.copy(camGoal);camGoal=null}if(focus){ctl.target.copy(focus);focus=null}ctl.update()};
 renderer.domElement.addEventListener("pointerdown",function(){camGoal=null});
