@@ -143,7 +143,7 @@ function renderWalk(){
     var c2=list[ts.i],k2=CAUSES[c2],d2=CDET[c2]||{};
     h+='<p class="muted">Work through the checks in order. The quick, likely ones come first.</p>'+
       '<div class="prog" role="progressbar" aria-label="Checks" aria-valuemin="0" aria-valuemax="'+n+'" aria-valuenow="'+ts.i+'"><i style="width:'+(ts.i/n*100)+'%"></i></div>'+
-      '<section class="card"><h3>Check '+(ts.i+1)+' of '+n+': '+esc(k2[0])+'</h3><p>'+esc(d2.t||"Inspect this item.")+'</p>'+
+      '<section class="card"><h3>Check '+(ts.i+1)+' of '+n+': '+esc(k2[0])+' <span class="tag">Cause '+c2+'</span></h3><p>'+esc(d2.t||"Inspect this item.")+'</p>'+
       '<div class="fbtns">'+(k2[1]?'<button data-part="'+k2[1]+'">Show on model: '+esc(PARTS[k2[1]].n)+'</button>':'')+'</div>'+(d2.s?'<p class="muted fsrc">'+esc(d2.s)+'</p>':'')+
       '<h3>What did you find?</h3><div class="row2"><button class="primary" data-ts="found">This is the problem</button><button data-ts="next">This is fine, next check</button></div></section>';
     if(ts.i>0)h+='<p class="muted small">Already ruled out: '+list.slice(0,ts.i).map(function(c){return esc(CAUSES[c][0])}).join(", ")+'. <button class="linkbtn" data-ts="back">Go back one</button></p>';
@@ -164,6 +164,10 @@ function renderFault(){
   if(ts){renderWalk();return}
   var html='<div class="secHead"><span class="secNum">4</span><div><h2>Troubleshoot</h2><p class="muted">Tell us the problem and we will walk you through the checks, one at a time, easiest first. Based on the Operator\'s Manual fault table, with checks from the Service and Workshop manuals.</p></div></div>';
   html+='<h3>What is the problem?</h3><ul class="list">'+SYMPTOMS.map(function(s,i){return '<li><button data-sym="'+i+'"><span>'+esc(s[0])+'</span><small>'+s[1].length+(s[1].length>1?' checks':' check')+'</small></button></li>'}).join("")+'</ul>';
+  /* The manual's fault tracing table, as printed: symptom against numbered causes. */
+  html+='<details class="fcard"><summary>Fault tracing table (Operator\'s Manual)</summary><p class="muted small">Symptoms and possible causes, numbered as in the manual. Select a symptom to walk through its checks.</p>'+
+    '<table class="ftable"><thead><tr><th>Symptom</th><th>Causes</th></tr></thead><tbody>'+SYMPTOMS.map(function(s,i){return '<tr><td><button class="linkbtn" data-sym="'+i+'">'+esc(s[0])+'</button></td><td>'+s[1].join(", ")+'</td></tr>'}).join("")+'</tbody></table>'+
+    '<ol class="causes">'+Object.keys(CAUSES).map(function(k){return '<li value="'+k+'">'+esc(CAUSES[k][0])+'</li>'}).join("")+'</ol></details>';
   /* 1: alarms */
   html+='<h3>Alarm on the panel?</h3><p class="muted">If a fault arises, an alarm sounds and a symbol flashes in the tachometer window. Press the multi-function button to silence the alarm. The symbol stays on until the fault is fixed.</p>';
   LAMPS.forEach(function(l,i){
