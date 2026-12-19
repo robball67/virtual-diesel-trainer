@@ -82,10 +82,7 @@ export function buildDetails(kit){
     if(i%2===0)box(alt,bronze,[-.331,.36+.048*C,.22+.048*S],[.005,.023,.012],.002,[a,0,0]);
   });
   ring(alt,[-.342,.36,.22],.033,.004,ALU,X);
-  join(alt,[-.344,.411,.194],[-.344,.475,.046],.009,GREEN);
-  for(const c of [[-.345,.411,.194],[-.345,.475,.046]]){
-    disc(alt,GREEN,c,.016,.019,AX);bolt(alt,[c[0]-.012,c[1],c[2]],AX,.008,.008);
-  }
+  // The adjusting strap and bolts A, B and C are built in frontface.js.
   const wheels=[];
   const {pulleys,pitchRadius,crankPitch}=kit;
   for(const [id,y,z,r] of pulleys){
@@ -93,14 +90,18 @@ export function buildDetails(kit){
     wheels.push([w,crankPitch/pitchRadius(r)]);
     // One paint stroke on the rim makes each revolution easy to follow.
     box(w,paint('#e8dbad',.64,.04),[-.021,r-.007,0],[.002,.011,.004],.0005);
-    for(let i=0;i<5;i++)ring(w,[-.009+i*.0045,0,0],r,.0015,iron,X);
-    disc(w,iron,[-.014,0,0],r+.001,.008,AX);
-    ring(w,[-.018,0,0],r-.007,.0025,CAST,X);
-    disc(w,CAST,[-.019,0,0],r*.47,.012,AX);bolt(w,[-.029,0,0],AX,.012,.012);
-    circle(id==='circpump'?3:5,a=>{
-      const c=[-.02,r*.69*Math.cos(a),r*.69*Math.sin(a)];
-      disc(w,BLACK,c,r*.13,.004,AX);
-      if(id==='circpump')bolt(w,[-.026,c[1],c[2]],AX,.0065,.011);
+    // Cast pulleys in dull brown iron, as on the engine; the alternator pulley stays bright steel.
+    const pi=id==='alternator'?iron:paint('#5a4a42',.62,.45),web=id==='alternator'?CAST:paint('#4a3d37',.66,.4);
+    for(let i=0;i<5;i++)ring(w,[-.009+i*.0045,0,0],r,.0015,pi,X);
+    disc(w,pi,[-.014,0,0],r+.001,.008,AX);
+    ring(w,[-.018,0,0],r-.007,.0025,web,X);
+    disc(w,web,[-.019,0,0],r*.47,.012,AX);
+    if(id==='crankpulley'){disc(w,STEEL,[-.027,0,0],.027,.004,AX);bolt(w,[-.034,0,0],AX,.021,.013)}   // large hex nut on a washer
+    else bolt(w,[-.029,0,0],AX,.012,.012);
+    circle(id==='circpump'?4:id==='crankpulley'?0:5,a=>{
+      const c=[-.02,r*.62*Math.cos(a+Math.PI/4),r*.62*Math.sin(a+Math.PI/4)];
+      if(id==='circpump'){disc(w,STEEL,[-.024,c[1],c[2]],.008,.003,AX);bolt(w,[-.029,c[1],c[2]],AX,.0068,.009)}
+      else disc(w,BLACK,c,r*.13,.004,AX);
     });
   }
   const water=groups.circpump;

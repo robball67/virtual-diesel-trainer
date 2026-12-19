@@ -8,6 +8,7 @@ import {POSE0,PROCS} from "./data/jobs.js";
 import {KITS} from "./data/kits.js";
 import {audioUpdate} from "./audio.js";
 import {createCylinder} from "./cylinder.js";
+import {buildFront,BOLTS} from "./frontface.js";
 import * as store from "./store.js";
 import * as path from "./path.js";
 import * as operate from "./operate.js";
@@ -26,7 +27,7 @@ var $=function(id){return document.getElementById(id)};
 
 
 /* ---------- panels ---------- */
-describe(PARTS,SYS);
+describe(PARTS,SYS);Object.assign(PARTS,BOLTS);
 $("bGuide").onclick=()=>$("guide").showModal();
 var selected=null, sysFilter=null, api={select:function(){},refresh:function(){}};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -651,7 +652,7 @@ add(g,cyl(.027,.046),STEEL,[-.348,.36,.22],AX);
 add(g,rbox(.10,.028,.07,.006),GREEN,[-.26,.435,.185]);
 add(g,rbox(.08,.03,.09,.006),GREEN,[-.26,.295,.178]);
 var ab=osub("abolt",[0,0,0],[0,1,0]);g.add(ab);
-bolt(ab,[-0.26,0.452,0.185],null,0.01,0.012);bolt(ab,[-0.26,0.31,0.185],null,0.01,0.012);bolt(ab,[-0.27,0.495,0.12],null,0.01,0.012);
+/* the alternator bolts A, B and C are separate parts, built in frontface.js */
 
 // One set of centre lines and pitch radii drives both the belt and the wheels.
 // The pitch line runs 5.5 mm above the metal radius, through the belt section.
@@ -1153,6 +1154,7 @@ var idler=null, GR_C=0.028, GR_I=0.05;
   add(rig,rbox(0.05,0.04,0.05,0.008),CAST,[-0.27,0.15,-0.09]);
 })();
 
+buildFront({T,groups,part,add,rbox,cyl,hex,bolt,AX,GREEN,GREENL,STEEL,CAST,BLACK,OJ});
 var detailMotion=buildDetails({T,pulleys,pitchRadius,crankPitch,groups,part,add,rbox,cyl,hex,lathe,tube,hose,clampAt,bolt,AX,AZ,GREEN,GREENL,STEEL,ALU,BLACK,CAST,RUBBER,RED,BRASS,WHITE,YEL,ZINC,OJ,PSPIN});
 var core=rig.children.filter(o=>!o.userData.id);
 shells.push("driveupper","leg","lower","anode","seal");
