@@ -326,6 +326,23 @@ ol.path li.done button{background:transparent}
 .tabs button{white-space:nowrap}
 @media(max-width:480px){.tabs .tb{display:none}.tabs button{font-size:13px}}
 #helm.compact .keypad{container-type:normal;aspect-ratio:auto!important}
+/* "Inside a cylinder" cutaway (src/cylinder.js) */
+#cyl{position:absolute;inset:0;z-index:3;background:radial-gradient(ellipse at 50% 40%,var(--glow) 2%,var(--stage) 75%)}
+#cyl canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+#cyl .cylCap,#cyl .cylPart{position:absolute;background:var(--glass);border:1px solid var(--line);border-radius:8px;padding:10px 12px;box-shadow:0 2px 8px #162e3c14}
+#cyl .cylCap{left:14px;top:10px;max-width:min(340px,46%)}
+#cyl .cylCap b,#cyl .cylPart b{font-size:15px}
+#cyl .cylCap span{margin-left:8px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+#cyl p{margin:4px 0 0;font-size:13px;line-height:1.4}
+#cyl .cylPart{right:14px;bottom:76px;max-width:min(300px,44%);border-color:var(--accent)}
+#cyl .cylBar{position:absolute;left:14px;right:14px;bottom:30px;display:flex;gap:8px;align-items:center}
+#cyl .cylBar button{background:var(--glass);min-width:62px}
+#cyl .cylTrack{position:relative;flex:1;display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--glass);cursor:pointer;touch-action:none}
+#cyl .cylTrack span{font-size:12px;font-weight:600;text-align:center;padding:6px 2px;border-left:1px solid var(--line)}
+#cyl .cylTrack span:first-child{border-left:0}
+#cyl .cylTrack i{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--accent);pointer-events:none}
+#cyl .cylNote{position:absolute;left:14px;right:14px;bottom:8px;font-size:11px;color:var(--muted);text-align:center}
+@media(max-width:600px){#cyl .cylCap{max-width:none;right:auto;left:8px;top:6px;padding:5px 9px}#cyl .cylCap p{display:none}#cyl .cylCap b{font-size:13px}#cyl .cylPart{bottom:44px;left:8px;right:8px;max-width:none;padding:7px 10px}#cyl .cylPart p{font-size:12px}#cyl .cylBar{left:8px;right:8px;bottom:6px}#cyl .cylTrack span{font-size:11px;padding:5px 1px}#cyl .cylNote{display:none}}
 /* ---------- five sections ---------- */
 .tabs button{min-width:0;flex:1 1 auto;padding-left:6px;padding-right:6px}
 .secHead{display:grid;grid-template-columns:36px 1fr;gap:12px;align-items:start}

@@ -66,7 +66,20 @@ src/data/engine.js      systems, parts, service schedule, fault table
 src/data/faults.js      cause details, alarm lamps, emergency start, reference values
 src/data/scenarios.js   practice-mode hidden faults
 src/data/jobs.js        guided job steps, questions and model poses
+src/cylinder.js         "Inside a cylinder" cutaway viewer
+assets/cylinder.glb     cutaway model and four-stroke animation, built in Blender
+blender/                Blender script that builds assets/cylinder.glb
 ```
+
+## Rebuild the cylinder cutaway
+
+The cutaway is modelled and animated in Blender by `blender/build_cylinder.py`, using figures from the D2-55/D2-75 workshop manual (84 x 100 mm, valve and injection timing). After changing the script, run from the repo root:
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python blender/build_cylinder.py
+```
+
+It writes `assets/cylinder.glb`. Bump `VERSION` in `sw.js` so installed copies fetch the new model.
 
 Most content changes, such as wording, intervals, new faults or new job steps, only need edits in `src/data/`.
 
