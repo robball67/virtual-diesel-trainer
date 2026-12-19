@@ -1170,7 +1170,7 @@ beltMark.userData.moves=true;
 Object.values(groups).forEach(g=>batchMeshes(T,g));
 core.filter(o=>o.isGroup).forEach(o=>batchMeshes(T,o));
 /* swap in the Blender castings once they load (add ?drawn to the address to compare with the drawn ones) */
-if(!/[?&]drawn/.test(location.search))loadCastings(T,{groups,mat,palette:{GREEN,GREENL,STEEL,BLACK,BRASS,COPPER:{c:"#b87333",r:0.4,m:0.85}},done:function(){refresh()}});
+if(!/[?&]drawn/.test(location.search))loadCastings(T,{groups,mat,palette:{GREEN,GREENL,STEEL,BLACK,BRASS,ALU,CAST,RUBBER,RED,COPPER:{c:"#b87333",r:0.4,m:0.85},SILVER:{c:"#c5c4bb",r:0.38,m:0.72},FOAM:{c:"#3b3e41",r:0.98,m:0},GOLD:{c:"#c9a44c",r:0.45,m:0.45},COPPERW:{c:"#bd7847",r:0.43,m:0.7}},done:function(){refresh()}});
 /* state */
 var camGoal=null, levT=0, levV=0, xray=false, explode=0, angle=0, focus=null, flashId=null;
 function refresh(){

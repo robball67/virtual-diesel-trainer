@@ -27,7 +27,10 @@ MATS = {}
 for name, hexc, rough, metal in [
     ("GREEN", "#217d69", .385, .12), ("GREENL", "#2c8a76", .385, .12),
     ("STEEL", "#aab2b9", .34, .9), ("BLACK", "#1b1f23", .6, .15),
-    ("BRASS", "#c49b3f", .3, .92), ("COPPER", "#b87333", .4, .85)]:
+    ("BRASS", "#c49b3f", .3, .92), ("COPPER", "#b87333", .4, .85),
+    ("ALU", "#bcc2c8", .42, .78), ("SILVER", "#c5c4bb", .38, .72), ("CAST", "#3f464b", .62, .55),
+    ("RUBBER", "#23272b", .86, 0), ("FOAM", "#3b3e41", .98, 0), ("GOLD", "#c9a44c", .45, .45),
+    ("RED", "#c2382a", .385, .12), ("COPPERW", "#bd7847", .43, .7)]:
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     b = m.node_tree.nodes["Principled BSDF"]
@@ -156,17 +159,23 @@ def fuse(part, mat, bevel, build, segs=3):
     bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(1), verts=bm.verts, edges=bm.edges)
     bm.to_mesh(base.data)
     bm.free()
+    base.data.materials.clear()          # one casting, one material
+    for poly in base.data.polygons:
+        poly.material_index = 0
     return finish(base, part, mat, bevel, segs, 30)
 
 
-def lathe_x(part, mat, cy, prof, steps=96):
+def lathe_x(part, mat, cy, prof, steps=96, cz=0.0):
     """solid of revolution about the trainer X axis through (y=cy, z=0); prof = [(x, r)] from the axis out and back."""
     bm = bmesh.new()
-    vs = [bm.verts.new((x, 0, cy + r)) for x, r in prof]
+    vs = [bm.verts.new((x, -cz, cy + r)) for x, r in prof]
     es = [bm.edges.new((vs[i], vs[i + 1])) for i in range(len(vs) - 1)]
-    bmesh.ops.spin(bm, geom=vs + es, cent=(0, 0, cy), axis=(1, 0, 0), angle=2 * math.pi, steps=steps, use_merge=True)
+    bmesh.ops.spin(bm, geom=vs + es, cent=(0, -cz, cy), axis=(1, 0, 0), angle=2 * math.pi, steps=steps, use_merge=True)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-6)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if bm.calc_volume(signed=True) < 0:      # make sure the faces point outward
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
     me = bpy.data.meshes.new("lathe")
     bm.to_mesh(me)
     bm.free()
@@ -311,6 +320,118 @@ for i in range(8):
 for i in range(12):
     a = i / 12 * 2 * math.pi
     hexb(P, "STEEL", (.408, .20 + .17 * math.cos(a), .17 * math.sin(a)), .0075, .008, "x")
+
+# ===================== heat exchanger and coolant tank =====================
+P = "heatex"
+
+
+def tank():
+    box(P, "GREEN", (-.053, .522, .196), (.476, .154, .131))
+    box(P, "GREEN", (-.05, .598, .19), (.30, .014, .10))               # filler pad
+    box(P, "GREEN", (-.02, .488, .16), (.04, .04, .03))                # mounting foot
+    cyl(P, "GREEN", (-.15, .604, .19), .044, .012, "y", 64)          # cap seat
+    for x in (-.257, -.205, -.146, -.086, -.026, .034, .094, .154):  # core plug bosses
+        cyl(P, "GREEN", (x, .511, .263), .014, .008, "z", 32)
+    cyl(P, "GREEN", (.073, .475, .263), .028, .01, "z", 48)
+    cyl(P, "GREEN", (.122, .53, .19), .052, .012, "x", 64)           # aft end cover
+
+
+fuse(P, "GREEN", .012, tank, segs=4)
+box(P, "GREENL", (-.056, .576, .258), (.419, .063, .017), .006)      # badge strip (labels sit on it)
+for x in (-.257, -.205, -.146, -.086, -.026, .034, .094, .154):
+    cyl(P, "GREENL", (x, .511, .2685), .010, .003, "z", 32, bevel=.001)
+for i in range(4):
+    a = i / 4 * 2 * math.pi
+    hexb(P, "GREEN", (.073 + .026 * math.cos(a), .475 + .026 * math.sin(a), .272), .006, .008, "z")
+for i in range(6):
+    a = i / 6 * 2 * math.pi
+    hexb(P, "STEEL", (.131, .53 + .04 * math.cos(a), .19 + .04 * math.sin(a)), .0045, .006, "x")
+# pressure cap: dished cap with a knurled rim and a lifting bar
+torus(P, "GREENL", (-.15, .613, .19), .041, .0032)
+bm = bmesh.new()
+prof = [(0, 0), (.036, 0), (.038, .004), (.038, .008), (.031, .0125), (.013, .0155), (.011, .021), (0, .021)]
+vs = [bm.verts.new((r, 0, h)) for r, h in prof]
+es = [bm.edges.new((vs[i], vs[i + 1])) for i in range(len(vs) - 1)]
+bmesh.ops.spin(bm, geom=vs + es, cent=(0, 0, 0), axis=(0, 0, 1), angle=2 * math.pi, steps=64, use_merge=True)
+bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+me = bpy.data.meshes.new("cap")
+bm.to_mesh(me)
+bm.free()
+cap = bpy.data.objects.new("cap", me)
+col.objects.link(cap)
+cap.location = B((-.15, .613, .19))
+finish(cap, P, "GREEN")
+box(P, "GREENL", (-.15, .6335, .19), (.024, .006, .01), .002)
+# overflow neck, gold braided hose to the thermostat vent, and the hose spigots at the front
+cyl(P, "STEEL", (-.19, .608, .19), .0075, .022, "x", 24)
+cyl(P, "STEEL", (-.2, .608, .19), .0095, .004, "x", 24)
+wire(P, "GOLD", [(-.2, .608, .19), (-.21, .645, .165), (-.232, .652, .115), (-.247, .637, .08), (-.268, .627, .075)], .0075)
+for y in (.56, .525):
+    cyl(P, "STEEL", (-.293, y, .19), .0145, .034, "x", 32, bevel=.002)
+    cyl(P, "STEEL", (-.282, y, .19), .0205, .005, "x", 32, bevel=.0015)
+cyl(P, "STEEL", (.111, .49, .235), .009, .03, "z", 24, bevel=.002)
+
+# ===================== alternator =====================
+P = "alternator"
+AY, AZ_ = .36, .22
+
+
+def alt_housing():
+    # front and rear aluminium shells with a ring of cooling slots between
+    lathe_x(P, "ALU", AY, [(-.346, 0), (-.346, .052), (-.338, .062), (-.29, .064), (-.29, 0)], 64, AZ_)
+    lathe_x(P, "ALU", AY, [(-.25, 0), (-.25, .064), (-.215, .062), (-.205, .05), (-.205, 0)], 64, AZ_)
+    for x in (-.338, -.214):                                          # mounting ears cast on the shells
+        pass
+    cyl(P, "ALU", (-.335, .297, .203), .017, .03, "x", 32)           # pivot lug (bolt A)
+    cyl(P, "ALU", (-.34, .411, .194), .016, .022, "x", 32)            # adjusting ear (bolt B)
+    box(P, "ALU", (-.335, .325, .21), (.024, .05, .026))
+    box(P, "ALU", (-.34, .392, .205), (.018, .04, .022))
+
+
+fuse(P, "ALU", .003, alt_housing)
+cyl(P, "COPPERW", (-.27, AY, AZ_), .0625, .042, "x", 64)              # stator showing between the shells
+for i in range(16):                                                   # dark cooling slots in the front shell
+    a = i / 16 * 2 * math.pi
+    box(P, "CAST", (-.318, AY + .059 * math.cos(a), AZ_ + .059 * math.sin(a)), (.03, .007, .012), .002, rotx=a - math.pi / 2)
+cyl(P, "CAST", (-.2, AY, AZ_), .046, .012, "x", 48, bevel=.003)       # rear cover
+cyl(P, "RED", (-.19, AY + .02, AZ_ + .02), .009, .016, "x", 24, bevel=.002)   # B+ terminal boot
+cyl(P, "STEEL", (-.348, AY, AZ_), .027, .02, "x", 48, bevel=.002)     # fan hub
+cyl(P, "CAST", (-.379, AY, AZ_), .024, .057, "x", 48, bevel=.002)     # shaft nose through the pulley
+torus(P, "STEEL", (-.408, AY, AZ_), .024, .003, "x")
+cyl(P, "BLACK", (-.408, AY, AZ_), .021, .002, "x", 48)
+box(P, "GREEN", (-.33, .287, .16), (.03, .03, .09), .008)              # bracket from the block to the pivot
+
+# ===================== air intake silencer and foam filter =====================
+P = "airfilter"
+
+
+def moulding(size_unit, mat, bevel):
+    """the silencer's soft, slightly skewed box, built in unit space and sheared like the trainer's."""
+    bpy.ops.mesh.primitive_cube_add(size=1)
+    o = bpy.context.object
+    o.scale = (size_unit[0], size_unit[2], size_unit[1])
+    bpy.ops.object.transform_apply(scale=True)
+    md = o.modifiers.new("b", "BEVEL")
+    md.width, md.segments = bevel, 8
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(dg))
+    o.modifiers.clear()
+    o.data = me
+    for v in me.vertices:
+        x, y, z = v.co.x, v.co.z, -v.co.y            # Blender -> trainer unit coords
+        X, Y, Z = x * .114 + z * .012, y * .096 + x * .018 - z * .011, z * .103
+        v.co = B((X, Y, Z))
+    o.location = B((.36, .537, -.187))
+    return finish(o, P, mat)
+
+
+moulding((2, 2, 2), "BLACK", .55)
+moulding((2.05, .06, 2.05), "CAST", .03)                              # moulded seam lip
+cyl(P, "BLACK", (.366, .55, -.102), .045, .087, "z", 48, bevel=.004)   # outlet spigot to the turbo
+wire(P, "RUBBER", [(.323, .511, -.19), (.282, .482, -.211), (.24, .385, -.22), (.231, .348, -.215)], .047)
+cyl(P, "FOAM", (.231, .288, -.215), .061, .135, "y", 48, bevel=.012)    # foam filter sleeve
+cyl(P, "BLACK", (.231, .2245, -.215), .044, .002, "y", 48)
 
 # ===================== join per part and export =====================
 for part, objs in PIECES.items():
