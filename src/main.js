@@ -56,16 +56,13 @@ function renderPart(){
     '<h2>'+esc(p.n)+'</h2><div class="row2"><button class="primary" id="bNear">Close-up</button><button id="bClear">All parts</button></div><p>'+esc(p.d)+'</p>'+
     '<div><h3>Scheduled service</h3>'+(sv.length?'<ul class="list">'+sv.map(function(x){return '<li><button disabled><span>'+esc(x[0])+'</span><small>'+x[1]+'</small></button></li>'}).join("")+'</ul>':'<p class="muted">No scheduled task. Inspect during general checks.</p>')+'</div>'+
     '<div><h3>Faults that point here</h3>'+(fl.length?'<ul class="list">'+fl.map(function(x){return '<li><button disabled><span>'+esc(x[0])+'</span><small>'+esc(x[1])+'</small></button></li>'}).join("")+'</ul>':'<p class="muted">Not listed as a cause in the fault table.</p>')+'</div>'+
-    (selected==="rawpump"?'<div><button class="primary" data-job="impeller">Walk through: change the impeller</button></div>':'')+
-    (selected==="fuelfilter"?'<div><button class="primary" data-job="fuelfilter">Walk through: change the fuel filter and bleed</button></div>':'')+
-    (selected==="belt"?'<div><button class="primary" data-job="beltchange">Walk through: check and replace the belt</button></div>':'')+
-    (selected==="oilfilter"?'<div><button class="primary" data-job="oilchange">Walk through: change the oil and filter</button></div>':'')+
+    PROCS.filter(function(j){return j.part===selected}).map(function(j){return '<div><button class="primary" data-job="'+j.id+'">Walk through: '+esc(j.name.charAt(0).toLowerCase()+j.name.slice(1))+'</button></div>'}).join("")+
     '<p class="note">Illustrative model · Use the correct manual for your installation.</p>';
   el.scrollTop=0;
   $("bNear").onclick=function(){if(api.zoomPart)api.zoomPart(selected)};
   $("bClear").onclick=function(){if(api.reset)api.reset();else api.select(null)};
 }
-var JOBMAP={"Replace engine oil and oil filter":["oilchange","Oil and filter change"],"Replace fuel fine filter":["fuelfilter","Fuel filter and bleeding"],"Replace fuel pre-filter insert":["fuelfilter","Fuel filter and bleeding"],"Replace raw water impeller":["impeller","Impeller change"],"Inspect raw water impeller":["impeller","Impeller change"],"Replace drive belts":["beltchange","Drive belt"],"Inspect drive belts":["beltchange","Drive belt"]};
+var JOBMAP={"Replace engine oil and oil filter":["oilchange","Oil and filter change"],"Replace fuel fine filter":["fuelfilter","Fuel filter and bleeding"],"Replace fuel pre-filter insert":["fuelfilter","Fuel filter and bleeding"],"Replace raw water impeller":["impeller","Impeller change"],"Inspect raw water impeller":["impeller","Impeller change"],"Replace drive belts":["beltchange","Drive belt"],"Inspect drive belts":["beltchange","Drive belt"],"Replace drive oil and filter":["sdoil","Saildrive oil change"],"Inspect anodes":["anodes","Anodes"],"Replace air filter":["airfilter","Air filter"],"Replace coolant":["coolant","Coolant change"]};
 var svcSel=null;
 function renderSvcJobs(){
   var el=$("svcJobs");if(!el)return;
@@ -428,10 +425,11 @@ function jobApply(){
   if(api.pose)api.pose(poseFor(pr,job.i));
   if(api.select)api.select(st.part,true);
   if(api.view&&st.view)api.view(st.part==="oilfill"?[-.158,.63,-.026]:st.look,st.view);
+  else if(api.zoomPart)api.zoomPart(st.part);
 }
 function startJob(id){
   if(sim.on){pracAction("end")}
-  helm.reset();api.reset();job.on=true;job.id=id;job.i=0;job.tries=[];job.ok=[];job.fb="";job.done=false;
+  helm.reset();api.reset();job.on=true;job.id=id;job.i=0;job.tries=[];job.ok=[];job.ord=[];job.fb="";job.done=false;
   renderJob();showTab("tJob");jobApply();
 }
 function endJob(){
@@ -464,12 +462,17 @@ function renderJob(){
     '<button class="tag lnk" data-part="'+st.part+'">'+esc(PARTS[st.part].n)+'</button>'+
     (st.tool?'<span class="tag">Tool: '+esc(st.tool)+'</span>':'')+(st.torque?'<span class="tag tq">Torque: '+esc(st.torque)+'</span>':'')+'</div>'+
     (st.warn?'<p class="callout">'+esc(st.warn)+'</p>':'')+(st.tip?'<p class="muted">'+esc(st.tip)+'</p>':'')+'</section>'+
-    '<section class="card"><h3>Check</h3><p>'+esc(st.q)+'</p><ul class="list">'+st.o.map(function(o,i){
+    '<section class="card"><h3>Check</h3><p>'+esc(st.q)+'</p><ul class="list">'+jobOrder(st).map(function(i){var o=st.o[i];
       var cls=done?(i===st.a?' good':''):'';
       return '<li><button data-jopt="'+i+'" class="opt'+cls+'"'+(done?' disabled':'')+'><span>'+esc(o)+'</span></button></li>'}).join("")+'</ul>'+
     '<p class="msg" aria-live="polite">'+(done?'<b class="okc">Correct.</b> '+esc(st.why):esc(job.fb))+'</p></section>'+
     '<div class="row2"><button data-jact="back"'+(job.i===0?' disabled':'')+'>Back</button><button class="primary" data-jact="next"'+(done?'':' disabled')+'>'+(job.i===n-1?'Finish':'Next step')+'</button><button data-jact="close">Stop</button></div>';
   el.innerHTML=h;el.scrollTop=0;
+}
+/* Answer order is shuffled once per step, so the right answer is not always first. */
+function jobOrder(st){
+  if(!job.ord[job.i]){var a=st.o.map(function(_,i){return i});for(var k=a.length-1;k>0;k--){var r=Math.floor(Math.random()*(k+1)),t=a[k];a[k]=a[r];a[r]=t}job.ord[job.i]=a}
+  return job.ord[job.i];
 }
 function jobAnswer(i){
   var pr=jobProc(),st=pr.steps[job.i];if(job.ok[job.i])return;
