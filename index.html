@@ -20,11 +20,12 @@
 </script>
 <script type="module" src="src/main.js"></script>
 </head>
-<body>
+<body class="at-home">
 <div class="app">
   <header>
     <svg class="logo" width="37" height="37" viewBox="0 0 40 40" aria-hidden="true"><path fill="#56ddc0" d="M19 2v25H4zM22 8l14 19H22zM2 30h36l-6 6H8z"/><path d="M20 6L8 26" stroke="#102531" stroke-width="2"/></svg>
     <div class="wordmark"><h1>Virtual Diesel Trainer</h1><span>MARINE PROPULSION</span></div>
+    <nav class="hdr-nav" aria-label="Main"><button id="tStart" aria-current="page">Home</button><button id="bGloss">Glossary</button></nav>
     <div class="hdr-actions">
       <button id="bInstall" hidden>Install app</button>
       <button id="bSnd" class="icon" aria-pressed="true" aria-label="Sound" title="Sound on"></button>
@@ -32,6 +33,7 @@
       <button id="bGuide" aria-label="How to use the trainer" title="How to use the trainer">?</button>
     </div>
   </header>
+  <main class="home" id="pStart" aria-label="Home"></main>
   <div class="stagewrap">
     <div class="modelHead"><div><h2>D2-60F <span>/</span> 150S</h2><p>Volvo Penta · 2.2 L · 4 cylinders · 60 hp</p></div>
       <div class="tools">
@@ -75,15 +77,13 @@
       <div id="advice" role="status">Press ON/OFF to power the panel.</div>
     </section>
     <div class="tabs" role="tablist">
-      <button role="tab" id="tStart" aria-selected="true">Start</button>
-      <button role="tab" id="tPart" aria-selected="false">Parts</button>
-      <button role="tab" id="tOp" aria-selected="false">Operate</button>
+      <button role="tab" id="tPart" aria-selected="true">Engine</button>
+      <button role="tab" id="tOp" aria-selected="false">Run it</button>
       <button role="tab" id="tSvc" aria-selected="false">Service</button>
-      <button role="tab" id="tFault" aria-selected="false">Troubleshoot</button>
-      <button role="tab" id="tPrac" aria-selected="false">Scenarios</button>
+      <button role="tab" id="tFault" aria-selected="false">Fix it</button>
+      <button role="tab" id="tPrac" aria-selected="false">Test</button>
     </div>
-    <div class="pane" id="pStart"></div>
-    <div class="pane" id="pPart" hidden></div>
+    <div class="pane" id="pPart"></div>
     <div class="pane" id="pOp" hidden></div>
     <div class="pane" id="pSvc" hidden></div>
     <div class="pane" id="pJob" hidden></div>
@@ -100,6 +100,7 @@
 <h3>Engine sound</h3><p>The running sound comes from a four-cylinder Volvo Penta MD22 recorded by AugustSandberg aboard a sailboat (Freesound 264864, CC0). It follows the simulated RPM. The starter and two ready beeps are recreated. Their timing is approximate.</p>
 <h3>What is simulated?</h3><p>Based on installation photos, the D2-60 brochure, operator’s manual 47709770 (08/2022, including p. 51), and 150S workshop drawings. The dial spans 0–4,000 rpm. The trainer uses 850 rpm idle, 3,000 rpm maximum and a 2.19:1 reduction. Motion is slowed for teaching. Digital RPM is a training addition.</p>
 <p>Geometry, concealed passages, hose runs, gear linkage, propeller hand, blade pitch and rope cutter are illustrative. The folding animation assumes no water-driven shaft rotation. Timing, alarms and control interlocks are simplified. Check the fitted equipment and its own manuals for real operation and service.</p></dialog>
+<dialog id="gloss" aria-labelledby="glossTitle"><form method="dialog"><button>Close</button></form><h2 id="glossTitle">Glossary</h2><dl id="glossList"></dl></dialog>
 <noscript><p style="padding:16px">This trainer needs JavaScript.</p></noscript>
 </body>
 </html>
