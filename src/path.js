@@ -3,7 +3,7 @@ import * as store from "./store.js";
 import {PROCS} from "./data/jobs.js";
 var $=function(id){return document.getElementById(id)};
 
-/* The five sections, in teaching order. The home page shows one tile each. */
+/* The five sections, in teaching order. The course band on the home page follows them. */
 var ICONS={explore:"M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5",operate:"M7 5a9 9 0 1 0 10 0M12 2v9",service:"M14 6l4-4 4 4-4 4M18 6L7 17l-3 1 1-3",
   trouble:"M12 3l9 16H3zM12 10v4M12 17v.5",practice:"M4 12l5 5L20 6"};
 var STEPS=[
@@ -37,22 +37,35 @@ export function mark(k,v){
 }
 export function completed(){var p=prog();return STEPS.every(function(s){return isDone(s,p)})}
 
+/* The home page asks what the person needs today: four plain choices, then the full course below. */
+var CHOICES=[
+  {step:"operate",tone:"",icon:"M12 3v9M6.3 7.3a8 8 0 1 0 11.4 0",title:"I\u2019m heading out on the boat",
+   text:"Checks before you start, starting up, and what the gauges should read."},
+  {step:"trouble",tone:" warn",icon:"M12 3 2 20h20L12 3zM12 10v4M12 17h.01",title:"Something is wrong",
+   text:"A warning symbol, a strange noise, smoke or overheating. We walk you through the checks."},
+  {step:"service",tone:"",icon:"M14.7 6.3a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3l7.7-7.7M5 19l-2 2",title:"It\u2019s time for a service",
+   text:"What is due and when, then guided jobs like the oil change and impeller."},
+  {step:"explore",tone:"",icon:"M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4",title:"I want to learn the engine",
+   text:"Explore every part on the 3D model and what it does, at your own pace."}
+];
 export function render(){
   var el=$("pStart");if(!el)return;
   var p=prog(),done=STEPS.filter(function(s){return isDone(s,p)}).length,next=null;
   STEPS.forEach(function(s){if(!next&&!isDone(s,p))next=s});
-  var h='<div class="homeTop"><div><h1>Learn your boat\u2019s engine, one step at a time</h1>'+
-    '<p>No experience needed. Work through the five sections in order, or jump to what you need today.</p></div>'+
-    (next?'<button class="resume" data-step="'+next.id+'"><span><b>'+(done?'Pick up where you left off':'Start here')+'</b><small>'+(STEPS.indexOf(next)+1)+' of 5 · '+esc(next.title)+'</small></span><i aria-hidden="true">\u2192</i></button>'
-      :'<p class="resume doneAll"><b>All five sections done.</b> Nice work.</p>')+'</div><ol class="tiles">';
-  STEPS.forEach(function(s,i){
-    var ok=isDone(s,p),cur=s===next,pct=Math.round(Math.min(1,s.pct?s.pct(p):s.count(p)/s.need)*100);
-    h+='<li class="tile'+(cur?' cur':'')+(ok?' done':'')+'"><div class="tileTop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+ICONS[s.id]+'"/></svg><span>'+(ok?'\u2713 Done':(i+1)+' of 5')+'</span></div>'+
-      '<h2>'+esc(s.title)+'</h2><p>'+esc(s.text)+'</p><small>'+esc(s.meta())+'</small>'+
-      '<span class="bar" role="progressbar" aria-label="'+esc(s.title)+' progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><i style="width:'+pct+'%"></i></span>'+
-      '<button data-step="'+s.id+'">'+(ok?'Review':cur&&pct>0?'Continue':'Open')+'</button></li>';
+  var h='<div class="homeTop"><h1>What do you need today?</h1><p>Pick the one that fits. Each takes you straight to plain, step-by-step help.</p></div><div class="choices">';
+  CHOICES.forEach(function(c){
+    h+='<button class="choice'+c.tone+'" data-step="'+c.step+'"><span class="ci"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+c.icon+'"/></svg></span>'+
+      '<span class="ct"><b>'+esc(c.title)+'</b><span>'+esc(c.text)+'</span></span><i aria-hidden="true">\u2192</i></button>';
   });
-  h+='</ol><p class="homeFoot">Your progress is saved on this device. Training aid only: always follow the manual for your engine. <button class="linkbtn" data-step="reset">Reset progress</button></p>';
+  h+='</div><div class="course"><div class="courseText">';
+  if(!next)h+='<b>You\u2019ve finished the full course</b><span>All five sections done. Review any of them, or keep testing yourself.</span>';
+  else if(done)h+='<b>Carry on with the full course</b><span>Next: '+esc(next.title)+' ('+(STEPS.indexOf(next)+1)+' of 5). Your progress is saved on this device.</span>';
+  else h+='<b>New to engines? Take the full course</b><span>Five short sections in order, about an hour in total. Your progress is saved.</span>';
+  h+='<ol class="dots" aria-label="'+done+' of 5 sections done">';
+  STEPS.forEach(function(s){h+='<li class="'+(isDone(s,p)?'on':s===next?'cur':'')+'" title="'+esc(s.title)+'"></li>'});
+  h+='</ol></div><div class="courseBtns">'+(next?'<button class="go" data-step="'+next.id+'">'+(done?'Continue':'Start the course')+'</button>':'<button class="go" data-step="explore">Review</button>')+
+    '<button class="linkbtn" data-step="practice">Test yourself</button></div></div>';
+  h+='<p class="homeFoot">Training aid only: always follow the manual for your engine. <button class="linkbtn" data-step="reset">Reset progress</button></p>';
   el.innerHTML=h;
   badges(p);
 }
