@@ -1,5 +1,6 @@
 /* The simulation, fault exercises and panel all use the same engine state. */
 import {READY_SECONDS,soundReady,cancelReady} from "./audio.js";
+import {SYMBOLS,symFor} from "./symbols.js";
 // The manual describes the logo and two signals. The interval is illustrative.
 const CHECK_SECONDS=1.55;
 const $=id=>document.getElementById(id);
@@ -29,7 +30,8 @@ function dial(){
   <rect x="71" y="152" width="98" height="42" rx="3" stroke="#484745" fill="#080906"/>
   <rect id="lcd" x="73" y="154" width="94" height="38" rx="2" fill="#515640"/>
   <g id="display" fill="#15241d" style="display:none"><text id="digits" x="123" y="178" font-family="Menlo,monospace" font-size="25" font-weight="bold" letter-spacing="2">0</text>
-    <text id="indicator" x="120" y="189" font-size="8.3" font-weight="bold" letter-spacing="1">RPM</text></g>
+    <text id="indicator" x="120" y="189" font-size="8.3" font-weight="bold" letter-spacing="1">RPM</text>
+    <g id="lcdSym" transform="translate(75 155.5) scale(1.3)" fill="none" stroke="#15241d" stroke-width="1.7" stroke-linecap="round" style="color:#15241d"></g></g>
   <g id="logo" fill="#15241d" style="display:none" font-family="Georgia,serif" font-size="15" font-weight="bold">
     <text x="120" y="171">VOLVO</text><text x="120" y="187">PENTA</text>
   </g>
@@ -69,6 +71,14 @@ export function createHelm(s,action,blocked){
     text('digits',String(v));if($('rpmMini'))text('rpmMini',(h.power&&!h.checking?v:0)+' rpm');text('indicator',warn?'! ALARM':turn?'CRANK':h.preheat>0?'PREHEAT · RPM':'RPM');
     $('indicator').classList.toggle('blink',!!alert);
     $('indicator').setAttribute('fill',warn?'#8c210d':'#192413');
+    /* Operating information symbol in the window. Alarms come first, and several take turns. */
+    const syms=h.power?[...new Set([...s.alarms.map(a=>symFor(a[0])),...(h.test?['fault']:[])].filter(Boolean))]:[];
+    if(!syms.length&&h.power){if(turn)syms.push('start');else if(h.preheat>0)syms.push('preheat');else if(s.state==='off'&&s.rpm>30)syms.push('stop')}
+    const now=performance.now(),sym=syms.length?syms[Math.floor(now/1400)%syms.length]:'',show=sym&&!(alert&&now%800>520);
+    const key=show?sym:'';
+    if($('lcdSym').dataset.k!==key){$('lcdSym').dataset.k=key;$('lcdSym').innerHTML=key?SYMBOLS[key].g:''}
+    $('digits').setAttribute('x',sym?'138':'123');$('digits').setAttribute('font-size',sym?'20':'25');$('indicator').setAttribute('x',sym?'138':'120');$('indicator').setAttribute('font-size',sym?'7':'8.3');
+    $('tach').firstElementChild.setAttribute('aria-label','Engine tachometer, 0 to 4000 rpm'+(sym?'. Symbol: '+SYMBOLS[sym].n:''));
     $('power').setAttribute('aria-pressed',String(h.power));
     $('start').classList.toggle('lit',turn);
     const nag=h.leftOn&&!h.leftAck;
@@ -88,7 +98,8 @@ export function createHelm(s,action,blocked){
       !h.gear?(s.throttle?'Return to idle to select a gear.':'Neutral · Select F or R to engage the propeller.'):
       'Drive engaged · Select Prop to watch the blades.';
     if(h.until>performance.now())hint=h.notify;
-    if(warn)hint=warn+(alert?' · Press ALARM/DIM to silence.':' · Acknowledged');
+    // In a scenario the symbol is the clue: name the alarm only once it is acknowledged.
+    if(warn)hint=alert&&s.on?'Alarm · Read the symbol in the tachometer window · Press ALARM/DIM to silence.':warn+(alert?' · Press ALARM/DIM to silence.':' · Acknowledged');
     else if(h.ran&&h.power&&s.state==='off'&&s.rpm<30&&!job){
       if(nag)hint='Panel left on · Press ON/OFF to switch off, or ALARM/DIM to keep it on.';
       else if(!h.leftAck)hint='Engine stopped · Press ON/OFF to switch off the panel. Alarm in '+Math.max(1,Math.ceil(LEFT_ON_SECONDS-h.offFor))+' s.';

@@ -2,6 +2,7 @@
    The start-up steps tick themselves off from the live helm, in order. Checks the helm
    cannot see (oil levels, sea cock, fuel tap) are ticked by hand.
    Procedure from Operator's Manual D2 47709770 (08/2022), pages 33 to 41. */
+import {SYMBOLS,symSvg} from "./symbols.js";
 var $=function(id){return document.getElementById(id)};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 
@@ -124,6 +125,7 @@ export function render(){
     '<section class="card"><div class="opTop"><h3>Start, run and shut down</h3><span class="tag" id="opCount"></span></div><div class="prog"><i id="opMeter"></i></div><div id="opSteps"></div>'+
     '<div class="row2"><button data-op="restart">Start the run again</button></div></section>'+
     '<details class="fcard"><summary>After shutdown</summary>'+checks(AFTER,"a")+'</details>'+
+    '<details class="fcard"><summary>Tachometer window symbols</summary><p class="muted small">These appear in the small window on the tachometer. Alarm symbols flash with a tone until you press ALARM/DIM, then stay lit until the fault is fixed.</p><ul class="symlist">'+Object.keys(SYMBOLS).map(function(k){return '<li>'+symSvg(k)+'<span><b>'+esc(SYMBOLS[k].n)+'</b><small>'+esc(SYMBOLS[k].d)+'</small></span></li>'}).join("")+'</ul></details>'+
     '<details class="fcard"><summary>Operating limits</summary><ul class="list">'+LIMITS.map(function(r){return '<li><button disabled><span>'+esc(r[0])+'</span><small>'+esc(r[1])+'</small></button></li>'}).join("")+'</ul></details>'+
     '<details class="fcard"><summary>Sailing, lay-up and cold weather</summary><ul class="bul">'+TIPS.map(function(t){return '<li>'+esc(t)+'</li>'}).join("")+'</ul></details>'+
     '<p class="note">From the D2 Operator\'s Manual (47709770, 08/2022). Training simulation: timings are shortened. Follow the manual for your engine.</p>';
