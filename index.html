@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>D2-60F · Virtual Diesel Trainer</title>
-<meta name="description" content="Interactive 3D trainer for a four-cylinder marine diesel with saildrive: parts, service schedule, fault finder, practice faults and guided jobs.">
+<meta name="description" content="Interactive 3D trainer for a four-cylinder marine diesel with saildrive: parts, starting and operating, servicing, troubleshooting and diagnosis scenarios.">
 <meta name="theme-color" content="#102531">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -77,22 +77,23 @@
     <div class="tabs" role="tablist">
       <button role="tab" id="tStart" aria-selected="true">Start</button>
       <button role="tab" id="tPart" aria-selected="false">Parts</button>
+      <button role="tab" id="tOp" aria-selected="false">Operate</button>
       <button role="tab" id="tSvc" aria-selected="false">Service</button>
-      <button role="tab" id="tFault" aria-selected="false">Faults</button>
-      <button role="tab" id="tPrac" aria-selected="false">Practice</button>
-      <button role="tab" id="tJob" aria-selected="false">Jobs</button>
+      <button role="tab" id="tFault" aria-selected="false">Troubleshoot</button>
+      <button role="tab" id="tPrac" aria-selected="false">Scenarios</button>
     </div>
     <div class="pane" id="pStart"></div>
     <div class="pane" id="pPart" hidden></div>
+    <div class="pane" id="pOp" hidden></div>
     <div class="pane" id="pSvc" hidden></div>
+    <div class="pane" id="pJob" hidden></div>
     <div class="pane" id="pFault" hidden></div>
     <div class="pane" id="pPrac" hidden></div>
-    <div class="pane" id="pJob" hidden></div>
   </aside>
 </div>
 <dialog id="guide"><form method="dialog"><button>Close</button></form>
 <h2>Using the trainer</h2>
-<h3>Start here</h3><p>The Start tab walks you through six steps, from exploring parts to diagnosing a hidden fault. Progress is saved on this device. The arrow on the helm shrinks it to a slim strip, so the tabs get more room.</p>
+<h3>Five sections</h3><p>1 Parts introduces the engine system by system. 2 Operate walks you through starting, running and shutting down within the limits. 3 Service shows what is due and guides you through each job. 4 Troubleshoot takes a problem and walks you through the checks. 5 Scenarios hides a fault for you to diagnose. The Start tab tracks your progress on this device. The arrow on the helm shrinks it to a slim strip, so the sections get more room.</p>
 <h3>At the helm</h3><p>Press ON/OFF and wait for two beeps. With sound off, watch for Ready. Then press START. One tap simulates holding the starter. Watch the needle settle at 850 rpm. In neutral the belt turns and the shaft stays still. Select F (ahead) or R (astern) at idle, then raise the throttle. Return to idle and neutral before changing direction. STOP ends the run.</p>
 <h3>Alarms and light</h3><p>Try Test alarm. Press ALARM/DIM to silence the tone. The warning stays visible until cleared. With no pending alarm, tap to cycle five brightness levels, hold 1–5 seconds for backlighting or over 5 seconds for contrast.</p>
 <h3>Explore</h3><p>Pick a camera view, select a label or mesh and open Close-up. Use the coloured system filters to trace related parts. X-ray reveals the crank, pistons and shafts. Explode separates assemblies. Reset restores the view without stopping the engine.</p>
