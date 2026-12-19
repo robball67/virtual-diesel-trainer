@@ -6,6 +6,7 @@ import {CDET,LAMPS,EMERG,REFV} from "./data/faults.js";
 import {SCEN} from "./data/scenarios.js";
 import {POSE0,PROCS} from "./data/jobs.js";
 import {KITS} from "./data/kits.js";
+import {GLOSSARY} from "./data/glossary.js";
 import {audioUpdate} from "./audio.js";
 import {createCylinder} from "./cylinder.js";
 import {buildFront,BOLTS} from "./frontface.js";
@@ -30,6 +31,9 @@ var $=function(id){return document.getElementById(id)};
 /* ---------- panels ---------- */
 describe(PARTS,SYS);Object.assign(PARTS,BOLTS);
 $("bGuide").onclick=()=>$("guide").showModal();
+$("bGloss").onclick=function(){
+  if(!$("glossList").firstChild)$("glossList").innerHTML=GLOSSARY.map(function(g){return '<dt>'+esc(g[0])+'</dt><dd>'+esc(g[1])+'</dd>'}).join("");
+  $("gloss").showModal()};
 var selected=null, sysFilter=null, api={select:function(){},refresh:function(){}};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function partBtn(label,id,right){
@@ -196,7 +200,7 @@ document.querySelector("aside").addEventListener("click",function(e){
 });
 var tabs=[["tStart","pStart"],["tPart","pPart"],["tOp","pOp"],["tSvc","pSvc"],["tFault","pFault"],["tPrac","pPrac"]];
 /* ---------- app shell: deep links and progress saved on this device ---------- */
-var curTab="tStart",hashReady=false,TABHASH={tStart:"start",tPart:"part",tOp:"operate",tSvc:"service",tJob:"jobs",tFault:"troubleshoot",tPrac:"scenarios"},HASHALIAS={faults:"tFault",practice:"tPrac"};
+var lastTab="tPart",curTab="tStart",hashReady=false,TABHASH={tStart:"home",tPart:"part",tOp:"operate",tSvc:"service",tJob:"jobs",tFault:"troubleshoot",tPrac:"scenarios"},HASHALIAS={start:"tStart",faults:"tFault",practice:"tPrac"};
 function syncHash(){
   if(!hashReady)return;
   var h=TABHASH[curTab]||"start";
@@ -231,7 +235,13 @@ function jobBest(p){var r=store.get("jobs",{})[p.id];return r?"Best "+r.best+"/"
 
 /* Guided jobs live in the Service section: their pane shows under the Service tab. */
 function showTab(id){curTab=id;var btn=id==="tJob"?"tSvc":id;
-  tabs.forEach(function(t){$(t[0]).setAttribute("aria-selected",t[0]===btn);$(t[1]).hidden=t[0]!==id});$("pJob").hidden=id!=="tJob";syncHash();
+  /* Home is a full page of its own; the sections share the engine view and side panel. */
+  var wasHome=document.body.classList.contains("at-home"),home=id==="tStart";
+  document.body.classList.toggle("at-home",home);
+  if(home)$("tStart").setAttribute("aria-current","page");else $("tStart").removeAttribute("aria-current");
+  tabs.forEach(function(t){if(t[0]!=="tStart")$(t[0]).setAttribute("aria-selected",t[0]===btn);$(t[1]).hidden=t[0]!==id&&!(home&&t[0]===lastTab)&&t[0]!=="tStart"});
+  if(!home)lastTab=btn;$("pJob").hidden=id!=="tJob";syncHash();
+  if(home){path.render();window.scrollTo(0,0)}else if(wasHome)window.dispatchEvent(new Event("resize"));
   operate.visible(id==="tOp");if(id==="tSvc")renderSvcJobs()}
 tabs.forEach(function(t){$(t[0]).onclick=function(){showTab(t[0]==="tSvc"&&job.on?"tJob":t[0])}});
 Object.keys(SYS).forEach(function(k){
