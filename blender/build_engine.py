@@ -510,6 +510,19 @@ def leg_solid():
         md.operation, md.solver, md.object = "DIFFERENCE", "EXACT", cut
         bpy.ops.object.modifier_apply(modifier=md.name)
         bpy.data.objects.remove(cut)
+    # Inside, the three slots open into one water chamber (no floors between them), and a round
+    # channel runs from the bottom of the chamber down to the intake in the underside of the foot.
+    bpy.ops.mesh.primitive_cube_add(size=1, location=B((X0 - .046, -.1965, 0)))
+    cut = bpy.context.object
+    cut.scale = (.026, .068, .084)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=.0105, depth=.17, location=B((X0 - .05, -.31, 0)))
+    chan = bpy.context.object
+    for c in (cut, chan):
+        bpy.context.view_layer.objects.active = o
+        md = o.modifiers.new("water", "BOOLEAN")
+        md.operation, md.solver, md.object = "DIFFERENCE", "EXACT", c
+        bpy.ops.object.modifier_apply(modifier=md.name)
+        bpy.data.objects.remove(c)
     o.data.materials.clear()
     for poly in o.data.polygons:
         poly.material_index = 0
