@@ -306,22 +306,19 @@ export function buildDetails(kit){
     const geo=new T.ExtrudeGeometry(sh,{depth:TH,bevelEnabled:false});geo.translate(0,0,-TH/2);
     return add(g,geo,p,pos,rot);
   }
-  const fin=[[0,.029],[.02,.029],[.02,.05]];
-  for(let i=0;i<5;i++)fin.push([.02-i*.004-.002,.059],[.02-(i+1)*.004,.05]);
-  for(let i=0;i<3;i++)fin.push([-.0035,.0465-i*.007],[0,.043-i*.007]);
+  // Each blade is tall and narrow, with its teeth running up and down both radial edges.
+  const teeth=(u0,dir,v0,v1,n,d)=>{const out=[],st=(v1-v0)/n;for(let i=0;i<n;i++)out.push([u0+dir*d,v0+st*(i+.5)],[u0,v0+st*(i+1)]);return out};
+  const fin=[[.003,.029],[.015,.029],...teeth(.015,1,.029,.064,6,.0035),[.003,.064],...teeth(.003,-1,.064,.029,6,.0035)];
   const rotor=pivot(cut,[CX,CY,0]);
   // The collar runs aft to the propeller hub. A stainless band clamps it near the hub.
   disc(rotor,BRASS,[.02,0,0],.031,.076,AX);
   disc(rotor,STEEL,[.041,0,0],.0325,.007,AX);
   disc(rotor,BRASS,[0,0,0],.033,.004,AX);
   circle(3,a=>{const arm=pivot(rotor,[0,0,0]);arm.rotation.x=a;plate(arm,fin,STEEL,[0,0,0])});
-  const fixed=[[-.026,.066],[-.026,.039]];
-  for(let i=0;i<4;i++)fixed.push([-.026+i*.0045+.00225,.0345],[-.026+(i+1)*.0045,.039]);
-  for(let i=0;i<4;i++)fixed.push([-.0055,.0425+i*.0059],[-.008,.0455+i*.0059]);
-  fixed.push([-.008,.066]);
+  const fixed=[[-.019,.038],[-.007,.038],...teeth(-.007,1,.038,.06,4,.0035),[-.019,.06],...teeth(-.019,-1,.06,.038,4,.0035)];
   plate(cut,fixed,STEEL,[CX,CY,0]);
-  box(cut,CAST,[CX-.024,CY+.062,0],[.03,.009,.014]);
-  for(const u of [-.033,-.017])bolt(cut,[CX+u,CY+.067,0],null,.0045,.006);
+  box(cut,CAST,[CX-.022,CY+.059,0],[.032,.01,.014]);
+  for(const u of [-.032,-.012])bolt(cut,[CX+u,CY+.065,0],null,.0045,.006);
   disc(PSPIN,BRASS,[.007,0,0],.044,.078,AX);
   bolt(PSPIN,[.065,0,0],AX,.022,.021);
   // Animate motions at a common slow-motion factor. The HUD shows unscaled RPM.
