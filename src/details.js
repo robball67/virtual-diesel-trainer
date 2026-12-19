@@ -14,9 +14,10 @@ export function describe(parts,sys){
   parts.sdip.n='Saildrive oil dipstick';
   parts.aircooler.d='The charge air cooler removes heat from compressed intake air. Item 4 in the combined D2-60/75 illustration. Its position and pipe routing here are estimates.';
   parts.anode.d='The split collar is sacrificial metal. Its corrosion helps protect the drive. Compare its position with the separate rope cutter behind it. Profile and material are illustrative.';
-  parts.injpump.d='The injection pump meters fuel through four rigid pipes. The small marked STOP control is on the side of the pump.';
+  parts.injpump.d='The injection pump meters fuel through four rigid pipes. The red T-handle above the yellow STOP plate is the emergency stop: pull it to cut the fuel and stop the engine if the panel STOP does not work.';
   parts.injectors.n='Injectors and high-pressure pipes';
   parts.leg.n='Saildrive leg and water inlet';
+  parts.airfilter.d='The black moulded silencer feeds the turbo. Air enters through the black foam sleeve on the end of the intake tube: the foam is the air filter. It is held by a hose clamp. A blocked filter starves the engine and makes black smoke, so never run the engine with it removed.';
   parts.lower.n='Lower gear housing';
   parts.heatex.n='Heat exchanger and coolant tank';
   parts.seacock.n='Seacock and strainer';
@@ -157,8 +158,11 @@ export function buildDetails(kit){
   disc(air,BLACK,[.366,.55,-.102],.045,.087,AZ);
   for(const z of [-.112,-.052])clampAt(air,[.366,.55,z],[0,0,1],.046,.6);
   hose(air,[[.323,.511,-.19],[.282,.482,-.211],[.24,.385,-.22],[.231,.348,-.215]],.047,RUBBER);
-  clampAt(air,[.24,.385,-.22],[.3,1,0],.049,1.4);
-  disc(air,BLACK,[.23,.347,-.215],.045,.005);
+  // Foam filter sleeve pushed over the end of the intake tube, held by a hose clamp.
+  const foam=paint('#3b3e41',.98,0);
+  disc(air,foam,[.231,.288,-.215],.061,.135);
+  disc(air,paint('#111213',1,0),[.231,.2245,-.215],.044,.002);
+  clampAt(air,[.231,.342,-.215],[0,1,0],.063,1.4);
   const breather=part('breather',[.05,1,.1]);
   disc(breather,GREEN,[ -.045,.627,.023],.046,.009);
   disc(breather,silver,[-.045,.639,.023],.039,.016);
@@ -189,7 +193,12 @@ export function buildDetails(kit){
   box(ip,GREEN,[-.161,.349,-.193],[.193,.097,.081],.012);
   box(ip,GREENL,[-.162,.395,-.19],[.178,.015,.083]);
   box(ip,BLACK,[-.258,.39,-.209],[.027,.04,.052],.007);
-  label(ip,[-.249,.407,-.239],.043,.017,'STOP',[0,Math.PI,.3],'#e4ae39','#2c2418');
+  // Emergency stop: a red T-handle on the stop control, standing clear above its label plate.
+  const red=paint('#c8261d',.42,.05);
+  disc(ip,BLACK,[-.258,.415,-.218],.008,.014);
+  box(ip,red,[-.258,.435,-.222],[.012,.03,.012],.004);
+  box(ip,red,[-.258,.453,-.222],[.05,.014,.016],.006);
+  label(ip,[-.258,.394,-.2365],.046,.02,'STOP',[0,Math.PI,0],'#e4ae39','#2c2418');
   box(gov,GREEN,[-.141,.255,-.247],[.172,.06,.012],.005);
   box(gov,GREEN,[-.081,.29,-.25],[.034,.089,.016],.004);
   const lever=pivot(gov,[-.269,.275,-.25]);

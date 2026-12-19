@@ -10,6 +10,8 @@ export const BOLTS = {
   altstrap: {n: "Alternator adjusting strap", s: "elec", d: "Slotted bracket between the engine (bolt C) and the top of the alternator (bolt B). The slot lets the alternator swing out to tension the belt."}
 };
 
+/* letter tags on bolts A, B and C: shown only during the drive belt job */
+export const TAGS = [];
 export function buildFront(kit) {
   const {T, groups, part, add, rbox, cyl, hex, bolt, AX, GREEN, GREENL, STEEL, CAST, BLACK, OJ} = kit;
   const PIVOT = [-.352, .297, .203], EAR = [-.352, .411, .194], STRAPE = [-.352, .442, .088];
@@ -59,7 +61,7 @@ export function buildFront(kit) {
     add(s, hex(.0095, .009), ZBOLT, [-.0145, 0, 0], AX);
     add(s, cyl(.0048, .05), ZBOLT, [.018, 0, 0], AX);
     const t = new T.Mesh(new T.PlaneGeometry(.022, .022), tag(id.slice(-1)));
-    t.position.set(-.02, tagOff[0], tagOff[1]); t.rotation.y = -Math.PI / 2; t.userData.c = "#ffffff";
+    t.position.set(-.02, tagOff[0], tagOff[1]); t.rotation.y = -Math.PI / 2; t.userData.c = "#ffffff"; t.visible = false; TAGS.push(t);
     s.add(t);
     return g;
   }
