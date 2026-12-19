@@ -8,7 +8,7 @@ import {POSE0,PROCS} from "./data/jobs.js";
 import {KITS} from "./data/kits.js";
 import {audioUpdate} from "./audio.js";
 import {createCylinder} from "./cylinder.js";
-import {buildFront,BOLTS} from "./frontface.js";
+import {buildFront,BOLTS,TAGS} from "./frontface.js";
 import * as store from "./store.js";
 import * as path from "./path.js";
 import * as operate from "./operate.js";
@@ -1195,7 +1195,7 @@ function refresh(){
 }
 function centre(id){var b=new T.Box3().setFromObject(groups[id]);return b.getCenter(new T.Vector3())}
 api.refresh=refresh;
-api.pose=function(p){levT=p.lever;Object.keys(OJ).forEach(function(k){var o=OJ[k],q=(p[k]||{});o.tx=q.x||0;o.ts=q.s===undefined?1:q.s});["bolts","cover","impOld","impNew","gOld","gNew"].forEach(function(k){var o=PUMP[k],q=p[k]||{};o.tx=q.x||0;o.ts=q.s===undefined?1:q.s})};
+api.pose=function(p){levT=p.lever;var showTags=job.on&&job.id==="beltchange";TAGS.forEach(function(t){t.visible=showTags});Object.keys(OJ).forEach(function(k){var o=OJ[k],q=(p[k]||{});o.tx=q.x||0;o.ts=q.s===undefined?1:q.s});["bolts","cover","impOld","impNew","gOld","gNew"].forEach(function(k){var o=PUMP[k],q=p[k]||{};o.tx=q.x||0;o.ts=q.s===undefined?1:q.s})};
 api.view=function(look,off){var c=new T.Vector3().fromArray(look);camGoal=c.clone().add(new T.Vector3().fromArray(off));focus=c};
 api.camSnap=function(){if(camGoal){cam.position.copy(camGoal);camGoal=null}if(focus){ctl.target.copy(focus);focus=null}ctl.update()};
 renderer.domElement.addEventListener("pointerdown",function(){camGoal=null});
