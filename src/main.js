@@ -12,6 +12,7 @@ import {buildFront,BOLTS} from "./frontface.js";
 import * as store from "./store.js";
 import * as path from "./path.js";
 import * as operate from "./operate.js";
+import {symFor,symSvg} from "./symbols.js";
 import "./shell.js";
 
 /* three.js loads from the CDN (cached by the service worker). If it fails, the text tabs still work. */
@@ -166,7 +167,7 @@ function renderFault(){
   /* 1: alarms */
   html+='<h3>Alarm on the panel?</h3><p class="muted">If a fault arises, an alarm sounds and a symbol flashes in the tachometer window. Press the multi-function button to silence the alarm. The symbol stays on until the fault is fixed.</p>';
   LAMPS.forEach(function(l,i){
-    html+='<details class="fcard"'+(i===openLamp?' open':'')+' data-lamp="'+i+'"><summary>'+esc(l.n)+'</summary><p>'+esc(l.d)+'</p>'+
+    html+='<details class="fcard"'+(i===openLamp?' open':'')+' data-lamp="'+i+'"><summary>'+symSvg(symFor(l.n),"sym inl")+esc(l.n)+'</summary><p>'+esc(l.d)+'</p>'+
       (l.imp?'<p class="callout">'+esc(l.imp)+'</p>':'')+
       (l.a.length?'<ul class="list">'+l.a.map(function(x){return partBtn(x[0],x[1],PARTS[x[1]].n)}).join("")+'</ul>':'')+
       (l.end?'<p>'+esc(l.end)+'</p>':'')+
@@ -316,7 +317,12 @@ function updateGauges(){
   $("cSmoke").textContent="Exhaust: "+(sim.state==="run"?SMOKEN[sim.smoke]:"—");
   $("cVib").textContent="Vibration: "+(sim.state==="run"?(sim.vib>0.45?"heavy":"normal"):"—");
   var al=$("alarm");
-  if(sim.alarms.length){al.hidden=false;al.textContent="Alarm: "+sim.alarms.map(function(a){return a[0]}).join(", ");al.className="alarm"+(sim.alarms.every(function(a){return a[1]})?" warn":"")}
+  if(sim.alarms.length){
+    /* Show the tachometer symbol first. Its meaning appears once the alarm is acknowledged with ALARM/DIM. */
+    var acked=helm.state.ack&&sim.alarms.every(function(a){return helm.state.ack.indexOf(a[0])>=0}),key=sim.alarms.map(function(a){return a[0]}).join(",")+(acked?"+":"");
+    if(al.dataset.k!==key){al.dataset.k=key;
+      al.innerHTML='<span class="syms">'+sim.alarms.map(function(a){return symSvg(symFor(a[0]))}).join("")+'</span><span>'+(acked?esc(sim.alarms.map(function(a){return a[0]}).join(", ")):'Symbol flashing in the tachometer window. What does it mean? Press ALARM/DIM to silence it and read it.')+'</span>'}
+    al.hidden=false;al.className="alarm"+(sim.alarms.every(function(a){return a[1]})?" warn":"")}
   else al.hidden=true;
   if($("simMsg").textContent!==sim.msg)$("simMsg").textContent=sim.msg;
   pracSteps();

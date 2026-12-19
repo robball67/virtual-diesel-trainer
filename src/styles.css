@@ -382,3 +382,12 @@ ul.ticks input:checked+span b{text-decoration:line-through;color:var(--muted)}
 #power.callout-btn i{color:#ffbb53;animation:offcue 1.2s ease-in-out infinite}
 @keyframes offcue{0%,100%{box-shadow:0 0 0 0 #ffbb5300}50%{box-shadow:0 0 0 6px #ffbb5399}}
 @media(prefers-reduced-motion:reduce){#power.callout-btn i{animation:none;box-shadow:0 0 0 4px #ffbb5399}}
+/* Tachometer window symbols */
+svg.sym{width:30px;height:30px;flex:none;stroke-linecap:round}
+svg.sym.inl{width:22px;height:22px;vertical-align:-6px;margin-right:8px}
+.alarm{display:flex;align-items:center;gap:10px}
+.alarm .syms{display:flex;gap:4px;background:#c7e4ac;color:#15241d;border-radius:3px;padding:3px}
+ul.symlist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ul.symlist li{display:grid;grid-template-columns:40px 1fr;gap:10px;align-items:center;font-size:14px}
+ul.symlist svg{width:34px;height:34px;padding:3px;border-radius:4px;background:#c7e4ac;color:#15241d}
+ul.symlist small{display:block;color:var(--muted);font-size:13px}
