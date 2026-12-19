@@ -1,7 +1,7 @@
 /* Photo study. +X aft, +Z alternator side, +Y up. Dimensions are illustrative. */
 export function describe(parts,sys){
   Object.assign(parts,{
-    ropecutter:{n:'Rope cutter',s:'drive',d:'Two serrated discs sit between the anode and propeller hub. This is an estimated representation from the earlier model. The fitted make, clearances and disc arrangement are unverified.'},
+    ropecutter:{n:'Rope cutter',s:'drive',d:'A fixed serrated blade at the top is bolted to the leg. Behind it, three serrated blades on a bronze collar turn with the propeller. A rope that wraps the shaft is pulled between the turning blades and the fixed one and cut, like scissors. Check the blade edges and the fixed blade\u2019s bolts when the boat is lifted.'},
     selector:{n:'Gear selector and cable',s:'drive',d:'The cable moves the lever on top of the gearbox. Select ahead, neutral and astern at idle to compare positions. Linkage travel is illustrative.'},
     governor:{n:'Throttle linkage',s:'fuel',d:'The control cable moves the lever at the injection pump. Change the throttle to see the lever and spring move together.'},
     breather:{n:'Crankcase breather',s:'air',d:'The round metal housing on the valve cover connects to the intake through the narrow black hose. It routes crankcase vapour back into the intake.'},
@@ -297,20 +297,31 @@ export function buildDetails(kit){
   bevel(shaft,[0,-.265,0],[Math.PI,0,0]);bevel(out,[.035,0,0],[0,0,Math.PI/2]);
   // Preserve separate service parts and pivots while batching stationary siblings.
   const cut=part('ropecutter',[.92,-.72,.32]);
-  // Previous explorer's twin twenty-tooth profiles, scaled for this shaft.
-  const rotor=pivot(cut,[.68,-.3,0]);
-  for(const i of [0,1]){
-    const outline=new T.Shape();
-    circle(40,(a,k)=>{
-      const r=k%2?.049:.062,b=a+i*Math.PI/20;
-      outline[k?'lineTo':'moveTo'](r*Math.cos(b),r*Math.sin(b));
-    });outline.closePath();
-    const hole=new T.Path();hole.absarc(0,0,.021,0,tau,true);outline.holes.push(hole);
-    const shape=new T.ExtrudeGeometry(outline,{depth:.003,bevelEnabled:true,bevelSegments:1,bevelSize:.0008,bevelThickness:.0008});
-    add(i?rotor:cut,shape,i?STEEL:ZINC,i?[0,0,0]:[.671,-.30,0],X);
+  // Rope cutter as fitted (owner's photo): one fixed serrated blade at the top, bolted to the leg,
+  // and three serrated blades on a bronze collar that turns with the propeller. Coordinates: u along
+  // the shaft (aft +), v radial, from the collar centre at x .65.
+  const CX=.65,CY=-.30,TH=.0025;
+  function plate(g,pts,p,pos,rot){
+    const sh=new T.Shape();pts.forEach(([u,v],k)=>sh[k?'lineTo':'moveTo'](u,v));sh.closePath();
+    const geo=new T.ExtrudeGeometry(sh,{depth:TH,bevelEnabled:false});geo.translate(0,0,-TH/2);
+    return add(g,geo,p,pos,rot);
   }
-  disc(rotor,STEEL,[0,0,0],.028,.042,AX);
-  box(cut,CAST,[.65,-.253,0],[.05,.012,.019]);
+  const fin=[[0,.029],[.02,.029],[.02,.05]];
+  for(let i=0;i<5;i++)fin.push([.02-i*.004-.002,.059],[.02-(i+1)*.004,.05]);
+  for(let i=0;i<3;i++)fin.push([-.0035,.0465-i*.007],[0,.043-i*.007]);
+  const rotor=pivot(cut,[CX,CY,0]);
+  // The collar runs aft to the propeller hub. A stainless band clamps it near the hub.
+  disc(rotor,BRASS,[.02,0,0],.031,.076,AX);
+  disc(rotor,STEEL,[.041,0,0],.0325,.007,AX);
+  disc(rotor,BRASS,[0,0,0],.033,.004,AX);
+  circle(3,a=>{const arm=pivot(rotor,[0,0,0]);arm.rotation.x=a;plate(arm,fin,STEEL,[0,0,0])});
+  const fixed=[[-.026,.066],[-.026,.039]];
+  for(let i=0;i<4;i++)fixed.push([-.026+i*.0045+.00225,.0345],[-.026+(i+1)*.0045,.039]);
+  for(let i=0;i<4;i++)fixed.push([-.0055,.0425+i*.0059],[-.008,.0455+i*.0059]);
+  fixed.push([-.008,.066]);
+  plate(cut,fixed,STEEL,[CX,CY,0]);
+  box(cut,CAST,[CX-.024,CY+.062,0],[.03,.009,.014]);
+  for(const u of [-.033,-.017])bolt(cut,[CX+u,CY+.067,0],null,.0045,.006);
   disc(PSPIN,BRASS,[.007,0,0],.044,.078,AX);
   bolt(PSPIN,[.065,0,0],AX,.022,.021);
   // Animate motions at a common slow-motion factor. The HUD shows unscaled RPM.
@@ -342,7 +353,7 @@ export function installViews({T,cam,ctl,stage,groups,PARTS,SYS,api,refresh,state
     heatex:[-.083,.574,.264],alternator:[-.31,.36,.258],driveupper:[.53,.25,.1],prop:[.767,-.3,.034],circpump:[-.392,.47,0],rawpump:[-.4,.29,-.16],
     injectors:[-.132,.538,-.228],injpump:[-.174,.37,-.219],fuelfilter:[.021,.41,-.263],oilfilter:[.02,.204,-.256],
     oilfill:[-.158,.663,-.026],turbo:[.372,.616,.148],airfilter:[.368,.585,-.19],exhaust:[.443,.463,.268],breather:[-.044,.638,.022],
-    sdip:[.472,.423,-.061],leg:[.494,-.128,.047],selector:[.544,.405,.136],anode:[.614,-.3,.052],ropecutter:[.681,-.302,.05],
+    sdip:[.472,.423,-.061],leg:[.494,-.128,.047],selector:[.544,.405,.136],anode:[.614,-.3,.052],ropecutter:[.655,-.29,.05],
     belt:[-.37,.326,.145],battery:[-.44,.1,.5],seacock:[.51,.218,.15],dipstick:[-.06,.495,-.2],governor:[-.21,.321,-.263],
     relaybox:[-.122,.465,.297],fuelpump:[.142,.45,-.207],starter:[.223,.224,.21],shafts:[.5,-.04,0],rocker:[-.01,.605,0]
   };
