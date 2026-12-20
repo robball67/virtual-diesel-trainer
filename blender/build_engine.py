@@ -326,43 +326,31 @@ P = "heatex"
 
 
 def tank():
-    box(P, "GREEN", (-.053, .522, .196), (.476, .154, .131))
-    box(P, "GREEN", (-.05, .598, .19), (.30, .014, .10))               # filler pad
+    # plain core inside the Tripo tank: closes its cut underside; mounting foot as before
+    box(P, "GREEN", (-.053, .515, .19), (.45, .13, .1))
     box(P, "GREEN", (-.02, .488, .16), (.04, .04, .03))                # mounting foot
-    cyl(P, "GREEN", (-.15, .604, .19), .044, .012, "y", 64)          # cap seat
-    for x in (-.257, -.205, -.146, -.086, -.026, .034, .094, .154):  # core plug bosses
-        cyl(P, "GREEN", (x, .511, .263), .014, .008, "z", 32)
-    cyl(P, "GREEN", (.073, .475, .263), .028, .01, "z", 48)
-    cyl(P, "GREEN", (.122, .53, .19), .052, .012, "x", 64)           # aft end cover
 
 
 fuse(P, "GREEN", .012, tank, segs=4)
-box(P, "GREENL", (-.056, .576, .258), (.419, .063, .017), .006)      # badge strip (labels sit on it)
-for x in (-.257, -.205, -.146, -.086, -.026, .034, .094, .154):
-    cyl(P, "GREENL", (x, .511, .2685), .010, .003, "z", 32, bevel=.001)
-for i in range(4):
-    a = i / 4 * 2 * math.pi
-    hexb(P, "GREEN", (.073 + .026 * math.cos(a), .475 + .026 * math.sin(a), .272), .006, .008, "z")
-for i in range(6):
-    a = i / 6 * 2 * math.pi
-    hexb(P, "STEEL", (.131, .53 + .04 * math.cos(a), .19 + .04 * math.sin(a)), .0045, .006, "x")
-# pressure cap: dished cap with a knurled rim and a lifting bar
-torus(P, "GREENL", (-.15, .613, .19), .041, .0032)
-bm = bmesh.new()
-prof = [(0, 0), (.036, 0), (.038, .004), (.038, .008), (.031, .0125), (.013, .0155), (.011, .021), (0, .021)]
-vs = [bm.verts.new((r, 0, h)) for r, h in prof]
-es = [bm.edges.new((vs[i], vs[i + 1])) for i in range(len(vs) - 1)]
-bmesh.ops.spin(bm, geom=vs + es, cent=(0, 0, 0), axis=(0, 0, 1), angle=2 * math.pi, steps=64, use_merge=True)
-bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
-bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-me = bpy.data.meshes.new("cap")
-bm.to_mesh(me)
-bm.free()
-cap = bpy.data.objects.new("cap", me)
-col.objects.link(cap)
-cap.location = B((-.15, .613, .19))
-finish(cap, P, "GREEN")
-box(P, "GREENL", (-.15, .6335, .19), (.024, .006, .01), .002)
+
+
+def tank_scan():
+    # Tank from the Tripo Studio model of the owner's heat exchanger (prep_tripo_heatex.py),
+    # already trimmed and placed in the trainer frame; it carries the pressure cap and label panel.
+    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "blender", "heatex_tripo.glb"))
+    o = bpy.context.selected_objects[0]
+    for c in list(o.users_collection):
+        c.objects.unlink(o)
+    col.objects.link(o)
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = o
+    o.select_set(True)
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    o.name = "heatex_scan"
+    return finish(o, P, "GREEN")
+
+
+tank_scan()
 # overflow neck, gold braided hose to the thermostat vent, and the hose spigots at the front
 cyl(P, "STEEL", (-.19, .608, .19), .0075, .022, "x", 24)
 cyl(P, "STEEL", (-.2, .608, .19), .0095, .004, "x", 24)
@@ -370,7 +358,6 @@ wire(P, "GOLD", [(-.2, .608, .19), (-.21, .645, .165), (-.232, .652, .115), (-.2
 for y in (.56, .525):
     cyl(P, "STEEL", (-.293, y, .19), .0145, .034, "x", 32, bevel=.002)
     cyl(P, "STEEL", (-.282, y, .19), .0205, .005, "x", 32, bevel=.0015)
-cyl(P, "STEEL", (.111, .49, .235), .009, .03, "z", 24, bevel=.002)
 
 # ===================== alternator =====================
 P = "alternator"
