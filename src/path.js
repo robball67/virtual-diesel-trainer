@@ -37,35 +37,29 @@ export function mark(k,v){
 }
 export function completed(){var p=prog();return STEPS.every(function(s){return isDone(s,p)})}
 
-/* The home page asks what the person needs today: four plain choices, then the full course below. */
-var CHOICES=[
-  {step:"operate",tone:"",icon:"M12 3v9M6.3 7.3a8 8 0 1 0 11.4 0",title:"I\u2019m heading out on the boat",
-   text:"Checks before you start, starting up, and what the gauges should read."},
-  {step:"trouble",tone:" warn",icon:"M12 3 2 20h20L12 3zM12 10v4M12 17h.01",title:"Something is wrong",
-   text:"A warning symbol, a strange noise, smoke or overheating. We walk you through the checks."},
-  {step:"service",tone:"",icon:"M14.7 6.3a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3l7.7-7.7M5 19l-2 2",title:"It\u2019s time for a service",
-   text:"What is due and when, then guided jobs like the oil change and impeller."},
-  {step:"explore",tone:"",icon:"M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4",title:"I want to learn the engine",
-   text:"Explore every part on the 3D model and what it does, at your own pace."}
-];
+/* The home page leads with the engine: one line on why it matters, one way in to learn,
+   one way in for a problem now, and small links to the rest. */
+var QUICK=[["operate","Heading out"],["service","Service"],["practice","Test yourself"]];
 export function render(){
   var el=$("pStart");if(!el)return;
   var p=prog(),done=STEPS.filter(function(s){return isDone(s,p)}).length,next=null;
   STEPS.forEach(function(s){if(!next&&!isDone(s,p))next=s});
-  var h='<div class="homeTop"><h1>What do you need today?</h1><p>Pick the one that fits. Each takes you straight to plain, step-by-step help.</p></div><div class="choices">';
-  CHOICES.forEach(function(c){
-    h+='<button class="choice'+c.tone+'" data-step="'+c.step+'"><span class="ci"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+c.icon+'"/></svg></span>'+
-      '<span class="ct"><b>'+esc(c.title)+'</b><span>'+esc(c.text)+'</span></span><i aria-hidden="true">\u2192</i></button>';
-  });
-  h+='</div><div class="course"><div class="courseText">';
-  if(!next)h+='<b>You\u2019ve finished the full course</b><span>All five sections done. Review any of them, or keep testing yourself.</span>';
-  else if(done)h+='<b>Carry on with the full course</b><span>Next: '+esc(next.title)+' ('+(STEPS.indexOf(next)+1)+' of 5). Your progress is saved on this device.</span>';
-  else h+='<b>New to engines? Take the full course</b><span>Five short sections in order, about an hour in total. Your progress is saved.</span>';
-  h+='<ol class="dots" aria-label="'+done+' of 5 sections done">';
+  var go=next?(done?'Continue: '+next.title:'Start learning'):'Review the engine',meta;
+  if(!next)meta='You\u2019ve finished all five sections. Review any of them, or keep testing yourself.';
+  else if(done)meta='Section '+(STEPS.indexOf(next)+1)+' of 5. Your progress is saved on this device.';
+  else meta='Five short sections, about an hour in all. No sign-up, and your progress is saved on this device.';
+  var h='<section class="hero"><div class="heroText">'+
+    '<h1>Know your engine before it lets you down.</h1>'+
+    '<p class="heroLede">Small problems give warning signs before they leave you stuck. Learn to read them on a Volvo Penta D2, in 3D.</p>'+
+    '<div class="heroBtns"><button class="go" data-step="'+(next?next.id:'explore')+'">'+esc(go)+' <span aria-hidden="true">\u2192</span></button>'+
+    '<button class="now" data-step="trouble"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3zM12 10v4M12 17h.01"/></svg>I have a problem right now</button></div>'+
+    '<div class="heroMeta"><ol class="dots" aria-label="'+done+' of 5 sections done">';
   STEPS.forEach(function(s){h+='<li class="'+(isDone(s,p)?'on':s===next?'cur':'')+'" title="'+esc(s.title)+'"></li>'});
-  h+='</ol></div><div class="courseBtns">'+(next?'<button class="go" data-step="'+next.id+'">'+(done?'Continue':'Start the course')+'</button>':'<button class="go" data-step="explore">Review</button>')+
-    '<button class="linkbtn" data-step="practice">Test yourself</button></div></div>';
-  h+='<p class="homeFoot">Training aid only: always follow the manual for your engine. <button class="linkbtn" data-step="reset">Reset progress</button></p>';
+  h+='</ol><span>'+esc(meta)+'</span></div></div>'+
+    '<button class="heroImg" data-step="explore" aria-label="Explore the engine in 3D"><img src="assets/home-engine.webp" alt="" width="1185" height="906"></button></section>';
+  h+='<nav class="quick" aria-label="Go straight to"><span>Or go straight to</span>';
+  QUICK.forEach(function(q){h+='<button class="linkbtn" data-step="'+q[0]+'">'+esc(q[1])+'</button>'});
+  h+='</nav><p class="homeFoot">Training aid only: always follow the manual for your engine. <button class="linkbtn" data-step="reset">Reset progress</button></p>';
   el.innerHTML=h;
   badges(p);
 }
