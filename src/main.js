@@ -10,6 +10,7 @@ import {GLOSSARY} from "./data/glossary.js";
 import {audioUpdate} from "./audio.js";
 import {buildFront,BOLTS,TAGS} from "./frontface.js";
 import {loadCastings} from "./castings.js";
+import {finish,finishFor} from "./finish.js";
 import * as store from "./store.js";
 import * as path from "./path.js";
 import * as operate from "./operate.js";
@@ -545,7 +546,7 @@ var T=THREE, stage=$("stage"), renderer;
 try{renderer=new T.WebGLRenderer({antialias:true,alpha:true})}catch(e){noGL();return}
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,window.innerWidth<821?1.5:1.75));
 renderer.outputEncoding=T.sRGBEncoding;
-renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.94;
+renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
 stage.appendChild(renderer.domElement);
 var scene=new T.Scene(), cam=new T.PerspectiveCamera(36,1,0.05,20);
@@ -557,36 +558,50 @@ ctl.target.copy(TGT);ctl.enableDamping=true;ctl.minDistance=0.16;ctl.maxDistance
 /* colour helper: palette is written as sRGB hex, materials need linear */
 var _lc={};function lin(h){return _lc[h]||(_lc[h]=new T.Color(h).convertSRGBToLinear())}
 
-/* image-based lighting from a small procedural studio, so metal and paint read properly */
+/* image-based lighting: a small photo-studio built in code (no download).
+   A big overhead softbox, a key box front-left, two tall strip lights behind
+   for rim highlights along the edges, and a warm floor bounce. Metal and
+   paint pick their reflections up from this. */
 (function(){
   var pm=new T.PMREMGenerator(renderer), es=new T.Scene();
   var c=document.createElement("canvas");c.width=4;c.height=256;var x=c.getContext("2d"),gr=x.createLinearGradient(0,0,0,256);
-  gr.addColorStop(0,"#e4edf6");gr.addColorStop(0.48,"#a3afb9");gr.addColorStop(0.52,"#6a737b");gr.addColorStop(1,"#30363b");
+  gr.addColorStop(0,"#b8c3cc");gr.addColorStop(0.42,"#6f7a83");gr.addColorStop(0.5,"#3c4247");gr.addColorStop(0.56,"#272b2e");gr.addColorStop(1,"#3a3531");
   x.fillStyle=gr;x.fillRect(0,0,4,256);
   var tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;
   es.add(new T.Mesh(new T.SphereGeometry(12,32,16),new T.MeshBasicMaterial({map:tex,side:T.BackSide})));
-  function panel(w,h,p,k){var m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(k,k,k),side:T.DoubleSide}));m.position.set(p[0],p[1],p[2]);m.lookAt(0,0,0);es.add(m)}
-  panel(7,3,[-4,6,5],7);panel(4,4,[7,3,-3],3.5);panel(9,1.5,[0,9,0],4);panel(3,3,[-6,1,-4],2);
-  scene.environment=pm.fromScene(es,0.035).texture;pm.dispose();
+  function panel(w,h,p,col,k){var m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(col).multiplyScalar(k),side:T.DoubleSide}));m.position.set(p[0],p[1],p[2]);m.lookAt(0,0,0);es.add(m)}
+  panel(8,5,[0,9,0.5],"#ffffff",5);          /* overhead softbox */
+  panel(5,3.5,[-5,5,6],"#fff6ea",9);         /* key, front left, slightly warm */
+  panel(1.2,7,[-6,2.5,-5],"#eef5ff",10);     /* rim strip, back left */
+  panel(1.2,7,[6.5,2.5,-4],"#eef5ff",8);     /* rim strip, back right */
+  panel(4,3,[7,2,4],"#dfe9f5",2.2);          /* fill card, right */
+  panel(12,4,[0,-7,3],"#8a7a68",0.9);        /* warm floor bounce */
+  scene.environment=pm.fromScene(es,0.03).texture;pm.dispose();
 })();
-scene.add(new T.HemisphereLight(0xffffff,0x4c5860,0.35));
-var sun=new T.DirectionalLight(0xffffff,1.55);sun.position.set(-1.3,2.4,1.9);
+scene.add(new T.HemisphereLight(0xf2f6fb,0x3d3a36,0.12));
+var sun=new T.DirectionalLight(0xfff3e4,2.1);sun.position.set(-1.3,2.4,1.9);
 sun.castShadow=true;sun.shadow.mapSize.set(window.innerWidth<821?1024:2048,window.innerWidth<821?1024:2048);
 var sc=sun.shadow.camera;sc.left=-1;sc.right=1;sc.top=1;sc.bottom=-1;sc.near=0.5;sc.far=7;
-sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.01;scene.add(sun);
-var fill=new T.DirectionalLight(0xdfe9f5,0.35);fill.position.set(2,1,-2);scene.add(fill);
+sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.01;sun.shadow.radius=3;scene.add(sun);
+var fill=new T.DirectionalLight(0xdbe7f5,0.3);fill.position.set(2,1,-2);scene.add(fill);
+var rim=new T.DirectionalLight(0xeaf2ff,0.9);rim.position.set(1.2,1.6,-2.4);scene.add(rim);
 scene.background=null;
 /* palette: c = sRGB hex, r = roughness, m = metalness */
 var GREEN={c:"#217d69",r:0.385,m:0.12}, GREENL={c:"#2c8a76",r:0.385,m:0.12};
-var STEEL={c:"#aab2b9",r:0.34,m:0.9}, ALU={c:"#bcc2c8",r:0.42,m:0.78}, CAST={c:"#3f464b",r:0.62,m:0.55};
+var STEEL={c:"#aab2b9",r:0.34,m:0.9}, ALU={c:"#bcc2c8",r:0.42,m:0.78}, CAST={c:"#3f464b",r:0.62,m:0.55,f:"cast"};
 var BLACK={c:"#1b1f23",r:0.6,m:0.15}, RUBBER={c:"#23272b",r:0.86,m:0}, WHITE={c:"#eef1f3",r:0.32,m:0.04};
-var BRASS={c:"#c49b3f",r:0.3,m:0.92}, ZINC={c:"#b4bac0",r:0.5,m:0.65}, YEL={c:"#ecc21c",r:0.45,m:0};
+var BRASS={c:"#c49b3f",r:0.3,m:0.92,f:"bronze"}, ZINC={c:"#b4bac0",r:0.5,m:0.65,f:"cast"}, YEL={c:"#ecc21c",r:0.45,m:0};
 var RED={c:"#c2382a",r:0.385,m:0.12}, BLUE={c:"#2a5db0",r:0.45,m:0}, GREY={c:"#7d858b",r:0.5,m:0.3};
-var HULL={c:"#eaeef1",r:0.22,m:0}, PALE={c:"#b9d3a8",r:0.5,m:0}, CLEAR={c:"#8fb4c4",r:0.25,m:0};
+var HULL={c:"#eaeef1",r:0.22,m:0}, PALE={c:"#b9d3a8",r:0.5,m:0}, CLEAR={c:"#8fb4c4",r:0.25,m:0,f:"plain"};
 var rig=new T.Group();scene.add(rig);
 var groups={}, shells=["block","head","sump","rocker","flywheel"], decor=[];
-function mat(p,o){o=o||{};var m=new T.MeshStandardMaterial({color:lin(p.c).clone(),roughness:p.r,metalness:p.m,transparent:true});
-  if(o.ds)m.side=T.DoubleSide;if(o.op!==undefined)m.opacity=o.op;return m}
+/* painted parts get a thin clear lacquer layer on larger screens; phones keep the lighter shader */
+var LACQUER=window.innerWidth>=821;
+function mat(p,o){o=o||{};var f=finishFor(p),opt={color:lin(p.c).clone(),roughness:p.r,metalness:p.m,transparent:true},m;
+  if(f==="paint"&&LACQUER){m=new T.MeshPhysicalMaterial(opt);m.clearcoat=0.45;m.clearcoatRoughness=0.3;m.roughness=Math.min(0.75,p.r+0.12)}
+  else m=new T.MeshStandardMaterial(opt);
+  if(f==="paint"||f==="cast")m.envMapIntensity=0.8;
+  if(o.ds)m.side=T.DoubleSide;if(o.op!==undefined)m.opacity=o.op;return finish(T,m,f)}
 function part(id,explode){var g=new T.Group();g.userData={id:id,dir:new T.Vector3().fromArray(explode||[0,0,0])};groups[id]=g;rig.add(g);return g}
 function add(g,geo,p,pos,rot,o){var m=new T.Mesh(geo,mat(p,o));if(pos)m.position.fromArray(pos);if(rot)m.rotation.set(rot[0],rot[1],rot[2]);
   m.userData.c=p.c;m.castShadow=true;m.receiveShadow=true;g.add(m);return m}
@@ -1183,7 +1198,7 @@ beltMark.userData.moves=true;
 Object.values(groups).forEach(g=>batchMeshes(T,g));
 core.filter(o=>o.isGroup).forEach(o=>batchMeshes(T,o));
 /* swap in the Blender castings once they load (add ?drawn to the address to compare with the drawn ones) */
-if(!/[?&]drawn/.test(location.search))loadCastings(T,{groups,mat,palette:{GREEN,GREENL,STEEL,BLACK,BRASS,ALU,CAST,RUBBER,RED,COPPER:{c:"#b87333",r:0.4,m:0.85},SILVER:{c:"#c5c4bb",r:0.38,m:0.72},FOAM:{c:"#3b3e41",r:0.98,m:0},GOLD:{c:"#c9a44c",r:0.45,m:0.45},COPPERW:{c:"#bd7847",r:0.43,m:0.7},ALLOY:{c:"#b8b6ad",r:0.5,m:0.63},LEGP:{c:"#aab1b6",r:0.45,m:0.2}},done:function(){refresh()}});
+if(!/[?&]drawn/.test(location.search))loadCastings(T,{groups,mat,palette:{GREEN,GREENL,STEEL,BLACK,BRASS,ALU,CAST,RUBBER,RED,COPPER:{c:"#b87333",r:0.4,m:0.85,f:"bronze"},SILVER:{c:"#c5c4bb",r:0.38,m:0.72},FOAM:{c:"#3b3e41",r:0.98,m:0},GOLD:{c:"#c9a44c",r:0.45,m:0.45,f:"bronze"},COPPERW:{c:"#bd7847",r:0.43,m:0.7},ALLOY:{c:"#b8b6ad",r:0.5,m:0.63},LEGP:{c:"#aab1b6",r:0.45,m:0.2}},done:function(){refresh()}});
 /* state */
 var camGoal=null, levT=0, levV=0, xray=false, explode=0, angle=0, focus=null, flashId=null;
 function refresh(){
