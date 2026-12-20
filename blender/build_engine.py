@@ -440,25 +440,33 @@ MATS["ALLOY"].name = "ALLOY"
 
 
 def upper():
-    box(P, "ALLOY", (.498, .248, 0), (.176, .222, .183))
-    box(P, "ALLOY", (.498, .345, 0), (.174, .055, .195))
+    # plain core inside the Tripo casing: closes its cut ends; the base and bell flanges as before
+    box(P, "ALLOY", (.494, .252, 0), (.156, .22, .09))
     cyl(P, "ALLOY", (.504, .16, 0), .109, .038, "y", 96)
     cyl(P, "ALLOY", (.504, .149, 0), .119, .011, "y", 96)
     cyl(P, "ALLOY", (.411, .245, 0), .115, .035, "x", 96)          # bell flange onto the flywheel housing
-    for sd in (1, -1):
-        for i in range(5):                                            # clean vertical ribs, cast in
-            box(P, "ALLOY", (.44 + .029 * i, .25, sd * .094), (.008, .19, .014))
-        for x in (.428, .56):
-            cyl(P, "ALLOY", (x, .274, sd * .094), .011, .183, "y", 32)
-    for x in (.45, .489, .528, .567):                                 # ribs across the top
-        box(P, "ALLOY", (x, .361, 0), (.008, .035, .186))
 
 
 fuse(P, "ALLOY", .004, upper)
-for sd in (1, -1):
-    for x in (.428, .56):
-        hexb(P, "STEEL", (x, .369, sd * .094), .009, .014)
-wire(P, "BLACK", [(.556, .335, -.109), (.548, .283, -.118), (.515, .207, -.122), (.5, .17, -.111)], .005)
+
+
+def upper_scan():
+    # Ribbed casing from the Tripo Studio model of the owner's gearbox (prep_tripo_gearbox.py),
+    # already trimmed, mirrored and placed in the trainer frame.
+    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "blender", "gearbox_tripo.glb"))
+    o = bpy.context.selected_objects[0]
+    for c in list(o.users_collection):
+        c.objects.unlink(o)
+    col.objects.link(o)
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = o
+    o.select_set(True)
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    o.name = "driveupper_scan"
+    return finish(o, P, "ALLOY")
+
+
+upper_scan()
 
 # ===================== saildrive: leg with water inlet slots =====================
 P = "leg"
