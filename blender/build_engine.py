@@ -467,40 +467,19 @@ MATS["LEGP"].name = "LEGP"
 
 
 def leg_solid():
-    n, A, Bw, E = 64, .098, .051, 2.3
-    sec = []
-    for k in range(n):
-        th = k / n * 2 * math.pi
-        cs, sn = math.cos(th), math.sin(th)
-        sec.append((A * math.copysign(abs(cs) ** (2 / E), cs), Bw * math.copysign(abs(sn) ** (2 / E), sn)))
-    YT, YB, X0 = .115, -.33, .50
-    levels = [YT - (YT - YB) * i / 12 for i in range(13)]
-    bm = bmesh.new()
-    rings = []
-    for y in levels:
-        r = (YT - y) / (YT - YB)
-        rings.append([bm.verts.new(B((X0 + px * (1 - .1 * r), y, pz * (1 - .08 * r)))) for px, pz in sec])
-    # rounded foot closing the section
-    for j in range(1, 7):
-        ph = j / 7 * math.pi / 2
-        f, y = math.cos(ph), YB - .055 * math.sin(ph)
-        rings.append([bm.verts.new(B((X0 + px * .9 * f, y, pz * .92 * f))) for px, pz in sec])
-    tip = bm.verts.new(B((X0, YB - .055, 0)))
-    for a_, b_ in zip(rings, rings[1:]):
-        for k in range(n):
-            bm.faces.new((a_[k], a_[(k + 1) % n], b_[(k + 1) % n], b_[k]))
-    for k in range(n):
-        bm.faces.new((rings[-1][k], rings[-1][(k + 1) % n], tip))
-    bm.faces.new(rings[0])
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    me = bpy.data.meshes.new("leg")
-    bm.to_mesh(me)
-    bm.free()
-    o = bpy.data.objects.new("leg", me)
+    # Leg body from the Tripo Studio model of the owner's leg (prep_tripo_leg.py), already
+    # smoothed and placed in the trainer frame. The slots, chamber and intake are cut below.
+    X0 = .50
+    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "blender", "leg_tripo.glb"))
+    o = bpy.context.selected_objects[0]
+    o.name = "leg"
+    for c in list(o.users_collection):
+        c.objects.unlink(o)
     col.objects.link(o)
     bpy.ops.object.select_all(action="DESELECT")
     bpy.context.view_layer.objects.active = o
     o.select_set(True)
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     for y0, y1 in ((-.163, -.176), (-.19, -.203), (-.217, -.23)):    # three inlet slots through the leg
         bpy.ops.mesh.primitive_cube_add(size=1, location=B((X0 - .046, (y0 + y1) / 2, 0)))
         cut = bpy.context.object
@@ -514,7 +493,7 @@ def leg_solid():
     # channel runs from the bottom of the chamber down to the intake in the underside of the foot.
     bpy.ops.mesh.primitive_cube_add(size=1, location=B((X0 - .046, -.1965, 0)))
     cut = bpy.context.object
-    cut.scale = (.026, .068, .084)
+    cut.scale = (.026, .04, .084)      # narrower across than before: the scanned leg is thinner
     bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=.0105, depth=.17, location=B((X0 - .05, -.31, 0)))
     chan = bpy.context.object
     for c in (cut, chan):
@@ -526,7 +505,7 @@ def leg_solid():
     o.data.materials.clear()
     for poly in o.data.polygons:
         poly.material_index = 0
-    return finish(o, P, "LEGP", .0025, 2, 40)
+    return finish(o, P, "LEGP")
 
 
 leg_solid()
