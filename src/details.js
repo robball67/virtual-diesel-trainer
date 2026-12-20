@@ -60,7 +60,7 @@ export function buildDetails(kit){
   for(const x of [-.226,-.148]){
     disc(cover,GREENL,[x,.627,.047],.037,.006);ring(cover,[x,.631,.047],.036,.002,GREEN,Y);
   }
-  label(cover,[.114,.6268,.048],.121,.042,'VOLVO PENTA   D2-60',Y,'#e8dfca','#383834');
+  label(cover,[.114,.635,.048],.121,.042,'VOLVO PENTA   D2-60',Y,'#e8dfca','#383834');
   // Long cast tank, side badge and circular core plugs.
   box(ex,GREEN,[-.053,.522,.196],[.476,.154,.131],.018);
   box(ex,GREENL,[-.056,.576,.258],[.419,.063,.017],.006);
