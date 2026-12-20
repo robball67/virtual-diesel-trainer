@@ -285,18 +285,30 @@ box(P, "GREENL", (0, .583, 0), (.572, .012, .196), .004)           # bolting fla
 
 
 def cover_core():
-    box(P, "GREEN", (0, .602, 0), (.557, .047, .183))
-    for x in (-.207, -.069, .069, .207):
-        box(P, "GREEN", (x, .609, -.081), (.090, .048, .064))
+    # plain core under the Tripo cover, filling down to the bolting flange
+    box(P, "GREEN", (0, .597, 0), (.55, .03, .18))
 
 
-fuse(P, "GREEN", .012, cover_core, segs=4)
-for x in (-.207, -.069, .069, .207):
-    cyl(P, "GREENL", (x, .632, -.063), .013, .009, bevel=.002)
-    hexb(P, "GREEN", (x, .639, -.063), .007, .008)
-for x in (-.226, -.148):
-    cyl(P, "GREENL", (x, .627, .047), .037, .006, bevel=.002)
-    torus(P, "GREEN", (x, .631, .047), .036, .002)
+fuse(P, "GREEN", .006, cover_core, segs=3)
+
+
+def cover_scan():
+    # Cover from the Tripo Studio model of the owner's engine (prep_tripo_rocker.py), already
+    # trimmed and placed in the trainer frame. The oil filler cap and breather stay separate parts.
+    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "blender", "rocker_tripo.glb"))
+    o = bpy.context.selected_objects[0]
+    for c in list(o.users_collection):
+        c.objects.unlink(o)
+    col.objects.link(o)
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = o
+    o.select_set(True)
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    o.name = "rocker_scan"
+    return finish(o, P, "GREEN")
+
+
+cover_scan()
 
 # ===================== flywheel housing =====================
 P = "flywheel"
