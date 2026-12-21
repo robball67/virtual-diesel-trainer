@@ -12,6 +12,8 @@ import {buildFront,BOLTS,TAGS} from "./frontface.js";
 import {loadCastings} from "./castings.js";
 import {finish,finishFor} from "./finish.js";
 import * as store from "./store.js";
+import * as terms from "./terms.js";
+import * as welcome from "./welcome.js";
 import * as path from "./path.js";
 import * as operate from "./operate.js";
 import {symFor,symSvg} from "./symbols.js";
@@ -33,9 +35,8 @@ var $=function(id){return document.getElementById(id)};
 /* ---------- panels ---------- */
 describe(PARTS,SYS);Object.assign(PARTS,BOLTS);
 $("bGuide").onclick=()=>$("guide").showModal();
-$("bGloss").onclick=function(){
-  if(!$("glossList").firstChild)$("glossList").innerHTML=GLOSSARY.map(function(g){return '<dt>'+esc(g[0])+'</dt><dd>'+esc(g[1])+'</dd>'}).join("");
-  $("gloss").showModal()};
+$("bReplay").onclick=function(){$("guide").close();welcome.open()};
+$("bGloss").onclick=function(){terms.openGlossary()};
 var selected=null, sysFilter=null, api={select:function(){},refresh:function(){}};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function partBtn(label,id,right){
@@ -245,7 +246,7 @@ function showTab(id){curTab=id;var btn=id==="tJob"?"tSvc":id;
   if(!home)lastTab=btn;$("pJob").hidden=id!=="tJob";syncHash();
   if(home){path.render();window.scrollTo(0,0)}else if(wasHome)window.dispatchEvent(new Event("resize"));
   operate.visible(id==="tOp");if(id==="tSvc")renderSvcJobs();
-  document.body.dataset.tab=id;window.dispatchEvent(new CustomEvent("vdt:tab",{detail:id}))}
+  document.body.dataset.tab=id;welcome.tip(id);window.dispatchEvent(new CustomEvent("vdt:tab",{detail:id}))}
 tabs.forEach(function(t){$(t[0]).onclick=function(){showTab(t[0]==="tSvc"&&job.on?"tJob":t[0])}});
 Object.keys(SYS).forEach(function(k){
   var b=document.createElement("button");b.dataset.sys=k;b.setAttribute("aria-pressed","false");
@@ -458,11 +459,17 @@ function startJob(id){
   window.dispatchEvent(new CustomEvent("vdt:job",{detail:id}));
 }
 function endJob(){
-  job.on=false;job.done=false;if(helm)helm.paint();if(api.pose)api.pose(POSE0);if(api.select)api.select(null);if(api.reset)api.reset();renderJob();
+  store.del("jobNow");job.on=false;job.done=false;if(helm)helm.paint();if(api.pose)api.pose(POSE0);if(api.select)api.select(null);if(api.reset)api.reset();renderJob();
   if(curTab==="tJob"||curTab==="tPart")showTab("tSvc");
 }
+/* A job left part way through is saved, so the home page can offer to pick it up again. */
+function saveJob(){if(job.on&&!job.done&&(!job.ov||job.ok.some(Boolean)))store.set("jobNow",{id:job.id,i:job.i,ok:job.ok,tries:job.tries})}
+function resumeJob(){
+  var s=store.get("jobNow",null);if(!s||!PROCS.some(function(p){return p.id===s.id}))return;
+  startJob(s.id);job.ov=false;job.i=Math.min(s.i||0,jobProc().steps.length-1);job.ok=s.ok||[];job.tries=s.tries||[];renderJob();jobApply();
+}
 function renderJob(){
-  var el=$("pJob"),h,k;syncHash();
+  var el=$("pJob"),h,k;syncHash();saveJob();
   if(!job.on){
     h='<h2>Guided jobs</h2><p>Follow a service job step by step on the model. Each step highlights the part, names the tool and torque, and asks you a question before you move on.</p>';
     if(sim.on)h+='<p class="muted">End the scenario first, then start a job.</p>';
@@ -527,7 +534,7 @@ function jobAct(a){
   if(a==="next"){
     if(!job.ok[job.i])return;
     job.seen=true;job.fb="";
-    if(job.i===pr.steps.length-1){job.done=true;recordJob(pr);if(api.pose)api.pose(POSE0);renderJob();return}
+    if(job.i===pr.steps.length-1){job.done=true;store.del("jobNow");recordJob(pr);if(api.pose)api.pose(POSE0);renderJob();return}
     job.i++;renderJob();jobApply();
   }else if(a==="back"){if(job.i>0){job.i--;job.fb="";renderJob();jobApply()}else{job.ov=true;renderJob()}}
   else if(a==="begin"){job.ov=false;job.i=0;renderJob();jobApply()}
@@ -553,7 +560,8 @@ function setCompact(on){
 }
 $("helmToggle").onclick=function(){var on=!$("helm").classList.contains("compact");store.set("helmCompact",on);setCompact(on)};
 setCompact(store.get("helmCompact",innerWidth<600||(innerWidth>820&&innerHeight<900)));
-path.init({showTab:showTab,expandHelm:function(){setCompact(false);$("helm").scrollIntoView({block:"nearest",behavior:"smooth"});$("power").focus({preventScroll:true})}});
+path.setTerms(function(){return terms.seen().length},GLOSSARY.length);
+path.init({showTab:showTab,welcome:welcome.open,glossary:function(){terms.openGlossary()},resumeJob:resumeJob,expandHelm:function(){setCompact(false);$("helm").scrollIntoView({block:"nearest",behavior:"smooth"});$("power").focus({preventScroll:true})}});
 operate.init({sim:sim,helm:function(){return helm},mark:path.mark,
   blocked:function(){return job.on?"A guided job is running. Close it to use the helm.":sim.on?"A scenario is running, so this engine has a hidden fault. End it in Scenarios to practise on a healthy engine.":""}});
 function noGL(){
@@ -1376,4 +1384,6 @@ crankAngle(0);
 
 })(last);
 applyHash();
+terms.init();
+welcome.init({go:path.go});
 })();
