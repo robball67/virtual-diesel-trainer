@@ -23,11 +23,11 @@ var STEPS=[
    text:"A fault is hidden in the engine. Read the gauges and name the cause.",meta:function(){var n=store.get("prac",{solved:0}).solved||0;return n?n+" solved":"20 scenarios"},
    need:1,count:function(){return store.get("prac",{solved:0}).solved||0}}
 ];
-function jobsDone(){var all=store.get("jobs",{});return PROCS.filter(function(p){return all[p.id]&&all[p.id].runs>0}).length}
-function prog(){return store.get("path",{parts:[]})}
+function jobsDone(){var all=store.get("jobs",null)||{};return PROCS.filter(function(p){return all[p.id]&&all[p.id].runs>0}).length}
+function prog(){return store.get("path",null)||{parts:[]}}
 function isDone(s,p){return s.count(p)>=s.need}
 
-var ctx={showTab:function(){},expandHelm:function(){}};
+var ctx={showTab:function(){},expandHelm:function(){},welcome:function(){},glossary:function(){},resumeJob:function(){}};
 export function init(o){ctx=o;render()}
 export function mark(k,v){
   var p=prog();
@@ -35,11 +35,20 @@ export function mark(k,v){
   else{if(p[k])return;p[k]=true}
   store.set("path",p);render();
 }
+/* Open a section by its id, as the welcome's last button does. */
+export function go(id){var s=STEPS.filter(function(x){return x.id===id})[0];if(!s)return;ctx.showTab(s.tab);if(id==="operate")ctx.expandHelm()}
 export function completed(){var p=prog();return STEPS.every(function(s){return isDone(s,p)})}
 
 /* The home page leads with the engine: one line on why it matters, one way in to learn,
-   one way in for a problem now, and small links to the rest. */
+   one way in for a problem now, then the course with each section's progress, and small links. */
 var QUICK=[["operate","Heading out"],["service","Service"],["practice","Test yourself"]];
+var MIN={explore:"10 min",operate:"15 min",service:"10\u201330 min a job",trouble:"5\u201310 min",practice:"5 min a scenario"};
+function status(s,p){
+  if(s.id==="explore"){var n=(p.parts||[]).length;return n>=s.need?"Done":n?n+" of "+s.need+" parts looked at":""}
+  if(s.id==="service"){var j=jobsDone();return j?j+" of "+PROCS.length+" jobs done":""}
+  if(s.id==="practice"){var c=s.count(p);return c?c+" solved":""}
+  return isDone(s,p)?"Done":"";
+}
 export function render(){
   var el=$("pStart");if(!el)return;
   var p=prog(),done=STEPS.filter(function(s){return isDone(s,p)}).length,next=null;
@@ -57,11 +66,56 @@ export function render(){
   STEPS.forEach(function(s){h+='<li class="'+(isDone(s,p)?'on':s===next?'cur':'')+'" title="'+esc(s.title)+'"></li>'});
   h+='</ol><span>'+esc(meta)+'</span></div></div>'+
     '<button class="heroImg" data-step="explore" aria-label="Explore the engine in 3D"><img src="assets/home-engine.webp" alt="" width="1185" height="906"></button></section>';
+  /* A guided job left part way through comes first, so it is one tap to pick up again. */
+  var jn=store.get("jobNow",null),jp=jn&&PROCS.filter(function(x){return x.id===jn.id})[0];
+  if(jp)h+='<section class="resume"><div><p class="eyebrow">Pick up where you left off</p><b>'+esc(jp.name)+'</b><span>Step '+(jn.i+1)+' of '+jp.steps.length+'</span></div>'+
+    '<button class="primary" data-step="resume">Continue <span aria-hidden="true">\u2192</span></button></section>';
+  /* The course, Headspace style: numbered sessions with their time up front and a tick when done. */
+  h+='<section class="course" aria-labelledby="courseT"><div class="courseHead"><h2 id="courseT">Your course</h2><span>'+done+' of 5 done</span></div>'+
+    '<div class="cbar" aria-hidden="true"><i style="width:'+Math.round(done/5*100)+'%"></i></div><ol class="clist">';
+  STEPS.forEach(function(s,i){
+    var d=isDone(s,p),cur=s===next,st=status(s,p);
+    h+='<li><button data-step="'+s.id+'" class="'+(d?'done':cur?'cur':'')+'"'+(cur?' aria-current="step"':'')+'>'+
+      '<span class="cn" aria-hidden="true">'+(d?'\u2713':i+1)+'</span><span class="ct"><b>'+esc(s.title)+'</b><span>'+esc(s.text)+'</span>'+
+      '<small>'+esc(MIN[s.id])+(st?' \u00b7 <em>'+esc(st)+'</em>':'')+(cur?' \u00b7 <em>Up next</em>':'')+'</small></span>'+
+      '<span class="ca" aria-hidden="true">\u203a</span></button></li>';
+  });
+  h+='</ol>';
+  var tw=terms?terms():0,pr=store.get("prac",{solved:0}).solved||0;
+  h+='<p class="cstats"><span><b>'+jobsDone()+'</b> of '+PROCS.length+' service jobs</span><span><b>'+pr+'</b> scenarios solved</span>'+
+    '<span><button class="linkbtn" data-step="gloss"><b>'+tw+'</b> of '+GLOSSARY_N+' engine words looked up</button></span></p></section>';
   h+='<nav class="quick" aria-label="Go straight to"><span>Or go straight to</span>';
   QUICK.forEach(function(q){h+='<button class="linkbtn" data-step="'+q[0]+'">'+esc(q[1])+'</button>'});
-  h+='</nav><p class="homeFoot">Training aid only: always follow the manual for your engine. <button class="linkbtn" data-step="reset">Reset progress</button></p>';
+  h+='</nav><p class="homeFoot">Training aid only: always follow the manual for your engine. '+
+    '<button class="linkbtn" data-step="welcome">Replay the welcome</button> \u00b7 '+
+    '<button class="linkbtn" data-step="reset">'+(armed?'Tap again to clear all progress':'Reset progress')+'</button></p>';
   el.innerHTML=h;
-  badges(p);
+  badges(p);announce(p);
+}
+var armed=false,terms=null,GLOSSARY_N=0;
+export function setTerms(fn,n){terms=fn;GLOSSARY_N=n}
+/* When a section is newly finished, a short note says so and offers the next one. */
+function announce(p){
+  var told=store.get("pathDone",null),now=STEPS.filter(function(s){return isDone(s,p)}).map(function(s){return s.id});
+  if(!told){store.set("pathDone",now);return}
+  var fresh=now.filter(function(id){return told.indexOf(id)<0});
+  if(!fresh.length)return;
+  store.set("pathDone",now);
+  var s=STEPS.filter(function(x){return x.id===fresh[fresh.length-1]})[0],next=null;
+  STEPS.forEach(function(x){if(!next&&!isDone(x,p))next=x});
+  toast(s,next);
+}
+var tEl=null,tT=0;
+function toast(s,next){
+  if(tEl)tEl.remove();clearTimeout(tT);
+  tEl=document.createElement("div");tEl.className="toast";tEl.setAttribute("role","status");
+  tEl.innerHTML='<span class="tk" aria-hidden="true">\u2713</span><div><b>Section done: '+esc(s.title)+'</b><span>'+
+    (next?'Next up: '+esc(next.title)+'.':'That\u2019s all five sections. Well done.')+'</span></div>'+
+    (next?'<button class="primary" data-next="'+next.id+'">Go</button>':'')+'<button class="tx" aria-label="Close">\u00d7</button>';
+  document.body.appendChild(tEl);
+  tEl.onclick=function(e){var b=e.target.closest("button");if(!b)return;var id=b.dataset.next;tEl.remove();tEl=null;
+    if(id){var x=STEPS.filter(function(q){return q.id===id})[0];if(x){ctx.showTab(x.tab);if(id==="operate")ctx.expandHelm()}}};
+  tT=setTimeout(function(){if(tEl){tEl.remove();tEl=null}},10000);
 }
 function badges(p){
   var j=jobsDone(),pr=store.get("prac",{solved:0}).solved||0,d=STEPS.filter(function(s){return isDone(s,p)}).length;
@@ -79,7 +133,13 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp
 document.addEventListener("click",function(e){
   var b=e.target.closest&&e.target.closest("[data-step]");if(!b||!$("pStart").contains(b))return;
   var id=b.dataset.step;
-  if(id==="reset"){store.set("path",{parts:[]});render();return}
+  if(id==="reset"){
+    if(!armed){armed=true;render();setTimeout(function(){if(armed){armed=false;render()}},5000);return}
+    armed=false;["path","jobs","prac","terms","jobNow","tips"].forEach(store.del);store.set("pathDone",[]);render();return}
+  if(id==="welcome"){ctx.welcome();return}
+  if(id==="gloss"){ctx.glossary();return}
+  if(id==="resume"){ctx.resumeJob();return}
   var s=STEPS.filter(function(x){return x.id===id})[0];if(!s)return;
   ctx.showTab(s.tab);if(id==="operate")ctx.expandHelm();
 });
+window.addEventListener("vdt:progress",function(){if(document.body.classList.contains("at-home"))render();else announce(prog())});
