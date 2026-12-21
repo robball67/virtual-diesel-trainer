@@ -418,3 +418,101 @@ body.at-home .stagewrap,body.at-home aside{display:none}
 #gloss dt{font-weight:700;margin-top:10px}
 #gloss dd{margin:0;color:var(--muted)}
 @media(max-width:600px){.hdr-nav{order:3;margin:0}.home{padding:16px 12px}.hero{padding:22px 20px 26px;border-radius:18px}.heroBtns button{width:100%;justify-content:center}}
+
+/* ---------- Guided jobs, recipe style (all sizes): overview, step dots, one step per screen ---------- */
+.ji{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.jmeta{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0;color:var(--muted);font-size:14px!important;font-weight:600}
+.jmeta span{display:inline-flex;align-items:center;gap:6px}
+ul.needl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+ul.needl li{border-top:1px solid var(--line)}ul.needl li:first-child{border-top:0}
+ul.needl label{display:flex;align-items:flex-start;gap:12px;padding:10px 2px;min-height:44px;box-sizing:border-box;cursor:pointer;font-size:15px}
+ul.needl input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--accent)}
+ul.needl input:checked+span{color:var(--muted);text-decoration:line-through}
+ol.jlist{margin:6px 0 0;padding-left:24px;display:flex;flex-direction:column;gap:6px}
+.jtop{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.jtop .eyebrow{margin:0}.jtop span{display:flex;gap:14px;white-space:nowrap}.jtop .linkbtn{font-size:14px}
+ol.jdots{flex:none;list-style:none;margin:0;padding:2px 0 4px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+ol.jdots button{width:36px;height:36px;border-radius:50%;padding:0;font-weight:700;font-size:14px;border:2px solid var(--line);background:var(--panel);color:var(--muted);flex:none}
+ol.jdots button.ok{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+ol.jdots button.cur{border-color:var(--accent);color:var(--fg);box-shadow:0 0 0 3px var(--tint)}
+ol.jdots button.ok.cur{color:var(--accent-fg)}
+ol.jdots button:disabled{opacity:.55;cursor:default}
+.jnav button:disabled{opacity:.45;cursor:default}
+.jstep{display:flex;flex-direction:column;gap:10px}
+.jnum{margin:0;font-size:13px!important;font-weight:700;color:var(--accent);letter-spacing:.04em;text-transform:uppercase}
+.jstep .stt{font-size:23px;line-height:1.25;letter-spacing:-.01em}
+.jstep .jd{font-size:16.5px!important;line-height:1.55}
+.jstep .chips .tag{font-size:13.5px;padding:6px 10px;border-radius:8px;min-height:34px;box-sizing:border-box}
+.wv{font-style:normal}
+.jnav{flex:none;position:sticky;bottom:-18px;margin:4px -22px -18px;padding:12px 22px calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;background:var(--panel);border-top:1px solid var(--line);z-index:2}
+.jnav button{min-height:48px;padding:0 18px;font-size:15px;font-weight:650;border-radius:12px}
+.jnav .primary{margin-left:auto;flex:1 1 auto;max-width:260px}
+.jnav .jcount{flex:1;text-align:center;color:var(--muted);font-weight:600;font-size:14px}
+.jnav .jcount+.primary{flex:0 1 auto;margin-left:0}
+.hdr-nav .hi{display:none}
+.tabs .ti{display:none}
+#bMore{display:none}
+
+/* ---------- Phone layout: under 600 px ---------- */
+@media(max-width:599px){
+  .hi,.ti{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  /* Header: one slim row, Home and Glossary as icons */
+  .app>header{flex-wrap:nowrap;gap:6px;padding:6px 8px;padding-top:max(6px,env(safe-area-inset-top));position:relative;z-index:5}
+  .logo{width:28px;height:28px;flex:none}
+  .wordmark h1{font-size:15px;white-space:nowrap}
+  .hdr-nav{order:0;margin:0 0 0 auto;gap:4px}
+  .hdr-nav button{width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%}
+  .hdr-nav .hi{display:block}.hdr-nav span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .app>header .hdr-actions{margin-left:0;flex-wrap:nowrap;gap:4px}
+  .wordmark .wv,#bTheme{display:none}
+  .hdr-nav button,.app>header .hdr-actions button{width:42px!important;height:42px!important}
+  .app>header .hdr-actions button{width:44px;height:44px;padding:0;border-radius:50%;display:grid;place-items:center}
+  .app>header .hdr-actions #bInstall:not([hidden]){width:auto;border-radius:22px;padding:0 10px}
+
+  /* Bottom tab bar, on every screen including home */
+  .tabs.bottomBar{position:fixed;left:0;right:0;bottom:0;z-index:7;display:flex;border:0;border-top:1px solid var(--line);background:var(--panel);padding:4px 2px max(6px,env(safe-area-inset-bottom));box-shadow:0 -2px 12px #0b1d2814}
+  .tabs.bottomBar button{flex:1 1 0;min-width:0;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;border-radius:10px;padding:4px 0;font-size:12px;font-weight:600;color:var(--muted);background:none;text-transform:none;letter-spacing:0}
+  .tabs.bottomBar .ti{display:block}
+  .tabs.bottomBar .tb{display:none}
+  .tabs.bottomBar button[aria-selected=true]{color:var(--accent)}
+  .tabs.bottomBar button[aria-selected=true] .ti{stroke-width:2.4}
+  body.at-home .tabs.bottomBar button[aria-selected=true]{color:var(--muted)}
+  .tabs.bottomBar button:after{display:none}
+  body.at-home .home{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+
+  /* Engine view fills the top; the sheet covers the rest */
+  body.phone:not(.at-home){overflow:hidden;overscroll-behavior:none}
+  body.phone:not(.at-home) .app{position:fixed;inset:0;display:block;height:auto}
+  body.phone:not(.at-home) .stagewrap{position:absolute;left:0;right:0;top:var(--hdr,52px);bottom:calc(var(--bar,64px) + var(--stageB,30vh));height:auto;display:flex;flex-direction:column}
+  body.phone .stagewrap #stage{flex:1 1 auto}
+  body.phone .modelHead{flex:none;padding:6px 8px 4px;justify-content:flex-end}
+  body.phone .modelHead>div:first-child{display:none}
+  body.phone .tools{position:static;justify-content:flex-end;gap:4px;pointer-events:auto}
+  body.phone .tools button{min-height:36px;padding:0 10px;font-size:12.5px;border-radius:18px}
+  body.phone #bMore{display:inline-block}
+  body.phone .stageFoot{position:absolute;left:0;right:0;bottom:0;margin:0 6px 6px;padding:6px 6px 4px;z-index:2}
+  body.phone .stageFoot #views,body.phone .stageFoot .modelControls{display:none}
+  body.phone.view-more .stageFoot #views{display:flex;margin-bottom:4px}
+  body.phone.view-more .stageFoot .modelControls{display:flex;margin:4px 2px 6px}
+  body.phone .sys{border-top:0;padding-top:0}
+  body.phone.view-more .sys{border-top:1px solid #75929e55;padding-top:5px}
+  body.phone .sys button{min-height:34px}
+  body.phone #leaders button{font-size:12px;padding:6px 8px}
+
+  /* The bottom sheet */
+  body.phone:not(.at-home) aside{position:absolute;left:0;right:0;bottom:var(--bar,64px);height:var(--sheet,40vh);z-index:4;border-radius:18px 18px 0 0;border:0;box-shadow:0 -6px 24px #0b1d2838;overflow:hidden;padding-bottom:0;transition:height .28s cubic-bezier(.2,.8,.2,1)}
+  body.phone aside.dragging{transition:none}
+  @media(prefers-reduced-motion:reduce){body.phone:not(.at-home) aside{transition:none}}
+  .sheetGrip{flex:none;display:grid;place-items:center;width:100%;height:26px;padding:0;border:0;border-radius:0;background:var(--panel);cursor:grab;touch-action:none}
+  .sheetGrip span{width:44px;height:5px;border-radius:3px;background:var(--line)}
+  .sheetGrip:focus-visible span{background:var(--accent)}
+  body.phone aside .pane{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:4px 18px 18px;-webkit-overflow-scrolling:touch}
+  body.phone .pane p,body.phone .pane li{font-size:16px}
+  body.phone .pane .muted,body.phone .note{font-size:14.5px}
+  body.phone .pane .list button,body.phone .pane .row2 button,body.phone .pane .fbtns button{min-height:44px}
+  body.phone .jnav{margin:4px -18px -18px;padding-left:18px;padding-right:18px;padding-bottom:12px}
+
+  /* The helm only where it is used: Run it and Test */
+  body.phone:not([data-tab="tOp"]):not([data-tab="tPrac"]) aside #helm{display:none}
+  body.phone aside #helm{flex:none;padding-top:6px}
+}

@@ -24,8 +24,8 @@
 <div class="app">
   <header>
     <svg class="logo" width="37" height="37" viewBox="0 0 40 40" aria-hidden="true"><path fill="#56ddc0" d="M19 2v25H4zM22 8l14 19H22zM2 30h36l-6 6H8z"/><path d="M20 6L8 26" stroke="#102531" stroke-width="2"/></svg>
-    <div class="wordmark"><h1>Virtual Diesel Trainer</h1><span>MARINE PROPULSION</span></div>
-    <nav class="hdr-nav" aria-label="Main"><button id="tStart" aria-current="page">Home</button><button id="bGloss">Glossary</button></nav>
+    <div class="wordmark"><h1><i class="wv">Virtual </i>Diesel Trainer</h1><span>MARINE PROPULSION</span></div>
+    <nav class="hdr-nav" aria-label="Main"><button id="tStart" aria-current="page"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10"/></svg><span>Home</span></button><button id="bGloss"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 5v16M8 7h7"/></svg><span>Glossary</span></button></nav>
     <div class="hdr-actions">
       <button id="bInstall" hidden>Install app</button>
       <button id="bSnd" class="icon" aria-pressed="true" aria-label="Sound" title="Sound on"></button>
@@ -40,6 +40,7 @@
         <button id="bLabels" aria-pressed="true">Labels</button>
         <button id="bXray" aria-pressed="false">X-ray</button>
         <button id="bReset" title="Restore the full assembly">Reset</button>
+        <button id="bMore" aria-pressed="false" aria-controls="views" title="Camera views and explode">Views</button>
       </div>
     </div>
     <div id="stage"><div id="leaders"></div></div>
@@ -76,11 +77,11 @@
       <div id="advice" role="status">Press ON/OFF to power the panel.</div>
     </section>
     <div class="tabs" role="tablist">
-      <button role="tab" id="tPart" aria-selected="true">Engine</button>
-      <button role="tab" id="tOp" aria-selected="false">Run it</button>
-      <button role="tab" id="tSvc" aria-selected="false">Service</button>
-      <button role="tab" id="tFault" aria-selected="false">Fix it</button>
-      <button role="tab" id="tPrac" aria-selected="false">Test</button>
+      <button role="tab" id="tPart" aria-selected="true"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h12v10H4zM16 11h4v4h-4M8 8V5h5v3"/></svg>Engine</button>
+      <button role="tab" id="tOp" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z"/></svg>Run it</button>
+      <button role="tab" id="tSvc" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 0-5 5L4 17l3 3 5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2.5-.5-.5-2.5z"/></svg>Service</button>
+      <button role="tab" id="tFault" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 16H3zM12 10v4M12 17v.01"/></svg>Fix it</button>
+      <button role="tab" id="tPrac" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>Test</button>
     </div>
     <div class="pane" id="pPart"></div>
     <div class="pane" id="pOp" hidden></div>

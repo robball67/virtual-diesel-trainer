@@ -16,6 +16,7 @@ import * as path from "./path.js";
 import * as operate from "./operate.js";
 import {symFor,symSvg} from "./symbols.js";
 import "./shell.js";
+import "./phone.js";
 
 /* three.js loads from the CDN (cached by the service worker). If it fails, the text tabs still work. */
 var THREE=null;
@@ -243,7 +244,8 @@ function showTab(id){curTab=id;var btn=id==="tJob"?"tSvc":id;
   tabs.forEach(function(t){if(t[0]!=="tStart")$(t[0]).setAttribute("aria-selected",t[0]===btn);$(t[1]).hidden=t[0]!==id&&!(home&&t[0]===lastTab)&&t[0]!=="tStart"});
   if(!home)lastTab=btn;$("pJob").hidden=id!=="tJob";syncHash();
   if(home){path.render();window.scrollTo(0,0)}else if(wasHome)window.dispatchEvent(new Event("resize"));
-  operate.visible(id==="tOp");if(id==="tSvc")renderSvcJobs()}
+  operate.visible(id==="tOp");if(id==="tSvc")renderSvcJobs();
+  document.body.dataset.tab=id;window.dispatchEvent(new CustomEvent("vdt:tab",{detail:id}))}
 tabs.forEach(function(t){$(t[0]).onclick=function(){showTab(t[0]==="tSvc"&&job.on?"tJob":t[0])}});
 Object.keys(SYS).forEach(function(k){
   var b=document.createElement("button");b.dataset.sys=k;b.setAttribute("aria-pressed","false");
@@ -451,8 +453,9 @@ function jobApply(){
 }
 function startJob(id){
   if(sim.on){pracAction("end")}
-  helm.reset();api.reset();job.on=true;job.id=id;job.i=0;job.tries=[];job.ok=[];job.ord=[];job.fb="";job.done=false;
+  helm.reset();api.reset();job.on=true;job.have=job.id===id?job.have:{};job.id=id;job.i=0;job.tries=[];job.ok=[];job.ord=[];job.fb="";job.done=false;job.ov=true;
   renderJob();showTab("tJob");jobApply();
+  window.dispatchEvent(new CustomEvent("vdt:job",{detail:id}));
 }
 function endJob(){
   job.on=false;job.done=false;if(helm)helm.paint();if(api.pose)api.pose(POSE0);if(api.select)api.select(null);if(api.reset)api.reset();renderJob();
@@ -476,21 +479,37 @@ function renderJob(){
       '<div class="row2"><button class="primary" data-jact="again">Do it again</button><button data-jact="close">Close job</button></div>';
     el.innerHTML=h;return;
   }
-  var st=pr.steps[job.i],done=job.ok[job.i];
-  h='<h2>'+esc(pr.name)+'</h2>';
-  if(job.i===0&&!job.seen){h+='<p>'+esc(pr.intro)+'</p><div><h3>You need</h3><ul class="bul">'+pr.need.map(function(x){return '<li>'+esc(x)+'</li>'}).join("")+'</ul></div>'}
-  h+='<div class="prog" role="progressbar" aria-valuemin="1" aria-valuemax="'+n+'" aria-valuenow="'+(job.i+1)+'"><i style="width:'+((job.i+(done?1:0))/n*100)+'%"></i></div>'+
-    '<section class="card"><h3>Step '+(job.i+1)+' of '+n+'</h3><p class="stt">'+esc(st.t)+'</p><p>'+esc(st.d)+'</p><div class="chips">'+
-    '<button class="tag lnk" data-part="'+st.part+'">'+esc(PARTS[st.part].n)+'</button>'+
-    (st.tool?'<span class="tag">Tool: '+esc(st.tool)+'</span>':'')+(st.torque?'<span class="tag tq">Torque: '+esc(st.torque)+'</span>':'')+'</div>'+
+  /* Recipe-style: an overview with what you need and the steps, then one step per screen
+     with numbered step dots, the instruction in large type, and Back / Next at the foot. */
+  if(job.ov){
+    h='<p class="eyebrow">Guided job</p><h2>'+esc(pr.name)+'</h2>'+
+      '<p class="jmeta">'+(pr.time?'<span>'+JI.time+esc(pr.time)+'</span>':'')+'<span>'+JI.steps+n+' steps</span><span>'+JI.tool+pr.need.length+' things to get ready</span></p>'+
+      '<p>'+esc(pr.intro)+'</p>'+
+      '<section class="card"><h3>You will need</h3><ul class="needl">'+pr.need.map(function(x,i){return '<li><label><input type="checkbox" data-need="'+i+'"'+(job.have&&job.have[i]?' checked':'')+'> <span>'+esc(x)+'</span></label></li>'}).join("")+'</ul></section>'+
+      '<section><h3>The steps</h3><ol class="jlist">'+pr.steps.map(function(s){return '<li>'+esc(s.t)+'</li>'}).join("")+'</ol></section>'+
+      '<div class="jnav"><button data-jact="close">Not now</button><button class="primary" data-jact="begin">Start step 1</button></div>';
+    el.innerHTML=h;el.scrollTop=0;return;
+  }
+  var st=pr.steps[job.i],done=job.ok[job.i],reach=0;
+  while(reach<n-1&&job.ok[reach])reach++;
+  h='<div class="jtop"><p class="eyebrow">'+esc(pr.name)+'</p><span><button class="linkbtn" data-jact="overview">What you need</button> <button class="linkbtn" data-jact="close">Stop</button></span></div>'+
+    '<ol class="jdots" aria-label="Steps">'+pr.steps.map(function(s,i){var cur=i===job.i;
+      return '<li><button data-jgo="'+i+'" class="'+(job.ok[i]?'ok':'')+(cur?' cur':'')+'"'+(cur?' aria-current="step"':'')+(i>reach?' disabled':'')+' aria-label="Step '+(i+1)+': '+esc(s.t)+(job.ok[i]?' (done)':'')+'">'+(i+1)+'</button></li>'}).join("")+'</ol>'+
+    '<section class="jstep"><p class="jnum">Step '+(job.i+1)+' of '+n+'</p><h2 class="stt">'+esc(st.t)+'</h2><p class="jd">'+esc(st.d)+'</p><div class="chips">'+
+    '<button class="tag lnk" data-part="'+st.part+'">'+JI.part+'<span>'+esc(PARTS[st.part].n)+'</span></button>'+
+    (st.tool?'<span class="tag">'+JI.tool+'<span>Tool: '+esc(st.tool)+'</span></span>':'')+(st.torque?'<span class="tag tq">'+JI.torque+'<span>Torque: '+esc(st.torque)+'</span></span>':'')+'</div>'+
     (st.warn?'<p class="callout">'+esc(st.warn)+'</p>':'')+(st.tip?'<p class="muted">'+esc(st.tip)+'</p>':'')+'</section>'+
-    '<section class="card"><h3>Check</h3><p>'+esc(st.q)+'</p><ul class="list">'+jobOrder(st).map(function(i){var o=st.o[i];
+    '<section class="card"><h3>Quick check</h3><p>'+esc(st.q)+'</p><ul class="list">'+jobOrder(st).map(function(i){var o=st.o[i];
       var cls=done?(i===st.a?' good':''):'';
       return '<li><button data-jopt="'+i+'" class="opt'+cls+'"'+(done?' disabled':'')+'><span>'+esc(o)+'</span></button></li>'}).join("")+'</ul>'+
     '<p class="msg" aria-live="polite">'+(done?'<b class="okc">Correct.</b> '+esc(st.why):esc(job.fb))+'</p></section>'+
-    '<div class="row2"><button data-jact="back"'+(job.i===0?' disabled':'')+'>Back</button><button class="primary" data-jact="next"'+(done?'':' disabled')+'>'+(job.i===n-1?'Finish':'Next step')+'</button><button data-jact="close">Stop</button></div>';
+    '<div class="jnav"><button data-jact="back">Back</button><span class="jcount">'+(job.i+1)+' of '+n+'</span><button class="primary" data-jact="next"'+(done?'':' disabled')+'>'+(job.i===n-1?'Finish':'Next step')+'</button></div>';
   el.innerHTML=h;el.scrollTop=0;
 }
+var JI=(function(){function i(d){return '<svg class="ji" viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>'}
+  return {time:i("M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2"),steps:i("M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"),
+    tool:i("M14.5 6.5a4 4 0 0 0-5 5L4 17l3 3 5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2.5-.5-.5-2.5z"),part:i("M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 8v4"),
+    torque:i("M20 12a8 8 0 1 1-3-6.2M20 4v4h-4")}})();
 /* Answer order is shuffled once per step, so the right answer is not always first. */
 function jobOrder(st){
   if(!job.ord[job.i]){var a=st.o.map(function(_,i){return i});for(var k=a.length-1;k>0;k--){var r=Math.floor(Math.random()*(k+1)),t=a[k];a[k]=a[r];a[r]=t}job.ord[job.i]=a}
@@ -510,14 +529,18 @@ function jobAct(a){
     job.seen=true;job.fb="";
     if(job.i===pr.steps.length-1){job.done=true;recordJob(pr);if(api.pose)api.pose(POSE0);renderJob();return}
     job.i++;renderJob();jobApply();
-  }else if(a==="back"){if(job.i>0){job.i--;job.fb="";renderJob();jobApply()}}
+  }else if(a==="back"){if(job.i>0){job.i--;job.fb="";renderJob();jobApply()}else{job.ov=true;renderJob()}}
+  else if(a==="begin"){job.ov=false;job.i=0;renderJob();jobApply()}
+  else if(a==="overview"){job.ov=true;renderJob()}
   else if(a==="close"){job.seen=false;endJob()}
   else if(a==="again"){job.seen=false;startJob(job.id)}
 }
 $("pJob").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;
   if(b.dataset.job)startJob(b.dataset.job);
   else if(b.dataset.jopt!==undefined)jobAnswer(+b.dataset.jopt);
-  else if(b.dataset.jact)jobAct(b.dataset.jact)});
+  else if(b.dataset.jact)jobAct(b.dataset.jact);
+  else if(b.dataset.jgo!==undefined){var k=+b.dataset.jgo;if(k!==job.i){job.i=k;job.fb="";renderJob();jobApply()}}});
+$("pJob").addEventListener("change",function(e){var c=e.target;if(c.dataset&&c.dataset.need!==undefined){job.have=job.have||{};job.have[c.dataset.need]=c.checked}});
 renderJob();
 
 var helm=createHelm(sim,pracAction,()=>job.on);
@@ -529,7 +552,7 @@ function setCompact(on){
   $("helmToggle").setAttribute("aria-label",$("helmToggle").title);
 }
 $("helmToggle").onclick=function(){var on=!$("helm").classList.contains("compact");store.set("helmCompact",on);setCompact(on)};
-setCompact(store.get("helmCompact",innerWidth>820&&innerHeight<900));
+setCompact(store.get("helmCompact",innerWidth<600||(innerWidth>820&&innerHeight<900)));
 path.init({showTab:showTab,expandHelm:function(){setCompact(false);$("helm").scrollIntoView({block:"nearest",behavior:"smooth"});$("power").focus({preventScroll:true})}});
 operate.init({sim:sim,helm:function(){return helm},mark:path.mark,
   blocked:function(){return job.on?"A guided job is running. Close it to use the helm.":sim.on?"A scenario is running, so this engine has a hidden fault. End it in Scenarios to practise on a healthy engine.":""}});
@@ -1256,6 +1279,7 @@ api.select=function(id,fromPanel){
   refresh();renderPart();
   if(selected){if(!job.on&&views)views.focus(selected,fromPanel);if(sim.on)showTab("tPrac");else if(job.on){}else if(!(fromPanel&&(curTab==="tOp"||curTab==="tFault")))showTab("tPart")}
   if(sim.on)renderSel();
+  window.dispatchEvent(new CustomEvent("vdt:select",{detail:{id:selected,fromPanel:!!fromPanel}}));
 };
 $("bXray").onclick=function(){xray=!xray;this.setAttribute("aria-pressed",xray);refresh()};
 var views=installViews({T,cam,ctl,stage,groups,PARTS,SYS,api,refresh,
