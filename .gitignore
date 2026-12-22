@@ -2,3 +2,4 @@
 .DS_Store
 blender/*.blend
 blender/*.blend1
+__pycache__/

@@ -11,18 +11,19 @@ material uses it to darken indirect light in those spots. No textures or UV
 maps are needed and the file grows by about 75 KB.
 
 Run from the repo root with Python 3 where `pip install bpy numpy` works:
-  python blender/bake_ao.py
-It reads and rewrites assets/engine.glb in place. Running it twice is safe:
+  python blender/bake_ao.py                       (assets/engine.glb)
+  python blender/bake_ao.py assets/internals.glb --each
+It reads and rewrites the file in place. Running it twice is safe:
 an older AO bake in the file is dropped first.
 """
-import json, math, os, struct
+import json, math, os, struct, sys
 import numpy as np
 import bpy  # noqa: F401  (loads mathutils when bpy runs as a Python module)
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-GLB = os.path.join(ROOT, "assets", "engine.glb")
+GLB = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1].endswith(".glb") else os.path.join(ROOT, "assets", "engine.glb")
 RAYS = 48        # directions per vertex
 REACH = 0.07     # metres; anything further away does not shade
 EPS = 0.0006     # start rays just off the surface
@@ -68,8 +69,9 @@ for m in gj["meshes"]:
         if "extras" in p and "ao" in p["extras"]:
             raise SystemExit("engine.glb already has AO; rebuild it with build_engine.py first")
 
-prims = []   # (primitive dict, world positions, world normals)
-allv, allf, base = [], [], 0
+EACH = "--each" in sys.argv   # parts are modelled round their own axes, so each only shades itself
+prims = []   # (primitive dict, world positions, world normals, index of the tree that shades it)
+allv, allf, base, groups = [], [], 0, []
 
 
 def walk(ni, parent):
@@ -85,7 +87,7 @@ def walk(ni, parent):
             wn = (nm @ nor.T).T
             wn /= np.linalg.norm(wn, axis=1, keepdims=True) + 1e-12
             idx = read(p["indices"]).reshape(-1, 3) if "indices" in p else np.arange(len(pos)).reshape(-1, 3)
-            prims.append((p, wp, wn))
+            prims.append((p, wp, wn, len(groups) if EACH else 0))
             allv.append(wp); allf.append(idx.astype(np.int64) + base); base += len(wp)
     for c in nd.get("children", []):
         walk(c, M)
@@ -93,9 +95,12 @@ def walk(ni, parent):
 
 for ni in gj["scenes"][gj.get("scene", 0)]["nodes"]:
     walk(ni, np.eye(4))
-
-V = np.concatenate(allv); F = np.concatenate(allf)
-tree = BVHTree.FromPolygons([Vector(v) for v in V], F.tolist(), all_triangles=True)
+    if EACH:
+        groups.append((allv, allf)); allv, allf, base = [], [], 0
+if not EACH:
+    groups.append((allv, allf))
+TREES = [BVHTree.FromPolygons([Vector(v) for v in np.concatenate(gv)], np.concatenate(gf).tolist(), all_triangles=True) if gv else None
+         for gv, gf in groups]
 
 # fixed cosine-weighted directions on a hemisphere around +Z (Fibonacci spiral)
 k = np.arange(RAYS) + 0.5
@@ -109,7 +114,8 @@ def frame(n):
     return t, np.cross(n, t)
 
 
-for p, wp, wn in prims:
+for p, wp, wn, ti in prims:
+    tree = TREES[ti]
     ao = np.empty(len(wp))
     for i in range(len(wp)):
         n = wn[i]; t, b = frame(n)

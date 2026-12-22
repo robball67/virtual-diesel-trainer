@@ -1,3 +1,4 @@
+import {INNER} from './internals.js';
 /* Photo study. +X aft, +Z alternator side, +Y up. Dimensions are illustrative. */
 export function describe(parts,sys){
   Object.assign(parts,{
@@ -353,7 +354,8 @@ export function installViews({T,cam,ctl,stage,groups,PARTS,SYS,api,refresh,state
     oilfill:[-.158,.663,-.026],turbo:[.372,.616,.148],airfilter:[.368,.585,-.19],exhaust:[.443,.463,.268],breather:[-.044,.638,.022],
     sdip:[.472,.423,-.061],leg:[.494,-.128,.047],selector:[.544,.405,.136],anode:[.614,-.3,.052],ropecutter:[.655,-.29,.05],
     belt:[-.37,.326,.145],battery:[-.44,.1,.5],seacock:[.51,.218,.15],dipstick:[-.06,.495,-.2],governor:[-.21,.321,-.263],
-    relaybox:[-.122,.465,.297],fuelpump:[.142,.45,-.207],starter:[.223,.224,.21],shafts:[.5,-.04,0],rocker:[-.01,.605,0]
+    relaybox:[-.122,.465,.297],fuelpump:[.142,.45,-.207],starter:[.223,.224,.21],shafts:[.5,-.04,0],rocker:[-.01,.605,0],
+    pistons:[0,.37,0],crankshaft:[0,.2,0],flydisc:[.33,.2,0],timing:[-.309,.28,-.03],camshaft:[0,.36,-.085],valves:[0,.55,0],gasket:[0,.45,0],strainer:[-.12,.07,-.04],timingcover:[-.35,.29,0]
   };
   const short={heatex:'Heat exchanger',prop:'Folding prop',driveupper:'Upper gear',circpump:'Coolant pump',rawpump:'Raw water pump',injectors:'Fuel pipes',injpump:'Injection pump',fuelfilter:'Fuel filter',oilfilter:'Oil filter',oilfill:'Oil filler',turbo:'Turbo',airfilter:'Intake',exhaust:'Exhaust',breather:'Breather',sdip:'Dipstick',leg:'Drive leg',selector:'Selector',anode:'Anode',ropecutter:'Rope cutter'};
   const dirs={rawpump:[-1,0,-.25],circpump:[-1,.18,.12],belt:[-1,.1,.17],crankpulley:[-1,.12,.12],driveupper:[.55,.6,1],selector:[.3,1,.3],sdip:[.7,1,-.5],seal:[1,.43,.45],sdrain:[.2,-1,.4],prop:[.5,.1,1],breather:[0,1,.2],oilfill:[0,1,.05],rocker:[0,1,0],injectors:[-.13,.7,-1],turbo:[.65,.85,.31],flywheel:[.28,.05,1],sump:[-.25,-1,.5],airfilter:[.7,.65,-1],anode:[0,.1,1],ropecutter:[0,.12,1],governor:[0,0,-1],fuelpump:[.2,.15,-1],oilfilter:[.04,-.1,-1],fuelfilter:[.08,.15,-1],seacock:[.5,.75,1],battery:[-.6,.6,1]};
@@ -385,11 +387,11 @@ export function installViews({T,cam,ctl,stage,groups,PARTS,SYS,api,refresh,state
   function mark(name){
     document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===name)));
   }
-  function fit(snap=false){
+  function fit(snap=false,to){
     const st=state(),[pos,dir,w,h]=presets[current];
-    const spread=st.explode;
+    const spread=to===undefined?st.explode:to;
     const full=spread>0||current==='Assembly';
-    frame(vec(spread?[.2,.17,0]:pos),dir,full?1.70+1.45*spread:w,full?1.26+1.2*spread:h,snap);
+    frame(spread?vec(pos).lerp(vec([.22,.51,0]),spread):vec(pos),dir,full?1.48+1.35*spread:w,full?1.28+1.3*spread:h,snap);
     near=false;mark(current);labelsForView();
   }
   function choose(name,snap=false){
@@ -398,7 +400,7 @@ export function installViews({T,cam,ctl,stage,groups,PARTS,SYS,api,refresh,state
   function focus(id,close=false){
     let p=target(id),sz=new T.Box3().setFromObject(groups[id]).getSize(new T.Vector3());
     const minus=['fuel','oil'].includes(PARTS[id].s),d=dirs[id]||(minus?[-.27,.25,-1]:[-.32,.31,1]);
-    if(id==='shafts')seeThrough();
+    if(id==='shafts'||INNER[id]&&!state().explode)seeThrough();
     if(close){
       const width=({prop:.65,leg:.69,shafts:.85,belt:.6,governor:.51,rawpump:.34,injectors:.69,driveupper:.48,dipstick:.38,breather:.31,starter:.41,relaybox:.36,exhaust:.64,oilfilter:.34,fuelfilter:.37,battery:.5,oilfill:.27,airfilter:.49,turbo:.45,alternator:.37,heatex:.75,injpump:.48,ropecutter:.29,sdip:.29,selector:.42,seacock:.32})[id]||Math.max(.31,Math.min(.97,sz.length()*1.33));
       frame(p,d,width,width);near=true;mark('');
@@ -451,7 +453,7 @@ export function installViews({T,cam,ctl,stage,groups,PARTS,SYS,api,refresh,state
       dot.setAttribute('cx',x);dot.setAttribute('cy',y);
     }
   }
-  return {labels:labelsForView,fit,focus,step,resize(){if(!state().job){if(near&&state().selected)focus(state().selected,true);else fit(true)}}};
+  return {labels:labelsForView,fit,focus,step,spread:to=>fit(false,to),resize(){if(!state().job){if(near&&state().selected)focus(state().selected,true);else fit(true)}}};
 }
 
 // Batch only fixed siblings. Each part and each pivot remains a separate raycast target.
