@@ -10,6 +10,8 @@ import {GLOSSARY} from "./data/glossary.js";
 import {audioUpdate} from "./audio.js";
 import {buildFront,BOLTS,TAGS} from "./frontface.js";
 import {loadCastings} from "./castings.js";
+import {buildInternals,INNER} from "./internals.js";
+import {place} from "./teardown.js";
 import {finish,finishFor} from "./finish.js";
 import * as store from "./store.js";
 import * as terms from "./terms.js";
@@ -18,7 +20,7 @@ import * as path from "./path.js";
 import * as operate from "./operate.js";
 import {symFor,symSvg} from "./symbols.js";
 import "./shell.js";
-import "./phone.js";
+import {setSnap} from "./phone.js";
 
 /* three.js loads from the CDN (cached by the service worker). If it fails, the text tabs still work. */
 var THREE=null;
@@ -33,7 +35,7 @@ var $=function(id){return document.getElementById(id)};
 
 
 /* ---------- panels ---------- */
-describe(PARTS,SYS);Object.assign(PARTS,BOLTS);
+describe(PARTS,SYS);Object.assign(PARTS,BOLTS,INNER);PARTS.timingcover={n:"Timing gear cover",s:"structure",d:"The cast plate on the front of the engine. It covers the timing gears and holds the oil seal round the front of the crankshaft."};
 $("bGuide").onclick=()=>$("guide").showModal();
 $("bReplay").onclick=function(){$("guide").close();welcome.open()};
 $("bGloss").onclick=function(){terms.openGlossary()};
@@ -593,22 +595,24 @@ var _lc={};function lin(h){return _lc[h]||(_lc[h]=new T.Color(h).convertSRGBToLi
    A big overhead softbox, a key box front-left, two tall strip lights behind
    for rim highlights along the edges, and a warm floor bounce. Metal and
    paint pick their reflections up from this. */
-(function(){
+function studioEnv(dark){
   var pm=new T.PMREMGenerator(renderer), es=new T.Scene();
   var c=document.createElement("canvas");c.width=4;c.height=256;var x=c.getContext("2d"),gr=x.createLinearGradient(0,0,0,256);
-  gr.addColorStop(0,"#b8c3cc");gr.addColorStop(0.42,"#6f7a83");gr.addColorStop(0.5,"#3c4247");gr.addColorStop(0.56,"#272b2e");gr.addColorStop(1,"#3a3531");
+  if(dark){gr.addColorStop(0,"#1c2126");gr.addColorStop(0.5,"#0b0d0f");gr.addColorStop(1,"#0a0908")}
+  else{gr.addColorStop(0,"#b8c3cc");gr.addColorStop(0.42,"#6f7a83");gr.addColorStop(0.5,"#3c4247");gr.addColorStop(0.56,"#272b2e");gr.addColorStop(1,"#3a3531")}
   x.fillStyle=gr;x.fillRect(0,0,4,256);
   var tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;
   es.add(new T.Mesh(new T.SphereGeometry(12,32,16),new T.MeshBasicMaterial({map:tex,side:T.BackSide})));
   function panel(w,h,p,col,k){var m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(col).multiplyScalar(k),side:T.DoubleSide}));m.position.set(p[0],p[1],p[2]);m.lookAt(0,0,0);es.add(m)}
-  panel(8,5,[0,9,0.5],"#ffffff",5);          /* overhead softbox */
+  panel(8,5,[0,9,0.5],"#ffffff",dark?1.1:5);          /* overhead softbox */
   panel(5,3.5,[-5,5,6],"#fff6ea",9);         /* key, front left, slightly warm */
-  panel(1.2,7,[-6,2.5,-5],"#eef5ff",10);     /* rim strip, back left */
-  panel(1.2,7,[6.5,2.5,-4],"#eef5ff",8);     /* rim strip, back right */
+  panel(1.2,7,[-6,2.5,-5],"#eef5ff",dark?6:10);     /* rim strip, back left */
+  panel(1.2,7,[6.5,2.5,-4],"#eef5ff",dark?5:8);     /* rim strip, back right */
   panel(4,3,[7,2,4],"#dfe9f5",2.2);          /* fill card, right */
   panel(12,4,[0,-7,3],"#8a7a68",0.9);        /* warm floor bounce */
-  scene.environment=pm.fromScene(es,0.03).texture;pm.dispose();
-})();
+  var env=pm.fromScene(es,0.03).texture;pm.dispose();return env;
+}
+var ENV=studioEnv(false),ENV_DARK=null;scene.environment=ENV;
 scene.add(new T.HemisphereLight(0xf2f6fb,0x3d3a36,0.12));
 var sun=new T.DirectionalLight(0xfff3e4,2.1);sun.position.set(-1.3,2.4,1.9);
 sun.castShadow=true;sun.shadow.mapSize.set(window.innerWidth<821?1024:2048,window.innerWidth<821?1024:2048);
@@ -625,7 +629,7 @@ var BRASS={c:"#c49b3f",r:0.3,m:0.92,f:"bronze"}, ZINC={c:"#b4bac0",r:0.5,m:0.65,
 var RED={c:"#c2382a",r:0.385,m:0.12}, BLUE={c:"#2a5db0",r:0.45,m:0}, GREY={c:"#7d858b",r:0.5,m:0.3};
 var HULL={c:"#eaeef1",r:0.22,m:0}, PALE={c:"#b9d3a8",r:0.5,m:0}, CLEAR={c:"#8fb4c4",r:0.25,m:0,f:"plain"};
 var rig=new T.Group();scene.add(rig);
-var groups={}, shells=["block","head","sump","rocker","flywheel"], decor=[];
+var groups={}, shells=["block","head","sump","rocker","flywheel","timingcover"], decor=[];
 /* painted parts get a thin clear lacquer layer on larger screens; phones keep the lighter shader */
 var LACQUER=window.innerWidth>=821;
 function mat(p,o){o=o||{};var f=finishFor(p),opt={color:lin(p.c).clone(),roughness:p.r,metalness:p.m,transparent:true},m;
@@ -1129,97 +1133,9 @@ g.children.slice().forEach(function(c){c.position.x-=0.7;c.position.y+=0.30;PSPI
   [-0.025,0.063].forEach(function(x){add(ff,cyl(0.0075,0.012),BRASS,[x,0.488,-0.225],AX)});
 })();
 
-/* ---- internals (visible in X-ray) ---- */
-var R=0.05, ROD=0.15, PHI=[0,Math.PI,Math.PI,0], crank=new T.Group(), camsh=null;
-crank.position.set(0,0.20,0);rig.add(crank);
-(function(){
-  var CS=function(p,pos,geo,rot){var m=add(crank,geo,p,pos,rot);return m};
-  CS(STEEL,[0,0,0],cyl(0.016,0.66),AX);
-  CS(STEEL,[0.33,0,0],cyl(0.15,0.035),AX);CS(CAST,[0.33,0,0],cyl(0.158,0.012),AX);
-  CS(STEEL,[-0.325,0,0],cyl(0.03,0.04),AX);
-  XS.forEach(function(x,k){
-    var sg=Math.cos(PHI[k])>0?1:-1;
-    [-0.016,0.016].forEach(function(dx){
-      CS(STEEL,[x+dx,-sg*0.012,0],rbox(0.012,0.085,0.045,0.004));
-      CS(STEEL,[x+dx,-sg*0.03,0],cyl(0.036,0.012),AX);
-    });
-    CS(STEEL,[x,sg*R,0],cyl(0.014,0.044),AX);
-  });
-})();
-var pistons=[], rods=[];
-(function(){
-  XS.forEach(function(x){
-    var pg=new T.Group();rig.add(pg);
-    add(pg,cyl(0.042,0.06),ALU,[0,0.015,0]);[0.032,0.022,0.012].forEach(function(dy){add(pg,cyl(0.0425,0.004),STEEL,[0,dy,0])});
-    add(pg,cyl(0.009,0.07),STEEL,[0,0,0],AX);
-    pg.position.x=x;pistons.push(pg);
-    var rd=new T.Group();rig.add(rd);
-    add(rd,rbox(0.014,ROD,0.016,0.003),STEEL,[0,0,0]);add(rd,cyl(0.02,0.026),STEEL,[0,-ROD/2,0],AX);
-    rd.position.x=x;rods.push(rd);
-    add(rig,new T.CylinderGeometry(0.0525,0.0525,0.17,24,1,true),ALU,[x,0.355,0],null,{ds:true,op:0.22});
-  });
-  [-0.28,-0.14,0,0.14,0.28].forEach(function(x){add(crank,cyl(0.017,0.036),STEEL,[x,0,0],AX)});
-  /* camshaft at half crank speed, valves, springs, rocker shaft */
-  camsh=new T.Group();camsh.position.set(0,0.36,-0.085);rig.add(camsh);
-  add(camsh,cyl(0.01,0.56),STEEL,[0,0,0],AX);
-  XS.forEach(function(x,k){[-0.022,0.022].forEach(function(dx,j){add(camsh,rbox(0.012,0.034,0.022,0.004),STEEL,[x+dx,0.004,0],[(k+j)*1.6,0,0])})});
-  XS.forEach(function(x){[-0.022,0.022].forEach(function(dx,j){
-    var z=j?0.038:-0.038;
-    add(rig,cyl(0.0035,0.09),STEEL,[x+dx,0.5,z]);add(rig,cyl(0.015,0.004),STEEL,[x+dx,0.455,z]);
-    add(rig,new T.TorusGeometry(0.0085,0.0018,6,14),STEEL,[x+dx,0.51,z],[Math.PI/2,0,0]);
-    add(rig,cyl(0.01,0.034),STEEL,[x+dx,0.515,z]);
-    add(rig,rbox(0.014,0.008,0.075,0.003),STEEL,[x+dx,0.562,z*0.45+0.004*(j?1:-1)]);
-  })});
-  add(rig,cyl(0.006,0.52),STEEL,[0,0.572,0],AX);
-})();
-
-/* ---- internal detail ---- */
-var idler=null, GR_C=0.028, GR_I=0.05;
-(function(){
-  var DARK={c:"#4a4f53",r:0.7,m:0.4}, BRG={c:"#b88a4a",r:0.35,m:0.85}, OIL={c:"#b07a1e",r:0.2,m:0};
-  /* pistons: combustion bowl in the crown, pin bosses */
-  pistons.forEach(function(pg){
-    add(pg,lathe([[0,0.0455],[0.016,0.0455],[0.021,0.039],[0.018,0.034],[0,0.036]],28),DARK,[0,0,0],null,{ds:true});
-    [-0.03,0.03].forEach(function(dx){add(pg,cyl(0.014,0.012),ALU,[dx,0,0],AX)});
-  });
-  /* rods: I-beam flanges, small-end eye, big-end cap with bolts and bearing shell */
-  rods.forEach(function(rd){
-    [-0.0085,0.0085].forEach(function(dz){add(rd,rbox(0.018,ROD-0.05,0.004,0.0015),STEEL,[0,0,dz])});
-    add(rd,cyl(0.0135,0.02),STEEL,[0,ROD/2,0],AX);add(rd,cyl(0.0095,0.021),BRG,[0,ROD/2,0],AX);
-    add(rd,rbox(0.026,0.012,0.05,0.004),STEEL,[0,-ROD/2-0.017,0]);
-    add(rd,cyl(0.0145,0.027),BRG,[0,-ROD/2,0],AX);
-    [-0.019,0.019].forEach(function(dz){add(rd,cyl(0.0032,0.04),STEEL,[0,-ROD/2-0.004,dz]);bolt(rd,[0,-ROD/2-0.026,dz],null,0.0055,0.005)});
-  });
-  /* main bearing shells round each main journal */
-  [-0.28,-0.14,0,0.14,0.28].forEach(function(x){add(rig,new T.CylinderGeometry(0.0205,0.0205,0.03,24,1,true),BRG,[x,0.20,0],AX,{ds:true})});
-  /* timing gears at the front: crank gear, idler, camshaft gear at half speed */
-  function gear(grp,r,w,teeth,pos,p){
-    var gg=new T.Group();gg.position.fromArray(pos);grp.add(gg);
-    add(gg,cyl(r-0.003,w),p,[0,0,0],AX);
-    for(var k=0;k<teeth;k++){var a=k/teeth*Math.PI*2;add(gg,rbox(w,0.004,0.0035,0.0008),p,[0,(r-0.001)*Math.cos(a),(r-0.001)*Math.sin(a)],[a,0,0])}
-    add(gg,cyl(0.008,w+0.004),DARK,[0,0,0],AX);return gg}
-  gear(crank,GR_C,0.012,14,[-0.29,0,0],STEEL);
-  idler=gear(rig,GR_I,0.012,26,[-0.29,0.2751,-0.0214],BRASS);
-  var cg=gear(camsh,0.056,0.012,28,[-0.29,0,0],STEEL);
-  for(var k=0;k<4;k++){var a=k/4*Math.PI*2+0.4;add(cg,cyl(0.008,0.0125),DARK,[0,0.032*Math.cos(a),0.032*Math.sin(a)],AX)}
-  /* tappets and pushrods from the cam lobes up to the rockers */
-  XS.forEach(function(x){[-0.022,0.022].forEach(function(dx,j){
-    var xx=x+dx, a=new T.Vector3(xx,0.402,-0.085), b=new T.Vector3(xx,0.556,j?-0.01:0.01), d=b.clone().sub(a);
-    add(rig,cyl(0.0085,0.022),STEEL,[xx,0.391,-0.085]);
-    var pr=add(rig,cyl(0.003,d.length()),STEEL,[(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2]);pr.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());
-    add(rig,new T.SphereGeometry(0.0045,10,8),STEEL,[b.x,b.y,b.z]);
-    /* coil valve spring */
-    var z=j?0.038:-0.038,hp=[];for(var t=0;t<=96;t++){var u=t/96*Math.PI*2*6;hp.push(new T.Vector3(xx+0.0095*Math.cos(u),0.462+0.045*t/96,z+0.0095*Math.sin(u)))}
-    add(rig,new T.TubeGeometry(new T.CatmullRomCurve3(hp),120,0.0013,5,false),STEEL);
-  })});
-  /* rocker shaft pedestals */
-  [-0.245,-0.14,0,0.14,0.245].forEach(function(x){add(rig,rbox(0.014,0.03,0.022,0.003),CAST,[x,0.555,0])});
-  /* lubrication: oil in the sump, pickup strainer, pipe and oil pump */
-  add(rig,rbox(0.5,0.05,0.2,0.012),OIL,[0,0.065,0],null,{op:0.45});
-  add(rig,cyl(0.035,0.012),DARK,[-0.05,0.05,0]);add(rig,new T.TorusGeometry(0.035,0.002,6,28),STEEL,[-0.05,0.044,0],[Math.PI/2,0,0]);
-  add(rig,tube([[-0.05,0.056,0],[-0.05,0.09,0],[-0.12,0.112,-0.06],[-0.22,0.118,-0.09],[-0.265,0.135,-0.09]],0.0065,false,40),STEEL);
-  add(rig,rbox(0.05,0.04,0.05,0.008),CAST,[-0.27,0.15,-0.09]);
-})();
+/* ---- internals: seen in X-ray and in the teardown ---- */
+part("timingcover",[-.5,0,0]);   /* filled from engine.glb */
+var inside=buildInternals({T,part,mat,palette:{STEEL,ALU,CAST,BLACK,BRASS,SILVER:{c:"#c5c4bb",r:.3,m:.86}},done:function(){refresh()}});
 
 buildFront({T,groups,part,add,rbox,cyl,hex,bolt,AX,GREEN,GREENL,STEEL,CAST,BLACK,OJ});
 var detailMotion=buildDetails({T,pulleys,pitchRadius,crankPitch,groups,part,add,rbox,cyl,hex,lathe,tube,hose,clampAt,bolt,AX,AZ,GREEN,GREENL,STEEL,ALU,BLACK,CAST,RUBBER,RED,BRASS,WHITE,YEL,ZINC,OJ,PSPIN});
@@ -1229,14 +1145,17 @@ beltMark.userData.moves=true;
 Object.values(groups).forEach(g=>batchMeshes(T,g));
 core.filter(o=>o.isGroup).forEach(o=>batchMeshes(T,o));
 /* swap in the Blender castings once they load (add ?drawn to the address to compare with the drawn ones) */
-if(!/[?&]drawn/.test(location.search))loadCastings(T,{groups,mat,palette:{GREEN,GREENL,STEEL,BLACK,BRASS,ALU,CAST,RUBBER,RED,COPPER:{c:"#b87333",r:0.4,m:0.85,f:"bronze"},SILVER:{c:"#c5c4bb",r:0.38,m:0.72},FOAM:{c:"#3b3e41",r:0.98,m:0},GOLD:{c:"#c9a44c",r:0.45,m:0.45,f:"bronze"},COPPERW:{c:"#bd7847",r:0.43,m:0.7},ALLOY:{c:"#b8b6ad",r:0.5,m:0.63},LEGP:{c:"#aab1b6",r:0.45,m:0.2}},done:function(){refresh()}});
+if(!/[?&]drawn/.test(location.search))loadCastings(T,{groups,mat,palette:{GREEN,GREENL,STEEL,BLACK,BRASS,ALU,CAST,RUBBER,RED,COPPER:{c:"#b87333",r:0.4,m:0.85,f:"bronze"},SILVER:{c:"#c5c4bb",r:0.38,m:0.72},FOAM:{c:"#3b3e41",r:0.98,m:0},GOLD:{c:"#c9a44c",r:0.45,m:0.45,f:"bronze"},COPPERW:{c:"#bd7847",r:0.43,m:0.7},ALLOY:{c:"#b8b6ad",r:0.5,m:0.63},LEGP:{c:"#aab1b6",r:0.45,m:0.2},OIL:{c:"#5a3a12",r:0.12,m:0}},done:function(){refresh()}});
 /* state */
 var camGoal=null, levT=0, levV=0, xray=false, explode=0, angle=0, focus=null, flashId=null;
 function refresh(){
   idleFrames=0;
   core.forEach(o=>o.visible=!sysFilter||sysFilter==="structure");
+  $("bTear").disabled=job.on;
   groups.battery.visible=selected==="battery"||sysFilter==="elec"||sim.on;
   groups.shafts.visible=xray||selected==="shafts";
+  /* hidden behind the castings until something opens them up */
+  Object.keys(INNER).forEach(function(id){groups[id].visible=xray||explode>0||selected===id});
   Object.keys(groups).forEach(function(id){
     var gr=groups[id], dim=sysFilter&&PARTS[id].s!==sysFilter, shell=xray&&shells.indexOf(id)>=0;
     gr.userData.pick=gr.visible&&!dim&&!shell;
@@ -1248,13 +1167,15 @@ function refresh(){
       m.material.depthWrite=!(dim||shell);
       m.castShadow=!(dim||shell);
       m.material.emissive.copy(lin(id===flashId?"#2f9e5f":(id===selected?"#c8551b":"#000000")));
-      m.material.emissiveIntensity=id===flashId?0.8:(id===selected?(job.on?0.2:0.55):0);
+      m.material.emissiveIntensity=id===flashId?0.8:(id===selected?(job.on||tearing()?0.2:0.55):0);
     });
-    gr.position.copy(gr.userData.dir).multiplyScalar(explode*0.42);
+    place(gr,explode);
   });
+  inside.spread(explode);
   if(views)views.labels();
   decor.forEach(function(m){m.material.opacity=sysFilter?0.1:(xray?0.5:1);m.material.depthWrite=!(sysFilter||xray);m.castShadow=!(sysFilter||xray)});
 }
+function tearing(){return document.querySelector(".stagewrap").classList.contains("studio")}
 function centre(id){var b=new T.Box3().setFromObject(groups[id]);return b.getCenter(new T.Vector3())}
 api.refresh=refresh;
 api.pose=function(p){levT=p.lever;var showTags=job.on&&job.id==="beltchange";TAGS.forEach(function(t){t.visible=showTags});Object.keys(OJ).forEach(function(k){var o=OJ[k],q=(p[k]||{});o.tx=q.x||0;o.ts=q.s===undefined?1:q.s});["bolts","cover","impOld","impNew","gOld","gNew"].forEach(function(k){var o=PUMP[k],q=p[k]||{};o.tx=q.x||0;o.ts=q.s===undefined?1:q.s})};
@@ -1293,11 +1214,37 @@ $("bXray").onclick=function(){xray=!xray;this.setAttribute("aria-pressed",xray);
 var views=installViews({T,cam,ctl,stage,groups,PARTS,SYS,api,refresh,
   state:()=>({selected,sysFilter,xray,explode,job:job.on,sim:sim.on}),
   move:(pos,target,instant)=>{camGoal=pos;focus=target;if(instant)api.camSnap()},
-  clear:()=>{selected=null;sysFilter=null;explode=0;xray=false;$("explode").value=0;$("bXray").setAttribute("aria-pressed",false);
-    document.querySelectorAll("[data-sys]").forEach(b=>b.setAttribute("aria-pressed",false));refresh();renderPart();if(sim.on)renderSel()},
+  clear:()=>{tearStop();studio(false);selected=null;sysFilter=null;explode=0;xray=false;$("explode").value=0;$("bXray").setAttribute("aria-pressed",false);
+    document.querySelectorAll("[data-sys]").forEach(b=>b.setAttribute("aria-pressed",false));refresh();renderPart();tearLabel();if(sim.on)renderSel()},
   seeThrough:()=>{if(!xray)$("bXray").click()}
 });
-$("explode").oninput=function(){explode=this.value/100;refresh();views.fit()};
+$("explode").oninput=function(){tearStop();explode=this.value/100;if(!explode)studio(false);refresh();views.fit();tearLabel()};
+/* Take apart: runs the teardown as a film on a dark studio set, with the camera drifting round.
+   Dragging the model takes the camera over; the same button puts the engine back together. */
+var tear=null, SUN0=sun.intensity, RIM0=rim.intensity;
+function studio(on){
+  document.querySelector(".stagewrap").classList.toggle("studio",on);
+  if(on&&!ENV_DARK)ENV_DARK=studioEnv(true);
+  scene.environment=on?ENV_DARK:ENV;sun.intensity=on?1.7:SUN0;rim.intensity=on?0.3:RIM0;idleFrames=0;
+}
+function tearLabel(){$("bTear").textContent=(tear?tear.to:explode)>0?"Put together":"Take apart"}
+function tearStop(){tear=null;ctl.autoRotate=false}
+$("bTear").onclick=function(){
+  if(job.on)return;
+  var to=(tear?tear.to:explode)>0?0:1;
+  if(to){api.reset();studio(true);setSnap("peek");explode=0.001;refresh()}else if(selected)api.select(null);
+  tear={to:to,from:explode,t:0,len:still?0.01:(to?9:4.5)};
+  ctl.autoRotate=to>0&&!still;ctl.autoRotateSpeed=0.9;
+  views.spread(to);tearLabel();
+};
+function stepTear(dt){
+  if(!tear)return;
+  idleFrames=0;tear.t=Math.min(1,tear.t+dt/tear.len);
+  explode=tear.from+(tear.to-tear.from)*tear.t;$("explode").value=Math.round(explode*100);
+  Object.keys(groups).forEach(function(id){place(groups[id],explode)});inside.spread(explode);
+  if(tear.t>=1){var end=tear.to;tear=null;explode=end;refresh();if(!end){studio(false);ctl.autoRotate=false}tearLabel()}
+}
+ctl.addEventListener("start",function(){ctl.autoRotate=false});
 $("bReset").onclick=api.reset;
 api.pose(POSE0);
 /* picking */
@@ -1315,18 +1262,6 @@ renderer.domElement.addEventListener("pointerup",function(e){
 function size(){idleFrames=0;var w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();views.resize()}
 window.addEventListener("resize",size);if(window.ResizeObserver)new ResizeObserver(size).observe(stage);size();refresh();
 
-function crankAngle(a){
-  crank.rotation.x=a;
-  for(var k=0;k<4;k++){
-    var th=a+PHI[k], cy=0.20+R*Math.cos(th), cz=R*Math.sin(th);
-    var py=0.20+R*Math.cos(th)+Math.sqrt(ROD*ROD-R*R*Math.sin(th)*Math.sin(th));
-    pistons[k].position.y=py;
-    var dy=py-cy, dz=-cz;
-    rods[k].position.set(XS[k],(py+cy)/2,cz/2);rods[k].rotation.x=Math.atan2(dz,dy);
-  }
-  camsh.rotation.x=a/2;
-  if(idler)idler.rotation.x=-a*GR_C/GR_I;
-}
 var idleFrames=0, idlePause=0;
 ctl.addEventListener("change",()=>{idleFrames=0});
 var still=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches, last=performance.now();
@@ -1343,7 +1278,6 @@ function stepParticles(dt){
     var q=u.age/u.life;p.position.addScaledVector(u.v,dt);u.v.y+=0.02*dt;
     p.scale.setScalar(u.sc*(1+q*3.2));p.material.opacity=u.o*(1-q)*(q<0.1?q/0.1:1)}}
 var SMK={black:["#161616",0.6,22],white:["#f4f4f4",0.55,16],blue:["#8ea3c9",0.38,12]};
-crankAngle(0);
 
 (function loop(now){
   requestAnimationFrame(loop);
@@ -1353,19 +1287,19 @@ crankAngle(0);
   // even on slow displays. All rotating components share this teaching time scale.
   const phase=Math.min(dt*15/3000,.30/Math.max(1,sim.rpm))*(still ? .2 : 1);
   if(sim.on||sim.rpm>0||helm.state.power){
-    if(sim.rpm>0){angle+=sim.rpm*phase;crankAngle(angle)}
+    if(sim.rpm>0){angle+=sim.rpm*phase;inside.turn(angle)}
     var a=(sim.state==="run"?0.0005+sim.vib*0.0035:(sim.state==="crank"&&sim.rpm>0?0.0006:0))*(still?0.3:1),t=now*0.001;
     rig.position.set(Math.sin(t*47)*a,Math.sin(t*61+1)*a,Math.sin(t*53+2)*a);
     rig.rotation.set(sim.fx.tilt+Math.sin(t*39)*a*2,0,Math.sin(t*43)*a*2);
     if(SMK[sim.smoke]&&sim.smokeI>0){var sm=SMK[sim.smoke];emitAcc+=sm[2]*sim.smokeI*dt;
       while(emitAcc>=1){emitAcc--;emit(0.54,0.10,0.37,sm[0],sm[1],0.03,0.05,0.14,2.2,0.7)}}
     if(sim.steam){steamAcc+=18*dt;while(steamAcc>=1){steamAcc--;emit(-0.15,0.65,0.19,"#f4f4f4",0.4,0.0,0.12,0.02,1.8,0.8)}}
-    var bp=groups.belt;bp.position.copy(bp.userData.dir).multiplyScalar(explode*0.42);bp.position.y-=sim.fx.beltSag*0.012;
+    var bp=groups.belt;place(bp,explode);bp.position.y-=sim.fx.beltSag*0.012;
     tGauge+=dt;if(tGauge>0.12){tGauge=0;updateGauges()}
   }else{
     rig.position.set(0,0,0);rig.rotation.set(0,0,0);
   }
-  stepParticles(dt);stepPose(dt);
+  stepParticles(dt);stepPose(dt);stepTear(dt);
   spinA+=helm.state.shaft*phase;
   PSPIN.rotation.x=spinA;
   detailMotion(angle,spinA,sim.throttle,helm.state.gear);
@@ -1379,7 +1313,7 @@ crankAngle(0);
   if(focus){ctl.target.lerp(focus,still?1:1-Math.exp(-dt*9));if(ctl.target.distanceTo(focus)<0.002){ctl.target.copy(focus);focus=null}}
   ctl.update();
   // Keep interaction smooth and avoid redrawing the entire static engine at 60 Hz.
-  if(sim.rpm||sim.state!=="off"||job.on||focus||camGoal||foldV<.999||plist.some(p=>p.visible))idleFrames=0;
+  if(sim.rpm||sim.state!=="off"||job.on||ctl.autoRotate||focus||camGoal||foldV<.999||plist.some(p=>p.visible))idleFrames=0;
   if(++idleFrames<=5||now-idlePause>400){renderer.render(scene,cam);views.step();idlePause=now}
 
 })(last);

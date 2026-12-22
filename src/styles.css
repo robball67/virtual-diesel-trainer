@@ -617,3 +617,11 @@ body.phone .toast{bottom:calc(var(--bar,64px) + 10px + env(safe-area-inset-botto
 @keyframes toastIn{from{opacity:0;transform:translate(-50%,12px)}}
 @media(prefers-reduced-motion:reduce){.toast{animation:none}.cbar i{transition:none}}
 #glossNote{clear:both;margin:8px 0 0}
+
+/* teardown: a dark studio set behind the model */
+.stagewrap{transition:background .6s}
+.stagewrap.studio{background:radial-gradient(ellipse at 48% 42%,#1d2226 0,#0b0d0f 62%,#050607 100%)}
+.tools button:disabled{opacity:.5;cursor:default}
+.stagewrap.studio:before{opacity:0}
+.stagewrap.studio .modelHead h2,.stagewrap.studio .modelHead p{color:#e9eef0}
+body.phone:not(.view-more) .stagewrap.studio .stageFoot{display:none}
