@@ -106,11 +106,11 @@ def torus(part, mat, c, R, r, normal="y"):
     return finish(o, part, mat)
 
 
-def wire(part, mat, pts, r):
+def wire(part, mat, pts, r, res=3):
     cu = bpy.data.curves.new("wire", "CURVE")
     cu.dimensions = "3D"
     cu.bevel_depth = r
-    cu.bevel_resolution = 3
+    cu.bevel_resolution = res
     sp = cu.splines.new("BEZIER")
     sp.bezier_points.add(len(pts) - 1)
     for bp, p in zip(sp.bezier_points, pts):

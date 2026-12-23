@@ -274,6 +274,7 @@ var DF={
   belt:"Tension correct, no glazing.",
   thermostat:"The housing warms up as the engine reaches working temperature.",
   dipstick:"The level is between MIN and MAX.",
+  oilcooler:"No oil weeping at the joints, coolant hoses firm and dry.",
   oilfilter:"Clean housing, no leaks, within its interval.",
   fuelfilter:"The bowl is clear. No water and no air at the bleed screw.",
   fuelpump:"Fuel flows from the pump to the filter as the engine turns.",
@@ -778,7 +779,6 @@ for(var bi=0;bi<46;bi++){var bu=0.03+bi*0.0205,bq=BC.getPoint(bu),bt=BC.getTange
 clampAt(g,[-0.205,0.614,0.188],[0.3,1,-0.5],0.0085,0);clampAt(g,[-0.261,0.629,0.076],[1,0.1,0],0.0085,Math.PI);
 /* front end of the tank: spigots for the thermostat and sea water hoses */
 add(g,cyl(0.0145,0.034),STEEL,[-0.293,0.56,0.19],AX);add(g,cyl(0.0205,0.005),STEEL,[-0.282,0.56,0.19],AX);
-add(g,cyl(0.0145,0.034),STEEL,[-0.293,0.525,0.19],AX);add(g,cyl(0.0205,0.005),STEEL,[-0.282,0.525,0.19],AX);
 /* aft end: end cover with bolts and a small drain stub */
 add(g,cyl(0.05,0.008),GREENL,[0.124,0.53,0.19],AX);
 for(i=0;i<6;i++){var ea=i/6*Math.PI*2;bolt(g,[0.131,0.53+0.04*Math.cos(ea),0.19+0.04*Math.sin(ea)],AX,0.0045,0.006)}
@@ -811,6 +811,8 @@ add(g,tube(EL,0.046,false,40),GREEN);
 add(g,cyl(0.058,0.014),GREEN,[.36,.55,.225],AX);
 /* elbow outlet: bead and spigot along the outlet direction, hose slips over the spigot */
 var ET=nrm([EL[3][0]-EL[2][0],EL[3][1]-EL[2][1],EL[3][2]-EL[2][2]]),EQ=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3().fromArray(ET));
+/* water inlet on the forward side of the elbow */
+var WD=nrm([-.95,0,.3]),wi=add(g,cyl(0.0125,0.06),GREENL,[.40,.475,.2795]);wi.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3().fromArray(WD));
 var bead=add(g,cyl(0.05,0.012),GREEN,EL[3]);bead.quaternion.copy(EQ);
 var sp=add(g,cyl(0.0385,0.07),GREEN,[EL[3][0]+ET[0]*0.035,EL[3][1]+ET[1]*0.035,EL[3][2]+ET[2]*0.035]);sp.quaternion.copy(EQ);
 var HP=[[EL[3][0]+ET[0]*0.012,EL[3][1]+ET[1]*0.012,EL[3][2]+ET[2]*0.012],[EL[3][0]+ET[0]*0.075,EL[3][1]+ET[1]*0.075,EL[3][2]+ET[2]*0.075],[0.49,0.29,0.335],[0.52,0.25,0.345],[0.54,0.19,0.345],[0.54,0.125,0.345]],HR=0.045;
@@ -880,13 +882,17 @@ shiftG(g,[0.06,0.175,0]);
 
 /* ---- lubrication ---- */
 g=part("oilfilter",[-0.2,-0.2,-0.7]);
-add(g,cyl(0.04,0.014),ALU,[-0.14,0.20,-0.147],AZ);
+add(g,cyl(0.04,0.004),RUBBER,[-0.14,0.20,-0.177],AZ);
 [["ofOld",{c:"#cfd3d6",r:0.6,m:0.1}],["ofNew",WHITE]].forEach(function(q){
-  var sg=osub(q[0],[-0.14,0.20,-0.14],[0,0,-1]);
+  var sg=osub(q[0],[-0.14,0.20,-0.178],[0,0,-1]);
   add(sg,lathe([[0.052,0],[0.052,0.008],[0.047,0.011],[0.046,0.095],[0.042,0.106],[0.03,0.113],[0,0.115]]),q[1],[0,0,0],[-Math.PI/2,0,0]);
   add(sg,cyl(0.0465,0.02),BLUE,[0,0,-0.06],AZ);g.add(sg)});
 shiftG(g,[0.16,0,0],["ofOld","ofNew"]);
 OJ.ofNew.x=0.15;OJ.ofNew.tx=0.15;OJ.ofNew.s=0;OJ.ofNew.ts=0;
+
+/* plate cooler between the block and the oil filter; the shape comes from assets/engine.glb */
+g=part("oilcooler",[-0.1,-0.1,-0.5]);
+add(g,cyl(0.046,0.021),ALU,[.02,.204,-.166],AZ);
 
 g=part("dipstick",[0,0.6,-0.5]);
 add(g,cyl(0.011,0.2),BLACK,[-0.06,0.40,-0.2]);add(g,cyl(0.016,0.012),ALU,[-0.06,0.305,-0.2]);
@@ -925,10 +931,15 @@ function impeller(grp,pal,broken){
 }
 impeller(io,OLDI,true);impeller(inw,NEWI,false);
 
-/* inlet: sea cock, along the alternator side, under the crank pulley to the pump. Outlet: pump up to the heat exchanger. */
+/* inlet: sea cock, along the alternator side, under the crank pulley to the pump. Outlet: under the front of the engine and up the alternator side to the charge air cooler. */
 g=part("rawhose",[-0.5,-0.2,0.2]);
 hose(g,[[-.352,.146,-.143],[-.352,.105,-.135],[-.348,.076,-.06],[-.335,.078,.05],[-.27,.088,.135],[-.12,.098,.158],[.12,.10,.16],[.34,.115,.155],[.45,.155,.14],[.50,.195,.115]],.0155,RUBBER);
-hose(g,[[-.352,.146,-.177],[-.355,.112,-.20],[-.363,.14,-.234],[-.367,.25,-.226],[-.367,.36,-.19],[-.358,.44,-.14],[-.324,.50,-.075],[-.325,.545,-.05],[-.325,.555,.04],[-.315,.545,.12],[-.296,.525,.19]],.0155,RUBBER);
+/* Volvo's drawings show one hose (3584095) from the pump to the charge air cooler, then 3584096 on to the heat
+   exchanger, then 3589453 to the exhaust elbow. The first is painted green on the owner's engine. */
+hose(g,[[-.352,.146,-.177],[-.353,.10,-.172],[-.352,.052,-.09],[-.345,.045,.04],[-.327,.07,.135],[-.31,.15,.185],[-.26,.225,.197],[-.18,.252,.197],[-.08,.285,.212],[.034,.325,.236],[.208,.385,.240],[.275,.407,.226],[.315,.427,.198],[.3235,.433,.166],[.3235,.433,.144]],.0155,GREEN);
+hose(g,[[.3525,.433,.144],[.3525,.433,.168],[.350,.438,.202],[.325,.452,.232],[.27,.475,.238],[.225,.485,.224],[.194,.485,.222]],.0145,RUBBER);
+hose(g,[[.194,.535,.222],[.222,.535,.228],[.262,.515,.262],[.318,.483,.294],[.35,.475,.2945],[.384,.475,.284]],.0145,RUBBER);
+[[[.3235,.433,.156],[0,0,1],.0168],[[.3525,.433,.156],[0,0,1],.0158],[[.204,.485,.222],[1,0,0],.0158],[[.204,.535,.222],[1,0,0],.0158],[[.374,.475,.287],[-.95,0,.3],.0158]].forEach(function(q){clampAt(g,q[0],q[1],q[2],1.6)});
 SPIG.forEach(function(z){clampAt(g,[-.352,.138,z],[0,1,0],.0175,.5)});
 /* ---- electrical ---- */
 g=part("starter",[0.1,-0.2,0.7]);

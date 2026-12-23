@@ -14,7 +14,7 @@ export function describe(parts,sys){
   parts.driveupper.d='The ribbed aluminium housing contains the reversing gear. Look for the red oil dipstick and the cable-operated selector above the black diaphragm.';
   parts.leg.d='The leg carries a vertical driveshaft. Cooling water enters through the three slots on the side, which open into one chamber inside, and through the open intake hole underneath, straight below the slots. A channel joins the two and feeds the sea water pump. The drain nut under the aft part of the leg is for the drive oil. Choose X-ray to see the drive path. The leg\u2019s shape is a 3D model made from the owner\u2019s photo; port sizes are approximate.';
   parts.sdip.n='Saildrive oil dipstick';
-  parts.aircooler.d='The charge air cooler removes heat from compressed intake air. Item 4 in the combined D2-60/75 illustration. Its position and pipe routing here are estimates.';
+  parts.aircooler.d='The charge air cooler removes heat from compressed intake air. It lies crosswise behind the cylinder head, under the turbocharger, so it is easy to miss. Sea water from the pump passes through the tubes inside it first, then goes on to the heat exchanger. Shape and hoses follow Volvo\u2019s parts drawings; sizes are approximate.';
   parts.anode.d='The split collar is sacrificial metal. Its corrosion helps protect the drive. Compare its position with the separate rope cutter behind it. Profile and material are illustrative.';
   parts.injpump.d='The injection pump meters fuel through four rigid pipes. The red T-handle above the yellow STOP plate is the emergency stop: pull it to cut the fuel and stop the engine if the panel STOP does not work.';
   parts.injectors.n='Injectors and high-pressure pipes';
@@ -107,10 +107,6 @@ export function buildDetails(kit){
       else disc(w,BLACK,c,r*.13,.004,AX);
     });
   }
-  const water=groups.circpump;
-  hose(water,[[-.33,.455,.041],[-.349,.414,.06],[-.344,.404,.12],[-.302,.425,.159],[-.277,.464,.194]],.022,GREEN);
-  hose(water,[[-.29,.46,.193],[-.244,.449,.206],[-.179,.446,.217],[-.074,.435,.218]],.018,BLACK);
-  clampAt(water,[-.225,.446,.21],[1,0,.1],.02,0);
   const starter=groups.starter,relay=groups.relaybox;
   box(relay,BLACK,[-.132,.465,.286],[.115,.072,.065],.008);
   label(relay,[-.132,.465,.319],.077,.042,'MDI    12 V',null,'#dfd6b7','#302b20');
@@ -174,8 +170,6 @@ export function buildDetails(kit){
   hose(breather,[[-.009,.64,.023],[.045,.662,.014],[.245,.657,-.041],[.316,.619,-.062],[.342,.579,-.07]],.009,BLACK);
   clampAt(breather,[.006,.648,.02],[1,.32,-.1],.01,.3);
   clampAt(breather,[.33,.597,-.068],[.5,-1,0],.01,.4);
-  hose(groups.aircooler,[[.315,.503,.078],[.282,.421,.181],[.208,.392,.243],[.034,.338,.237],[-.105,.322,.184]],.021,GREEN);
-  hose(groups.aircooler,[[.3,.505,.083],[.265,.447,.241],[.202,.413,.261],[-.095,.367,.204]],.017,RUBBER);
   // Additional raised bosses on the timing cover and return pipe.
   const timing=groups.block;
   for(const [y,z,r] of [[.375,-.082,.036],[.445,-.057,.017],[.232,-.093,.024],[.16,.086,.025],[.343,.035,.017]]){
@@ -183,8 +177,6 @@ export function buildDetails(kit){
     bolt(timing,[-.346,y,z],AX,.007,.01,GREENL);
   }
   box(timing,GREEN,[-.332,.30,.052],[.015,.232,.016],.005);
-  hose(water,[[-.302,.156,.032],[-.314,.112,.103],[-.285,.105,.154],[-.219,.14,.155],[-.162,.178,.144]],.017,BLACK);
-  for(const c of [[-.307,.142,.061],[-.211,.142,.155]])clampAt(water,c,[.34,.1,1],.018,1);
   for(const x of [-.315,-.246,-.223])ring(alt,[x,.36,.22],.066,.003,ALU,X);
   disc(alt,CAST,[-.379,.36,.22],.024,.057,AX);
   ring(alt,[-.408,.36,.22],.024,.003,STEEL,X);
@@ -347,7 +339,7 @@ export function installViews({T,cam,renderer,scene,ctl,stage,groups,PARTS,SYS,ap
   };
   const points={
     heatex:[-.083,.574,.264],alternator:[-.31,.36,.258],driveupper:[.53,.25,.1],prop:[.767,-.3,.034],circpump:[-.392,.47,0],rawpump:[-.4,.215,-.16],
-    injectors:[-.132,.538,-.228],injpump:[-.174,.37,-.219],fuelfilter:[.021,.41,-.303],oilfilter:[.02,.204,-.256],
+    injectors:[-.132,.538,-.228],injpump:[-.174,.37,-.219],fuelfilter:[.021,.41,-.303],oilfilter:[.02,.204,-.294],oilcooler:[.02,.236,-.177],aircooler:[.338,.433,.137],mounts:[-.22,.1,.258],rawhose:[.1,.3465,.252],
     oilfill:[-.158,.663,-.026],turbo:[.372,.616,.148],airfilter:[.368,.585,-.19],exhaust:[.443,.463,.268],breather:[-.044,.638,.022],
     sdip:[.472,.423,-.061],leg:[.494,-.128,.047],selector:[.544,.405,.136],anode:[.614,-.3,.052],ropecutter:[.655,-.29,.05],
     belt:[-.37,.326,.145],battery:[-.44,.1,.5],seacock:[.51,.218,.15],dipstick:[-.06,.495,-.2],governor:[-.21,.321,-.263],
@@ -356,10 +348,10 @@ export function installViews({T,cam,renderer,scene,ctl,stage,groups,PARTS,SYS,ap
   };
   /* Volvo's names, cut down to fit on a label */
   const short={heatex:'Heat exchanger',prop:'Folding prop',driveupper:'Upper gear',circpump:'Circulation pump',rawpump:'Sea water pump',rawhose:'Sea water hoses',injectors:'Injectors and pipes',
-    injpump:'Injection pump',fuelfilter:'Fuel filter',oilfilter:'Oil filter',oilfill:'Oil filler cap',turbo:'Turbocharger',airfilter:'Air silencer and filter',exhaust:'Exhaust elbow',breather:'Breather pipe',
+    injpump:'Injection pump',fuelfilter:'Fuel filter',oilfilter:'Oil filter',oilcooler:'Oil cooler',aircooler:'Charge air cooler',oilfill:'Oil filler cap',turbo:'Turbocharger',airfilter:'Air silencer and filter',exhaust:'Exhaust elbow',breather:'Breather pipe',
     sdip:'S-drive dipstick',leg:'Drive leg',selector:'Gear selector',anode:'Anode',ropecutter:'Rope cutter',timing:'Timing gears, oil pump',timingcover:'Timing gear casing',dipstick:'Oil dipstick',
     seacock:'Sea cock',sdrain:'S-drive oil drain',seal:'Hull seal',lower:'Lower gear housing',strainer:'Oil pickup',gasket:'Head gasket',boltA:'Bolt A',boltB:'Bolt B',boltC:'Bolt C',altstrap:'Adjusting strap',crankpulley:'Crank pulley'};
-  const dirs={rawpump:[-1,0,-.25],circpump:[-1,.18,.12],belt:[-1,.1,.17],crankpulley:[-1,.12,.12],driveupper:[.55,.6,1],selector:[.3,1,.3],sdip:[.7,1,-.5],seal:[1,.43,.45],sdrain:[.2,-1,.4],prop:[.5,.1,1],breather:[0,1,.2],oilfill:[0,1,.05],rocker:[0,1,0],injectors:[-.13,.7,-1],turbo:[.65,.85,.31],flywheel:[.28,.05,1],sump:[-.25,-1,.5],airfilter:[.7,.65,-1],anode:[0,.1,1],ropecutter:[0,.12,1],governor:[0,0,-1],fuelpump:[.2,.15,-1],oilfilter:[.04,-.1,-1],fuelfilter:[.08,.15,-1],seacock:[.5,.75,1],battery:[-.6,.6,1]};
+  const dirs={rawpump:[-1,0,-.25],circpump:[-1,.18,.12],belt:[-1,.1,.17],crankpulley:[-1,.12,.12],driveupper:[.55,.6,1],selector:[.3,1,.3],sdip:[.7,1,-.5],seal:[1,.43,.45],sdrain:[.2,-1,.4],prop:[.5,.1,1],breather:[0,1,.2],oilfill:[0,1,.05],rocker:[0,1,0],injectors:[-.13,.7,-1],turbo:[.65,.85,.31],flywheel:[.28,.05,1],sump:[-.25,-1,.5],airfilter:[.7,.65,-1],anode:[0,.1,1],ropecutter:[0,.12,1],governor:[0,0,-1],fuelpump:[.2,.15,-1],oilfilter:[.04,-.1,-1],oilcooler:[.35,.35,-1],aircooler:[.1,.02,1],mounts:[-.5,.1,1],fuelfilter:[.08,.15,-1],seacock:[.5,.75,1],battery:[-.6,.6,1]};
   let current='Assembly',overlay=true,near=false;
   const tags=createLabels({T,cam,stage,groups,PARTS,SYS,renderer,scene,state,target,text:id=>short[id]||PARTS[id].n,
     pick:id=>state().selected===id?api.zoomPart(id):api.select(id)});
@@ -394,7 +386,7 @@ export function installViews({T,cam,renderer,scene,ctl,stage,groups,PARTS,SYS,ap
     const minus=['fuel','oil'].includes(PARTS[id].s),d=dirs[id]||(minus?[-.27,.25,-1]:[-.32,.31,1]);
     if(id==='shafts'||INNER[id]&&!state().explode)seeThrough();
     if(close){
-      const width=({prop:.65,leg:.69,shafts:.85,belt:.6,governor:.51,rawpump:.34,injectors:.69,driveupper:.48,dipstick:.38,breather:.31,starter:.41,relaybox:.36,exhaust:.64,oilfilter:.34,fuelfilter:.37,battery:.5,oilfill:.27,airfilter:.49,turbo:.45,alternator:.37,heatex:.75,injpump:.48,ropecutter:.29,sdip:.29,selector:.42,seacock:.32})[id]||Math.max(.31,Math.min(.97,sz.length()*1.33));
+      const width=({prop:.65,leg:.69,shafts:.85,belt:.6,governor:.51,rawpump:.34,injectors:.69,driveupper:.48,dipstick:.38,breather:.31,starter:.41,relaybox:.36,exhaust:.64,oilfilter:.34,oilcooler:.3,fuelfilter:.37,battery:.5,oilfill:.27,airfilter:.49,turbo:.45,alternator:.37,heatex:.75,injpump:.48,ropecutter:.29,sdip:.29,selector:.42,seacock:.32})[id]||Math.max(.31,Math.min(.97,sz.length()*1.33));
       frame(p,d,width,width);near=true;mark('');
     }else{
       const offset=cam.position.clone().sub(ctl.target);

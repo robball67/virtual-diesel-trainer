@@ -334,9 +334,21 @@ tank_scan()
 cyl(P, "STEEL", (-.19, .608, .19), .0075, .022, "x", 24)
 cyl(P, "STEEL", (-.2, .608, .19), .0095, .004, "x", 24)
 wire(P, "GOLD", [(-.2, .608, .19), (-.21, .645, .165), (-.232, .652, .115), (-.247, .637, .08), (-.268, .627, .075)], .0075)
-for y in (.56, .525):
-    cyl(P, "STEEL", (-.293, y, .19), .0145, .034, "x", 32, bevel=.002)
-    cyl(P, "STEEL", (-.282, y, .19), .0205, .005, "x", 32, bevel=.0015)
+cyl(P, "STEEL", (-.293, .56, .19), .0145, .034, "x", 32, bevel=.002)
+cyl(P, "STEEL", (-.282, .56, .19), .0205, .005, "x", 32, bevel=.0015)
+
+
+def aft_cover():
+    # sea water in (from the charge air cooler) and out (to the exhaust elbow)
+    cyl(P, "GREENL", (.184, .510, .218), .040, .014, "x", 56)
+    for y in (.485, .535):
+        cyl(P, "GREENL", (.198, y, .222), .0125, .030, "x", 32)
+
+
+fuse(P, "GREENL", .0015, aft_cover, 2)
+for k in range(4):
+    a = math.pi / 2 * k
+    hexb(P, "STEEL", (.193, .510 + .033 * math.cos(a), .218 + .033 * math.sin(a)), .0055, .006, "x")
 
 # ===================== alternator =====================
 P = "alternator"
@@ -553,6 +565,191 @@ hexb(P, "STEEL", (.1355, .281, SZ), .0068, .005, "x")
 box(P, "STEEL", (.1475, .291, SZ + .010), (.010, .006, .0015), .0004)  # start signal tab
 wire(P, "RED", [(.1385, .279, SZ + .006), (.130, .272, SZ + .026), (.118, .245, SZ + .046), (.100, .185, SZ + .042), (.02, .151, .227),
                 (-.06, .19, .201)], .0070)
+
+# ===================== circulation pump =====================
+# Shapes from Volvo's drawing 24447: round back plate with bolt ears, tapering snout to the
+# pulley hub, threaded plug on top, small capped spigot, large suction elbow pointing down.
+P = "circpump"
+CY = .47
+
+
+def pump_body():
+    lathe_x(P, "GREEN", CY, [(-.3595, 0), (-.3595, .024), (-.353, .025), (-.346, .034), (-.333, .043), (-.326, .046), (-.326, .050),
+                             (-.314, .050), (-.314, 0)], 72)
+    for k in range(9):
+        a = 2 * math.pi * (k + .5) / 9
+        cyl(P, "GREEN", (-.321, CY + .0525 * math.cos(a), .0525 * math.sin(a)), .0095, .014, "x", 28)
+    cyl(P, "GREEN", (-.336, CY + .041, 0), .012, .020, "y", 32)              # boss for the plug
+    cyl(P, "GREEN", (-.336, CY + .012, -.046), .009, .026, "z", 28)          # small capped side spigot
+    turned(P, "GREEN", (-.334, CY - .012, .026), (-.12, -.92, .37), [(0, 0), (0, .0225), (.040, .0225), (.040, 0)], 40)
+
+
+fuse(P, "GREEN", .002, pump_body, 2)
+for k in range(9):
+    a = 2 * math.pi * (k + .5) / 9
+    hexb(P, "STEEL", (-.3305, CY + .0525 * math.cos(a), .0525 * math.sin(a)), .0062, .006, "x")
+hexb(P, "STEEL", (-.336, CY + .055, 0), .0095, .009, "y")
+cyl(P, "RUBBER", (-.336, CY + .012, -.061), .0105, .012, "z", 28, bevel=.002)
+# suction hose from the heat exchanger, painted with the engine as in the owner's photo
+wire(P, "GREEN", [(-.336, .440, .037), (-.341, .412, .051), (-.340, .403, .085), (-.325, .411, .130), (-.300, .432, .164), (-.268, .447, .192),
+                  (-.225, .449, .208), (-.165, .446, .216), (-.074, .435, .218)], .0205, 8)
+turned(P, "STEEL", (-.3375, .430, .0415), (-.12, -.92, .37), [(0, 0), (0, .0222), (.009, .0222), (.009, 0)], 40)
+clip(P, (-.100, .4385, .2178), .0218, "x")
+
+# ===================== charge air cooler =====================
+# Shapes from Volvo's drawings 20384 and 29648; place from the engine illustrations in the operator's and
+# workshop manuals: crosswise behind the cylinder head, under the turbo, water covers to the alternator side.
+P = "aircooler"
+AX_, AY_ = .338, .433
+
+
+def cooler_body():
+    cyl(P, "GREEN", (AX_, AY_, .025), .0275, .205, "z", 64)
+    for z, h in ((-.073, .010), (.123, .010)):
+        for k in range(3):
+            a = math.radians(90 + 120 * k)
+            cyl(P, "GREEN", (AX_ + .0265 * math.cos(a), AY_ + .0265 * math.sin(a) * .95, z), .0085, h, "z", 28)
+        cyl(P, "GREEN", (AX_, AY_, z), .031, h, "z", 48)
+    wire(P, "GREEN", [(.335, .440, -.058), (.333, .474, -.066), (.320, .496, -.068), (.302, .500, -.068)], .0145, 8)   # charge air out to the head
+    cyl(P, "GREEN", (AX_ + .032, AY_, .035), .0145, .030, "x", 32)             # charge air in from the turbo
+    box(P, "GREEN", (AX_, .409, .010), (.030, .012, .050))                     # foot
+
+
+fuse(P, "GREEN", .0015, cooler_body, 2)
+
+
+def air_flange():
+    cyl(P, "GREENL", (.3045, .500, -.068), .019, .008, "x", 36)
+    for sd in (1, -1):
+        cyl(P, "GREENL", (.3045, .500 + sd * .0195, -.068), .0085, .008, "x", 24)
+
+
+fuse(P, "GREENL", .001, air_flange, 2)
+for sd in (1, -1):
+    hexb(P, "STEEL", (.3105, .500 + sd * .0205, -.068), .0055, .005, "x")
+
+
+def water_cover():
+    for k in range(3):
+        a = math.radians(90 + 120 * k)
+        cyl(P, "GREENL", (AX_ + .0265 * math.cos(a), AY_ + .0265 * math.sin(a) * .95, .1325), .0085, .009, "z", 28)
+    cyl(P, "GREENL", (AX_, AY_, .1325), .031, .009, "z", 48)
+    for sd in (1, -1):
+        cyl(P, "GREENL", (AX_ + sd * .0145, AY_, .150), .0125, .034, "z", 32)
+
+
+def plain_cover():
+    for k in range(3):
+        a = math.radians(90 + 120 * k)
+        cyl(P, "GREENL", (AX_ + .0265 * math.cos(a), AY_ + .0265 * math.sin(a) * .95, -.081), .0085, .006, "z", 28)
+    cyl(P, "GREENL", (AX_, AY_, -.081), .031, .006, "z", 48)
+
+
+fuse(P, "GREENL", .001, water_cover, 2)
+fuse(P, "GREENL", .001, plain_cover, 2)
+for z in (.1395, -.0865):
+    for k in range(3):
+        a = math.radians(90 + 120 * k)
+        hexb(P, "STEEL", (AX_ + .0265 * math.cos(a), AY_ + .0265 * math.sin(a) * .95, z), .0055, .005, "z")
+cyl(P, "BRASS", (AX_, .398, .108), .0055, .022, "y", 24)                       # drain tap
+hexb(P, "BRASS", (AX_, .394, .108), .0085, .007, "y")
+wire(P, "BLACK", [(.374, .433, .035), (.402, .433, .035), (.424, .450, .040), (.430, .486, .045)], .0165, 8)           # short hose from the compressor
+clip(P, (.384, .433, .035), .0178, "x")
+
+# ===================== oil cooler =====================
+# Part 37 in Volvo's lubricating system drawing: a D-shaped plate cooler clamped between the block and the oil filter by a hollow stud.
+P = "oilcooler"
+OX, OY = .02, .204
+
+
+def oc_body():
+    cyl(P, "ALU", (OX, OY, -.166), .046, .021, "z", 72)
+    box(P, "ALU", (OX, OY + .030, -.166), (.070, .044, .021))                  # straight top carrying the spigots
+
+
+fuse(P, "ALU", .002, oc_body, 2)
+for k in range(5):
+    torus(P, "SILVER", (OX, OY, -.158 - k * .004), .0458, .0011, "z")          # edges of the stacked plates
+cyl(P, "RUBBER", (OX, OY, -.1548), .044, .003, "z", 60)                        # O-ring against the block
+for sd, end in ((-1, (-.034, .322)), (1, (.074, .318))):
+    x = OX + sd * .020
+    cyl(P, "ALU", (x, .262, -.166), .0075, .024, "y", 28)
+    wire(P, "RUBBER", [(x, .258, -.166), (x, .282, -.167), (x + sd * .010, .305, -.171), (end[0] - sd * .010, end[1] - .004, -.172),
+                       (end[0], end[1], -.160), (end[0], end[1], -.150)], .0105)
+    clip(P, (x, .264, -.166), .0115, "y")
+    cyl(P, "BRASS", (end[0], end[1], -.146), .0085, .016, "z", 28)             # fitting in the block
+    hexb(P, "BRASS", (end[0], end[1], -.1475), .0125, .006, "z")
+
+# ===================== engine mounts =====================
+# Volvo's drawing 23266 (S-drive engine): two front brackets, each on a rubber mount. Heights from the
+# dimension drawing: feet 123 mm below the crank centre.
+P = "mounts"
+MX, MY, MZ = -.22, .077, .222
+
+
+def rubber_mount(sd):
+    def foot_plate():
+        box(P, "BLACK", (MX, MY + .004, sd * MZ), (.074, .008, .074))
+        for e in (1, -1):
+            cyl(P, "BLACK", (MX + e * .050, MY + .004, sd * MZ), .020, .008, "y", 36)
+    fuse(P, "BLACK", .0015, foot_plate, 2)
+    prism_x(P, "RUBBER", [(MY + .008, sd * MZ - .036), (MY + .026, sd * MZ - .036), (MY + .058, sd * MZ - .021), (MY + .058, sd * MZ + .021),
+                          (MY + .026, sd * MZ + .036), (MY + .008, sd * MZ + .036)], MX, .078, .006)
+    box(P, "CAST", (MX, MY + .060, sd * MZ), (.062, .007, .040), .002)         # steel cap moulded into the rubber
+    for e in (1, -1):
+        cyl(P, "STEEL", (MX + e * .052, MY + .0095, sd * MZ), .0125, .003, "y", 28)
+        hexb(P, "STEEL", (MX + e * .052, MY + .0150, sd * MZ), .0085, .008)
+    cyl(P, "STEEL", (MX, .165, sd * MZ), .0065, .060, "y", 28)                 # long bolt down through the bracket
+    cyl(P, "STEEL", (MX, .1735, sd * MZ), .0165, .003, "y", 32)
+    hexb(P, "STEEL", (MX, .1800, sd * MZ), .0115, .010)
+    hexb(P, "STEEL", (MX, .1500, sd * MZ), .0115, .010)
+
+
+rubber_mount(1)
+rubber_mount(-1)
+
+
+def bracket_alt():
+    # alternator side: thick plate bent to an L, bolted flat on the block, with a web at each end
+    box(P, "GREEN", (MX, .192, .1520), (.110, .072, .011))
+    box(P, "GREEN", (MX, .1665, .204), (.110, .011, .112))
+    for e in (1, -1):
+        prism_x(P, "GREEN", [(.168, .150), (.168, .238), (.176, .238), (.226, .160), (.226, .150)], MX + e * .0505, .009)
+
+
+def bracket_pump():
+    # injection pump side: one plate curving out from the block and down to a flat shelf
+    n, out_, in_ = 14, [], []
+    for i in range(n + 1):
+        a = math.pi / 2 * i / n
+        out_.append((.172 + .072 * (1 - math.sin(a)), -.150 - .054 * (1 - math.cos(a))))
+        in_.append((.161 + .083 * (1 - math.sin(a)), -.139 - .065 * (1 - math.cos(a)) if i else -.139))
+    prism_x(P, "GREEN", out_ + [(.172, -.262), (.161, -.262)] + in_[::-1], MX, .110)
+    box(P, "GREEN", (MX, .225, -.1475), (.110, .060, .011))
+
+
+fuse(P, "GREEN", .002, bracket_alt, 2)
+fuse(P, "GREEN", .002, bracket_pump, 2)
+for e in (1, -1):
+    for y in (.186, .214):
+        hexb(P, "STEEL", (MX + e * .030, y, .1605), .0085, .007, "z")
+    hexb(P, "STEEL", (MX + e * .036, .243, -.1560), .0085, .007, "z")
+# rear mount of the S-drive, unchanged from the drawn version
+box(P, "BLACK", (.706, .127, 0), (.094, .013, .178), .004)
+
+
+def rod(mat, a, b, r):
+    d = [b[i] - a[i] for i in range(3)]
+    L = math.sqrt(sum(q * q for q in d))
+    turned(P, mat, a, d, [(0, 0), (0, r), (L, r), (L, 0)], 32)
+
+
+for sd in (1, -1):
+    rod("BLACK", (.735, .133, .061 * sd), (.686, .248, .061 * sd), .014)
+    rod("ALU", (.574, .206, .044 * sd), (.681, .241, .044 * sd), .020)
+    hexb(P, "STEEL", (.74, .137, .064 * sd), .010, .011)
+cyl(P, "SILVER", (.686, .246, 0), .045, .127, "z", 48, bevel=.002)
+cyl(P, "RUBBER", (.686, .246, 0), .039, .134, "z", 48)
 
 # ===================== turbo =====================
 P = "turbo"
