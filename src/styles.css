@@ -142,7 +142,10 @@ button{border-radius:7px;transition:background .15s,border-color .15s}
 #stage canvas:active{cursor:grabbing}
 #leaders{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
 #leaders svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-#leaders button{position:absolute;pointer-events:auto;font:600 12px var(--body);background:var(--glass);color:var(--fg);padding:6px 9px;border:1px solid var(--line);box-shadow:0 2px 5px #162e3c0c;white-space:nowrap;transform:translateY(-50%);border-radius:5px}
+#leaders button{position:absolute;pointer-events:auto;font:600 12px var(--body);background:var(--glass);color:var(--fg);padding:6px 9px;border:1px solid var(--line);box-shadow:0 2px 5px #162e3c0c;white-space:nowrap;border-radius:5px}
+#leaders path{stroke:#456873;stroke-width:1.25;fill:none}
+#leaders circle{stroke:#fff;stroke-width:1.5}
+.studio #leaders path{stroke:#9fb6bd}
 #leaders button:hover{border-color:var(--accent)}
 #leaders button:before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--marker);margin:0 6px 2px 0}
 .stageFoot{padding:0 22px 16px}
@@ -625,3 +628,9 @@ body.phone .toast{bottom:calc(var(--bar,64px) + 10px + env(safe-area-inset-botto
 .stagewrap.studio:before{opacity:0}
 .stagewrap.studio .modelHead h2,.stagewrap.studio .modelHead p{color:#e9eef0}
 body.phone:not(.view-more) .stagewrap.studio .stageFoot{display:none}
+
+/* many labels at once: smaller, so every visible part can keep its name */
+#leaders.many button,body.phone #leaders.many button{font-size:11.5px;padding:3px 7px}
+.aka{margin:-6px 0 0;color:var(--muted)}
+.pnums li{display:flex;justify-content:space-between;gap:12px;padding:7px 2px;border-bottom:1px solid var(--line)}
+.pnums code{font-variant-numeric:tabular-nums}

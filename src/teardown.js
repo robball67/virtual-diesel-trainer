@@ -8,7 +8,7 @@ const OUT = [0, .5], OPEN = [.28, .78], IN = [.5, 1];
 const MOVES = {
   /* front end */
   belt: [-.62, .02, .06, ...OUT], crankpulley: [-.44, 0, 0, ...OUT], circpump: [-.44, .16, 0, ...OUT],
-  rawpump: [-.40, -.04, -.32, ...OUT], timingcover: [-.30, 0, 0, ...OPEN], timing: [-.15, 0, 0, ...IN],
+  rawpump: [-.40, -.04, -.32, ...OUT], rawhose: [-.66, -.38, -.05, ...OUT], timingcover: [-.30, 0, 0, ...OPEN], timing: [-.15, 0, 0, ...IN],
   /* alternator side */
   alternator: [-.40, .10, .46, ...OUT], altstrap: [-.42, .16, .26, ...OUT], boltA: [-.58, .10, .46, ...OUT],
   boltB: [-.58, .12, .46, ...OUT], boltC: [-.58, .18, .26, ...OUT],

@@ -18,6 +18,8 @@ Seven camera angles, selectable meshes, close-ups, system filters, exploded view
 
 The belt marker and pulleys share pitch-line speed. The pulley face marks show the direction of rotation. A frame-step limit keeps the five-hole pattern from appearing to run backwards on slow displays.
 
+The block, cylinder head, sump, timing gear casing and sea water pump follow the exploded drawings in Volvo Penta parts catalogue 7744450 (June 2020). The drawings were used as reference only and none are included here. `src/data/catalogue.js` holds Volvo's part names and numbers. Numbers are superseded over time, so check them against the engine serial number. `src/labels.js` names every part that is showing: it finds each part on screen first, so a pointer always lands on its own part.
+
 Power-up shows the Volvo Penta logo before two ready signals (operator’s manual 47709770, p. 34). The simulated check lasts about two seconds. The panel tones and starter are recreated for training. Mute still allows a visual ready check.
 
 The engine loop is adapted from [Marine diesel engine by AugustSandberg](https://freesound.org/people/AugustSandberg/sounds/264864/) ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)). It is a Volvo Penta MD22 recorded in a sailboat engine compartment. The edited mono loop contains 41 four-stroke cycles at roughly 915 rpm. Playback follows simulated engine speed with a filtered mechanical layer and simulated load. The sound approximates the D2-60F.

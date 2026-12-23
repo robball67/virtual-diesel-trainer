@@ -1,3 +1,4 @@
+import {createLabels} from "./labels.js";
 import {INNER} from './internals.js';
 /* Photo study. +X aft, +Z alternator side, +Y up. Dimensions are illustrative. */
 export function describe(parts,sys){
@@ -8,10 +9,10 @@ export function describe(parts,sys){
     breather:{n:'Crankcase breather',s:'air',d:'The round metal housing on the valve cover connects to the intake through the narrow black hose. It routes crankcase vapour back into the intake.'},
     shafts:{n:'Drive shafts and bevel gears',s:'drive',d:'This simplified cutaway traces the power path down the leg and aft to the propeller. Neutral disconnects the output. The indicated shaft speed uses 2.19:1 reduction. Gear teeth and internal layout are schematic.'}
   });
-  parts.belt.d='The crankshaft drives the coolant pump and alternator. Choose Belt and follow the pale marks. The smaller pulleys turn faster while the belt speed at each pulley stays the same.';
+  parts.belt.d='The crankshaft drives the circulation pump and alternator. Choose Belt and follow the pale marks. The smaller pulleys turn faster while the belt speed at each pulley stays the same.';
   parts.prop.d='The three hinged blades spread under drive and fold aft to reduce drag under sail. Start the engine, select F at idle and compare with neutral. This model assumes still water. Blade pitch, diameter, hand and folding time are estimates.';
   parts.driveupper.d='The ribbed aluminium housing contains the reversing gear. Look for the red oil dipstick and the cable-operated selector above the black diaphragm.';
-  parts.leg.d='The leg carries a vertical driveshaft. Cooling water enters through the three slots on the side, which open into one chamber inside, and through the open intake hole underneath, straight below the slots. A channel joins the two and feeds the raw water pump. The drain nut under the aft part of the leg is for the drive oil. Choose X-ray to see the drive path. The leg\u2019s shape is a 3D model made from the owner\u2019s photo; port sizes are approximate.';
+  parts.leg.d='The leg carries a vertical driveshaft. Cooling water enters through the three slots on the side, which open into one chamber inside, and through the open intake hole underneath, straight below the slots. A channel joins the two and feeds the sea water pump. The drain nut under the aft part of the leg is for the drive oil. Choose X-ray to see the drive path. The leg\u2019s shape is a 3D model made from the owner\u2019s photo; port sizes are approximate.';
   parts.sdip.n='Saildrive oil dipstick';
   parts.aircooler.d='The charge air cooler removes heat from compressed intake air. Item 4 in the combined D2-60/75 illustration. Its position and pipe routing here are estimates.';
   parts.anode.d='The split collar is sacrificial metal. Its corrosion helps protect the drive. Compare its position with the separate rope cutter behind it. Profile and material are illustrative.';
@@ -227,8 +228,6 @@ export function buildDetails(kit){
   disc(OJ.dip.g,YEL,[0,.048,0],.013,.036);
   disc(OJ.dip.g,YEL,[0,.065,0],.021,.009);
   box(groups.block,GREEN,[-.296,.362,-.141],[.112,.148,.14],.023);
-  label(groups.block,[-.353,.37,-.14],.079,.047,'D2-60F',front,'#c3bfb5','#2e3333');
-  join(groups.rawpump,[-.315,.29,-.16],[-.287,.29,-.11],.042,GREEN);
 
   // Relief ribs on the gear case and a fuel supply hose returning under the filter.
   for(const y of [.221,.286,.402])box(timing,GREEN,[-.163,y,-.152],[.165,.009,.028],.004);
@@ -337,7 +336,7 @@ export function buildDetails(kit){
 }
 
 // Camera presets keep the belt end on screen left when viewed from the alternator side.
-export function installViews({T,cam,ctl,stage,groups,PARTS,SYS,api,refresh,state,move,clear,seeThrough}){
+export function installViews({T,cam,renderer,scene,ctl,stage,groups,PARTS,SYS,api,refresh,state,move,clear,seeThrough}){
   const $=id=>document.getElementById(id), vec=a=>new T.Vector3(...a);
   const presets={
     Assembly:[[.142,.177,0],[-.72,.43,1],1.48,1.28,['heatex','alternator','driveupper','prop']],
@@ -349,7 +348,7 @@ export function installViews({T,cam,ctl,stage,groups,PARTS,SYS,api,refresh,state
     Prop:[[.751,-.30,0],[.34,.24,1],.75,.62,['anode','ropecutter','prop']]
   };
   const points={
-    heatex:[-.083,.574,.264],alternator:[-.31,.36,.258],driveupper:[.53,.25,.1],prop:[.767,-.3,.034],circpump:[-.392,.47,0],rawpump:[-.4,.29,-.16],
+    heatex:[-.083,.574,.264],alternator:[-.31,.36,.258],driveupper:[.53,.25,.1],prop:[.767,-.3,.034],circpump:[-.392,.47,0],rawpump:[-.4,.215,-.16],
     injectors:[-.132,.538,-.228],injpump:[-.174,.37,-.219],fuelfilter:[.021,.41,-.263],oilfilter:[.02,.204,-.256],
     oilfill:[-.158,.663,-.026],turbo:[.372,.616,.148],airfilter:[.368,.585,-.19],exhaust:[.443,.463,.268],breather:[-.044,.638,.022],
     sdip:[.472,.423,-.061],leg:[.494,-.128,.047],selector:[.544,.405,.136],anode:[.614,-.3,.052],ropecutter:[.655,-.29,.05],
@@ -357,24 +356,19 @@ export function installViews({T,cam,ctl,stage,groups,PARTS,SYS,api,refresh,state
     relaybox:[-.122,.465,.297],fuelpump:[.142,.45,-.207],starter:[.223,.224,.21],shafts:[.5,-.04,0],rocker:[-.01,.605,0],
     pistons:[0,.37,0],crankshaft:[0,.2,0],flydisc:[.33,.2,0],timing:[-.309,.28,-.03],camshaft:[0,.36,-.085],valves:[0,.55,0],gasket:[0,.45,0],strainer:[-.12,.07,-.04],timingcover:[-.35,.29,0]
   };
-  const short={heatex:'Heat exchanger',prop:'Folding prop',driveupper:'Upper gear',circpump:'Coolant pump',rawpump:'Raw water pump',injectors:'Fuel pipes',injpump:'Injection pump',fuelfilter:'Fuel filter',oilfilter:'Oil filter',oilfill:'Oil filler',turbo:'Turbo',airfilter:'Intake',exhaust:'Exhaust',breather:'Breather',sdip:'Dipstick',leg:'Drive leg',selector:'Selector',anode:'Anode',ropecutter:'Rope cutter'};
+  /* Volvo's names, cut down to fit on a label */
+  const short={heatex:'Heat exchanger',prop:'Folding prop',driveupper:'Upper gear',circpump:'Circulation pump',rawpump:'Sea water pump',rawhose:'Sea water hoses',injectors:'Injectors and pipes',
+    injpump:'Injection pump',fuelfilter:'Fuel filter',oilfilter:'Oil filter',oilfill:'Oil filler cap',turbo:'Turbocharger',airfilter:'Air silencer and filter',exhaust:'Exhaust elbow',breather:'Breather pipe',
+    sdip:'S-drive dipstick',leg:'Drive leg',selector:'Gear selector',anode:'Anode',ropecutter:'Rope cutter',timing:'Timing gears, oil pump',timingcover:'Timing gear casing',dipstick:'Oil dipstick',
+    seacock:'Sea cock',sdrain:'S-drive oil drain',seal:'Hull seal',lower:'Lower gear housing',strainer:'Oil pickup',gasket:'Head gasket',boltA:'Bolt A',boltB:'Bolt B',boltC:'Bolt C',altstrap:'Adjusting strap',crankpulley:'Crank pulley'};
   const dirs={rawpump:[-1,0,-.25],circpump:[-1,.18,.12],belt:[-1,.1,.17],crankpulley:[-1,.12,.12],driveupper:[.55,.6,1],selector:[.3,1,.3],sdip:[.7,1,-.5],seal:[1,.43,.45],sdrain:[.2,-1,.4],prop:[.5,.1,1],breather:[0,1,.2],oilfill:[0,1,.05],rocker:[0,1,0],injectors:[-.13,.7,-1],turbo:[.65,.85,.31],flywheel:[.28,.05,1],sump:[-.25,-1,.5],airfilter:[.7,.65,-1],anode:[0,.1,1],ropecutter:[0,.12,1],governor:[0,0,-1],fuelpump:[.2,.15,-1],oilfilter:[.04,-.1,-1],fuelfilter:[.08,.15,-1],seacock:[.5,.75,1],battery:[-.6,.6,1]};
-  let current='Assembly',overlay=true,labels=[],near=false,last='';
-  const holder=$('leaders');
+  let current='Assembly',overlay=true,near=false;
+  const tags=createLabels({T,cam,stage,groups,PARTS,SYS,renderer,scene,state,target,text:id=>short[id]||PARTS[id].n,
+    pick:id=>state().selected===id?api.zoomPart(id):api.select(id)});
+  /* every part that is showing gets its name; the view's own parts come first where room is short */
   function labelsForView(){
-    const st=state(),ids=st.job||!overlay?[]:st.selected?[st.selected]:st.sysFilter||st.explode?[]:presets[current][4];
-    holder.replaceChildren();last='';
-    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');holder.append(svg);
-    labels=ids.map((id,i)=>{
-      const btn=document.createElement('button'),col=SYS[PARTS[id].s].color;
-      btn.textContent=short[id]||PARTS[id].n;btn.title=PARTS[id].n;btn.style.setProperty('--marker',col);
-      btn.onclick=()=>state().selected===id?api.zoomPart(id):api.select(id);
-      const line=document.createElementNS(svg.namespaceURI,'path'),dot=document.createElementNS(svg.namespaceURI,'circle');
-      line.setAttribute('stroke','#6a929b');line.setAttribute('stroke-width','1.25');line.setAttribute('fill','none');
-      dot.setAttribute('r',4);dot.setAttribute('stroke','white');dot.setAttribute('stroke-width',1.65);dot.setAttribute('fill',col);
-      svg.append(line,dot);holder.append(btn);
-      return {btn,line,dot,id,pt:target(id)};
-    });
+    const st=state(),first=presets[current][4];
+    tags.show(st.job||!overlay?[]:st.selected?[st.selected]:[...first,...Object.keys(groups).filter(id=>!first.includes(id))]);
   }
   function target(id){
     if(!points[id])return new T.Box3().setFromObject(groups[id]).getCenter(new T.Vector3());
@@ -389,7 +383,7 @@ export function installViews({T,cam,ctl,stage,groups,PARTS,SYS,api,refresh,state
   }
   function fit(snap=false,to){
     const st=state(),[pos,dir,w,h]=presets[current];
-    const spread=to===undefined?st.explode:to;
+    const spread=to===undefined?st.to:to;
     const full=spread>0||current==='Assembly';
     frame(spread?vec(pos).lerp(vec([.22,.51,0]),spread):vec(pos),dir,full?1.48+1.35*spread:w,full?1.28+1.3*spread:h,snap);
     near=false;mark(current);labelsForView();
@@ -421,39 +415,7 @@ export function installViews({T,cam,ctl,stage,groups,PARTS,SYS,api,refresh,state
   };
   const cancel=()=>move(null,null,false);
   ctl.addEventListener('start',cancel);
-  function step(){
-    if(!labels.length)return;
-    const w=stage.clientWidth,h=stage.clientHeight;
-    const key=cam.matrixWorld.elements.map(x=>x.toFixed(4)).join()+w+'x'+h;
-    if(key===last)return;
-    last=key;
-    const tight=w<575;
-    const seen={l:[],r:[]};
-    const view=cam.position.clone().sub(ctl.target).normalize();
-    const offAxis=view.dot(vec(presets[current][1]).normalize())<.82;
-    for(const [i,item] of labels.entries()){
-      const {btn,line,dot,pt}=item,p=pt.clone().project(cam);
-      const x=(1+p.x)*w/2,y=(1-p.y)*h/2;
-      const one=labels.length===1;
-      const hide=(!one&&(offAxis||tight&&i!==0&&i!==labels.length-1))||x<0||x>w||y<0||y>h||p.z>1||p.z< -1;
-      btn.hidden=hide;dot.style.display=line.style.display=hide?'none':'';
-      if(hide)continue;
-      const left=one?x>w/2:(i<labels.length/2);
-      const limit=seen[left?'l':'r'],width=btn.offsetWidth;
-      let yy=Math.max(18,Math.min(h-18,y+(y<h*.5?-1:1)*Math.max(30,h*.07)));
-      const slots={Assembly:[.14,.45,.32,.83],Fuel:[.22,.71,.19,.53],Top:[.13,.8,.16,.81],Drive:[.10,.74,.28,.88],Turbo:[.3,.82,.11,.48],Prop:[.36,.68,.5],Belt:[.19,.78,.4]};
-      if(!one)yy=h*slots[current][i];
-      if(!one&&tight)yy=i===0?20:h-20;
-      for(const other of limit)if(Math.abs(yy-other)<38)yy=other+(other<h*.6?39:-39);
-      yy=Math.max(18,Math.min(h-18,yy));limit.push(yy);
-      const pad=tight?9:Math.max(18,w*.042),xx=left?pad:w-width-pad;
-      btn.style.left=xx+'px';btn.style.top=yy+'px';
-      const edge=left?xx+width:xx;
-      line.setAttribute('d','M'+edge+','+yy+' H'+(edge+(x-edge)*.43)+' L'+x+','+y);
-      dot.setAttribute('cx',x);dot.setAttribute('cy',y);
-    }
-  }
-  return {labels:labelsForView,fit,focus,step,spread:to=>fit(false,to),resize(){if(!state().job){if(near&&state().selected)focus(state().selected,true);else fit(true)}}};
+  return {labels:labelsForView,fit,focus,step:tags.step,list:tags.list,spread:to=>fit(false,to),resize(){if(!state().job){if(near&&state().selected)focus(state().selected,true);else fit(true)}}};
 }
 
 // Batch only fixed siblings. Each part and each pivot remains a separate raycast target.

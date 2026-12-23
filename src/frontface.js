@@ -1,4 +1,4 @@
-/* Front face of the block: timing gear cover, alternator mounting and the three
+/* Front face of the block: timing gear casing, alternator mounting and the three
    alternator bolts A, B and C from the Service Manual's belt replacement page.
    +X aft, +Z alternator side, +Y up. Bolt heads face forward (-X).
    Each bolt is its own clickable part and backs out along -X when a job step
@@ -6,7 +6,7 @@
 export const BOLTS = {
   boltA: {n: "Alternator bolt A (lower pivot)", s: "elec", d: "The long bolt through the alternator's lower lug and its bracket. The alternator swings on it. Undo it first so the alternator is free to pivot, and tighten it last, after the belt is tensioned."},
   boltB: {n: "Alternator bolt B (adjusting slot)", s: "elec", d: "Clamps the alternator's top ear to the slotted adjusting strap. Undo it after A so the alternator can slide along the slot. When re-tensioning, hold the alternator out and tighten B first: it is the bolt that holds the tension."},
-  boltC: {n: "Alternator bolt C (strap to engine)", s: "elec", d: "Holds the adjusting strap to the engine beside the coolant pump. Undo it so the strap can follow the alternator, and tighten it with the others once the play is 3-4 mm."},
+  boltC: {n: "Alternator bolt C (strap to engine)", s: "elec", d: "Holds the adjusting strap to the engine beside the circulation pump. Undo it so the strap can follow the alternator, and tighten it with the others once the play is 3-4 mm."},
   altstrap: {n: "Alternator adjusting strap", s: "elec", d: "Slotted bracket between the engine (bolt C) and the top of the alternator (bolt B). The slot lets the alternator swing out to tension the belt."}
 };
 
@@ -18,7 +18,7 @@ export function buildFront(kit) {
   const ZBOLT = {c: "#c9cdd1", r: .32, m: .85}, WASH = {c: "#9aa1a7", r: .4, m: .8};
   const tagMat = {};
 
-  /* timing gear cover: one cast plate over the front of the block, with a seal boss and a ring of bolts */
+  /* timing gear casing: one cast plate over the front of the block, with a seal boss and a ring of bolts */
   const blk = groups.block;
   add(blk, rbox(.016, .285, .232, .03), GREEN, [-.338, .292, 0]);
   add(blk, rbox(.008, .25, .2, .022), GREENL, [-.348, .292, 0]);

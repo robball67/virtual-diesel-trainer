@@ -171,6 +171,25 @@ def lathe_x(part, mat, cy, prof, steps=96, cz=0.0):
     return finish(o, part, mat)
 
 
+def prism_x(part, mat, pts, x, w, bevel=0.0):
+    """flat outline pts = [(y, z)] pushed out along the trainer X axis, w thick, centred at x."""
+    bm = bmesh.new()
+    a = [bm.verts.new((x - w / 2, -z, y)) for y, z in pts]
+    b = [bm.verts.new((x + w / 2, -z, y)) for y, z in pts]
+    n = len(pts)
+    bm.faces.new(a)
+    bm.faces.new(b[::-1])
+    for i in range(n):
+        bm.faces.new((a[i], b[i], b[(i + 1) % n], a[(i + 1) % n]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new("prism")
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new("prism", me)
+    col.objects.link(o)
+    return finish(o, part, mat, bevel, 2)
+
+
 def cut(o, mat, build):
     """Machine pockets out of a finished casting: everything build() makes is subtracted,
     and the freshly cut faces get their own material (bare metal inside a painted part)."""

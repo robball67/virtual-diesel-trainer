@@ -19,8 +19,8 @@ export const INNER = {
 };
 
 const XS = [-.21, -.07, .07, .21], THROW = [0, Math.PI, Math.PI, 0], OFF = [0, 540, 180, 360];
-const R = .05, ROD = .15, CRY = .20, CAMY = .36, CAMZ = -.085, SHY = .5925, SHZ = -.030, VZ = .012, TAU = Math.PI * 2;
-const GEARS = {crank: [CRY, 0, 28], idler: [.2751, -.0214, 50], cam: [CAMY, CAMZ, 56]};
+const R = .05, ROD = .15, CRY = .20, CAMY = .306, CAMZ = -.0815, SHY = .5925, SHZ = -.030, VZ = .012, TAU = Math.PI * 2;
+const GEARS = {crank: [CRY, 0, 28], idler: [CRY, -.0781, 50], cam: [CAMY, CAMZ, 56]};
 
 export function buildInternals({T, part, mat, palette, done}) {
   const groups = {};
@@ -41,7 +41,7 @@ export function buildInternals({T, part, mat, palette, done}) {
     valves.push({node, nose: -(OFF[k] + centre) / 2 * Math.PI / 180, valve: at(groups.valves, xx, .452, VZ), spring: at(groups.valves, xx, .5505, VZ),
       ret: at(groups.valves, xx, .5757, VZ), arm: at(groups.valves, xx, SHY, SHZ), rod: at(groups.valves, xx, 0, 0), tappet: at(groups.camshaft, xx, 0, CAMZ)});
   }));
-  const gasket = at(groups.gasket, 0, .4495, 0), strainer = at(groups.strainer, -.05, .040, 0);
+  const gasket = at(groups.gasket, 0, .4495, 0), strainer = at(groups.strainer, -.05, -.028, 0);
 
   /* gear phases: a tooth of one gear meets a gap of the next along the line between centres */
   const phase = {crank: 0};
