@@ -52,7 +52,7 @@ def block_core():
         cyl(P, "GREEN", (x, .375, .126), .021, .008, "z", 48)
     box(P, "GREEN", (.075, .362, -.126), (.11, .082, .022))         # tappet gallery bulge
     # injection pump seat: a shelf on a gusset, open into the camshaft gallery
-    prism_x(P, "GREEN", [(.372, -.12), (.352, -.150), (.302, -.152), (.302, -.230), (.288, -.230), (.225, -.144), (.225, -.12)], -.161, .21)
+    prism_x(P, "GREEN", [(.372, -.12), (.352, -.150), (.302, -.152), (.302, -.230), (.260, -.230), (.212, -.144), (.212, -.12)], -.161, .21)
     prism_x(P, "GREEN", [(.27, -.14), (.27, -.198), (.235, -.198), (.17, -.14)], .286, .022)      # rear wing with its bolts
     cyl(P, "GREEN", (.02, .204, -.143), .049, .022, "z", 64)         # oil filter and cooler seat
     for y in (.302, .336):                                          # alternator bracket bars
@@ -71,7 +71,7 @@ def block_pockets():
     cyl(P, "CAST", (0, .20, 0), .0365, .70, "x", 48)                # main bearing line
     box(P, "CAST", (0, .16, 0), (.53, .08, .073))                   # open below between the closed end walls
     cyl(P, "CAST", (-.02, CAM[0], CAM[1]), .0195, .58, "x", 32)     # camshaft tunnel, closed at the back
-    box(P, "CAST", (-.161, .302, -.197), (.155, .036, .040))        # pump tappet opening
+    box(P, "CAST", (-.161, .293, -.187), (.166, .054, .044))        # pump tappet opening
     for x in BOLTX:
         for z in (-.112, .112):
             cyl(P, "CAST", (x, .44, z), .0058, .05, "y", 20)        # head bolt threads
@@ -286,6 +286,9 @@ def bell():
         ra = i / 10 * 2 * math.pi + .15
         box(P, "GREEN", (.35, .20 + .187 * math.cos(ra), .187 * math.sin(ra)), (.075, .022, .012), rotx=ra - math.pi / 2)
     box(P, "GREEN", (.35, .03, 0), (.10, .03, .34))
+    cyl(P, "GREEN", (.314, .215, .205), .046, .034, "x", 64)          # starter motor seat
+    for sd in (1, -1):                                              # and its two bolt ears
+        cyl(P, "GREEN", (.314, .215 + sd * .046, .205 + sd * .030), .0135, .034, "x", 32)
 
 
 fuse(P, "GREEN", .004, bell)
@@ -374,6 +377,182 @@ cyl(P, "CAST", (-.379, AY, AZ_), .024, .057, "x", 48, bevel=.002)     # shaft no
 torus(P, "STEEL", (-.408, AY, AZ_), .024, .003, "x")
 cyl(P, "BLACK", (-.408, AY, AZ_), .021, .002, "x", 48)
 box(P, "GREEN", (-.318, .287, .157), (.050, .03, .10), .008)              # bracket from the block to the pivot
+
+# ===================== injection pump =====================
+# drops into the seat on the block: a bolted plate, the pump body below it, and a clamp, a delivery valve
+# holder and a union nut for each cylinder above it (catalogue figure 23164, and the owner's photos)
+P = "injpump"
+DX = (-.22, -.18, -.14, -.10)                                       # one delivery per cylinder, matching the pipes
+PZ = -.185
+
+
+def pump_body():
+    box(P, "GREEN", (-.156, .3085, -.188), (.184, .013, .076))       # mounting plate
+    box(P, "GREEN", (-.160, .318, PZ), (.158, .014, .032))
+    for x in DX:                                                    # a two-bolt clamp round each holder
+        cyl(P, "GREEN", (x, .324, PZ), .0165, .018, "y", 40)
+        for sd in (1, -1):
+            cyl(P, "GREEN", (x + sd * .007, .322, PZ + sd * .0235), .0085, .020, "y", 28)
+            box(P, "GREEN", (x + sd * .0035, .322, PZ + sd * .012), (.015, .016, .024))
+    cyl(P, "GREEN", (-.076, .322, -.165), .0115, .024, "y", 32)      # fuel inlet
+    cyl(P, "GREEN", (-.243, .324, -.166), .0095, .028, "y", 32)
+
+
+fuse(P, "GREEN", .0022, pump_body, 2)
+
+
+def pump_barrels():
+    box(P, "ALU", (-.160, .285, PZ), (.152, .036, .026))
+    for x in DX:
+        cyl(P, "ALU", (x, .284, PZ), .0175, .036, "y", 40)
+
+
+fuse(P, "ALU", .0015, pump_barrels, 2)
+for x in DX:
+    cyl(P, "STEEL", (x, .264, PZ), .010, .010, "y", 32, bevel=.001)  # plunger foot, on the camshaft tappet
+    cyl(P, "GREEN", (x, .338, PZ), .0125, .012, "y", 40)
+    hexb(P, "GREEN", (x, .3595, PZ), .0160, .034)                    # delivery valve holder
+    cyl(P, "GREENL", (x, .379, PZ), .0105, .008, "y", 32)
+    hexb(P, "GREEN", (x, .3985, PZ), .0150, .033)                    # union nut of the delivery pipe
+    cyl(P, "STEEL", (x, .418, PZ), .0075, .010, "y", 32, bevel=.001)
+    for sd in (1, -1):
+        cyl(P, "STEEL", (x + sd * .007, .3325, PZ + sd * .0235), .0078, .0015, "y", 28)
+        hexb(P, "GREENL", (x + sd * .007, .3365, PZ + sd * .0235), .0062, .007)
+for x in (-.239, -.074):                                            # plate bolts on their washers
+    cyl(P, "STEEL", (x, .3155, -.2165), .0098, .0018, "y", 32)
+    hexb(P, "GREENL", (x, .3205, -.2165), .0075, .009)
+cyl(P, "GREENL", (-.196, .3185, -.2175), .0062, .010, "y", 28, bevel=.001)    # socket screw
+cyl(P, "BLACK", (-.196, .3237, -.2175), .0032, .0008, "y", 6)
+hexb(P, "GREENL", (-.243, .341, -.166), .0080, .008)
+cyl(P, "GREENL", (-.076, .339, -.165), .0062, .014, "y", 28)          # hose spigot on the inlet
+box(P, "GREEN", (-.261, .357, -.204), (.026, .110, .062), .005)      # stop control housing, over the end of the control rod
+for y in (.318, .372):
+    hexb(P, "STEEL", (-.261, y, -.2365), .0050, .005, "z")
+cyl(P, "BLACK", (-.258, .416, -.218), .0085, .010, "y", 32, bevel=.001)
+cyl(P, "STEEL", (-.258, .428, -.222), .0042, .026, "y", 24)
+box(P, "RED", (-.258, .440, -.222), (.012, .020, .012), .004)
+box(P, "RED", (-.258, .453, -.222), (.050, .014, .016), .006)        # emergency stop handle
+
+# ===================== fuel filter =====================
+# filter head on its bracket, with the primer dome leaning outward (catalogue figure 20033). The filter
+# itself, the primer button and the vent screw move in the guided jobs, so main.js draws them.
+P = "fuelfilter"
+FX, FZ = .02, -.262
+LEAN = (0, .82, -.572)
+
+
+def filter_head():
+    cyl(P, "GREEN", (FX, .476, FZ), .0375, .024, "y", 64)            # face the filter screws up to
+    cyl(P, "GREEN", (FX - .001, .4915, FZ - .008), .0140, .104, "x", 40)     # outer gallery, banjo end aft
+    cyl(P, "GREEN", (FX - .002, .4915, FZ + .026), .0140, .100, "x", 40)     # inner gallery
+    box(P, "GREEN", (FX, .4895, -.198), (.074, .019, .086))          # mounting pad
+    box(P, "GREEN", (FX, .500, -.198), (.006, .008, .084))           # rib
+    turned(P, "GREEN", (FX, .484, FZ), LEAN, [(0, 0), (0, .029), (.032, .029), (.032, 0)])
+
+
+fuse(P, "GREEN", .0022, filter_head, 2)
+turned(P, "GREEN", (FX, .484, FZ), LEAN,
+       [(.024, 0), (.024, .030), (.027, .038), (.030, .0405), (.0325, .0405), (.034, .0385), (.0365, .0385), (.039, .0365),
+        (.041, .033), (.049, .029), (.055, .0225), (.057, .0205), (.057, 0)], 72)
+
+
+def filter_bracket():
+    box(P, "GREEN", (FX, .4755, -.184), (.074, .008, .066))
+    box(P, "GREEN", (FX, .504, -.1475), (.074, .064, .008))
+    box(P, "GREEN", (FX, .489, -.160), (.007, .030, .022))
+
+
+fuse(P, "GREEN", .002, filter_bracket, 2)
+for sd in (1, -1):
+    cyl(P, "STEEL", (FX + sd * .021, .4998, -.184), .0098, .0016, "y", 32)
+    hexb(P, "STEEL", (FX + sd * .021, .5045, -.184), .0078, .008)     # head to bracket
+    hexb(P, "GREENL", (FX + sd * .025, .522, -.1545), .0070, .007, "z")   # bracket to cylinder head
+cyl(P, "GREEN", (.081, .4915, FZ - .008), .0135, .017, "x", 40, bevel=.002)       # banjo from the feed pump
+hexb(P, "GREENL", (.0945, .4915, FZ - .008), .0100, .010, "x")
+cyl(P, "GREEN", (.081, .474, FZ - .008), .0070, .026, "y", 28)
+hexb(P, "GREENL", (-.037, .4915, FZ + .026), .0105, .010, "x")        # connection to the injection pump
+hexb(P, "GREENL", (FX - .055, .4915, FZ - .008), .0095, .008, "x")    # plug
+wire(P, "RUBBER", [(-.040, .4915, -.236), (-.064, .486, -.238), (-.082, .455, -.236), (-.082, .405, -.222),
+                   (-.077, .365, -.182), (-.076, .334, -.165)], .0075)
+clip(P, (-.048, .4905, -.2365), .0092, "x")
+clip(P, (-.0765, .345, -.168), .0092)
+
+# ===================== feed pump =====================
+P = "fuelpump"
+UX, UY = .142, .415
+
+
+def feed_body():
+    turned(P, "GREEN", (UX, UY, -.128), (0, 0, -1), [(0, 0), (0, .023), (.026, .023), (.026, .033), (.046, .033), (.046, 0)], 64)
+    for i in range(6):
+        a = i / 6 * 2 * math.pi + .3
+        cyl(P, "GREEN", (UX + .0335 * math.cos(a), UY + .0335 * math.sin(a), -.164), .0068, .016, "z", 28)
+    box(P, "GREEN", (UX - .034, UY - .012, -.146), (.036, .034, .008))   # mounting ear
+    cyl(P, "GREEN", (UX + .024, UY + .030, -.183), .0068, .034, "y", 28)   # inlet from the tank
+    cyl(P, "GREEN", (UX - .010, UY - .032, -.187), .0078, .026, "y", 28)   # outlet to the filter
+
+
+fuse(P, "GREEN", .0018, feed_body, 2)
+turned(P, "GREEN", (UX, UY, -.174), (0, 0, -1), [(0, 0), (0, .0305), (.024, .0305), (.0275, .029), (.030, .025), (.031, .018), (.031, 0)], 64)
+cyl(P, "GREENL", (UX, UY, -.2055), .0085, .003, "z", 32, bevel=.001)
+hexb(P, "STEEL", (UX, UY, -.2085), .0058, .005, "z")
+for i in range(6):
+    a = i / 6 * 2 * math.pi + .3
+    cyl(P, "STEEL", (UX + .0335 * math.cos(a), UY + .0335 * math.sin(a), -.1735), .0038, .004, "z", 20, bevel=.0008)
+hexb(P, "GREENL", (UX - .044, UY - .012, -.153), .0068, .007, "z")
+cyl(P, "BLACK", (UX + .024, UY + .051, -.183), .0085, .012, "y", 28, bevel=.002)   # tank line not modelled: capped
+wire(P, "RUBBER", [(UX - .010, UY - .034, -.187), (UX - .010, UY - .066, -.190), (UX - .020, UY - .088, -.212), (.100, .336, -.250),
+                   (.084, .368, -.269), (.081, .425, -.270), (.081, .474, -.270)], .0085)
+clip(P, (UX - .010, UY - .050, -.188), .0102)
+clip(P, (.081, .461, -.270), .0102)
+
+# ===================== starter motor =====================
+# motor with the solenoid lying along the top, terminals at the front and a two-ear nose (catalogue figure 18959)
+P = "starter"
+SY, SZ = .215, .205
+lathe_x(P, "BLACK", SY, [(.134, 0), (.134, .024), (.1365, .0325), (.140, .0365), (.143, .0375), (.144, .0405), (.1475, .0405),
+                         (.1485, .0395), (.247, .0395), (.248, .0405), (.254, .0405), (.254, 0)], 80, cz=SZ)
+
+
+def end_cover():
+    prism_x(P, "GREENL", [(SY + .010, SZ - .012), (SY + .017, SZ), (SY + .010, SZ + .014), (SY - .001, SZ + .031), (SY - .010, SZ + .031),
+                          (SY - .017, SZ + .006), (SY - .014, SZ - .010), (SY + .001, SZ - .031), (SY + .009, SZ - .029)], .131, .008)
+    cyl(P, "GREENL", (.127, SY, SZ), .0125, .012, "x", 40)
+
+
+fuse(P, "ALU", .002, end_cover, 2)
+hexb(P, "STEEL", (.1195, SY, SZ), .0075, .006, "x")
+for sd in (1, -1):
+    hexb(P, "STEEL", (.1255, SY - sd * .0045, SZ + sd * .0245), .0058, .006, "x")   # through bolts
+
+
+def nose():
+    lathe_x(P, "ALU", SY, [(.252, 0), (.252, .0395), (.262, .0395), (.272, .034), (.297, .034), (.297, 0)], 64, cz=SZ)
+    cyl(P, "ALU", (.257, .2725, SZ), .0215, .032, "x", 40)            # end of the solenoid
+    box(P, "ALU", (.262, .250, SZ), (.026, .034, .026))
+    prism_x(P, "ALU", [(SY + .058, SZ + .022), (SY + .058, SZ + .038), (SY + .046, SZ + .0435), (SY - .020, SZ + .036), (SY - .036, SZ + .010),
+                       (SY - .058, SZ - .022), (SY - .058, SZ - .038), (SY - .046, SZ - .0435), (SY + .020, SZ - .036), (SY + .036, SZ - .010)], .290, .013)
+    for sd in (1, -1):
+        cyl(P, "ALU", (.286, SY + sd * .046, SZ + sd * .030), .0125, .021, "x", 32)
+
+
+fuse(P, "ALU", .002, nose, 2)
+for sd in (1, -1):
+    cyl(P, "STEEL", (.2745, SY + sd * .046, SZ + sd * .030), .0105, .002, "x", 32)
+    hexb(P, "STEEL", (.2685, SY + sd * .046, SZ + sd * .030), .0088, .010, "x")
+lathe_x(P, "STEEL", .2725, [(.164, 0), (.164, .0225), (.166, .0245), (.169, .0235), (.236, .0235), (.238, .025), (.243, .025), (.243, 0)], 64, cz=SZ)
+cyl(P, "BLACK", (.158, .2725, SZ), .0205, .014, "x", 48, bevel=.003)  # terminal cap
+box(P, "BLACK", (.160, .250, SZ), (.012, .024, .022), .003)
+for y in (.281, .262):
+    cyl(P, "BRASS", (.144, y, SZ), .0038, .020, "x", 24)
+    hexb(P, "BRASS", (.1465, y, SZ), .0068, .005, "x")
+box(P, "COPPER", (.1425, .2525, SZ), (.0025, .024, .010), .0005)      # strap from the solenoid to the motor
+box(P, "COPPER", (.1425, .242, SZ), (.012, .003, .010), .0005)
+cyl(P, "STEEL", (.1395, .281, SZ), .0085, .003, "x", 28)              # battery cable lug
+hexb(P, "STEEL", (.1355, .281, SZ), .0068, .005, "x")
+box(P, "STEEL", (.1475, .291, SZ + .010), (.010, .006, .0015), .0004)  # start signal tab
+wire(P, "RED", [(.1385, .279, SZ + .006), (.130, .272, SZ + .026), (.118, .245, SZ + .046), (.100, .185, SZ + .042), (.02, .151, .227),
+                (-.06, .19, .201)], .0070)
 
 # ===================== turbo =====================
 P = "turbo"

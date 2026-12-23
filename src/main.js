@@ -276,7 +276,7 @@ var DF={
   dipstick:"The level is between MIN and MAX.",
   oilfilter:"Clean housing, no leaks, within its interval.",
   fuelfilter:"The bowl is clear. No water and no air at the bleed screw.",
-  fuelpump:"The primer gives firm resistance and fuel reaches the filter.",
+  fuelpump:"Fuel flows from the pump to the filter as the engine turns.",
   airfilter:"The element is clean.",
   injpump:"The stop control is in the run position.",
   prop:"Clean, and the blades fold freely.",
@@ -857,23 +857,26 @@ add(g,tube([[-0.2,0.64,-0.14],[0,0.645,-0.145],[0.22,0.64,-0.14]],0.003,false,12
 g=part("fuelfilter",[0.3,0.2,-0.8]);
 add(g,rbox(0.07,0.04,0.09,0.008),GREEN,[0.17,0.47,-0.185]);
 add(g,rbox(0.10,0.04,0.09,0.008),GREEN,[0.17,0.48,-0.225]);
-["ffOld","ffNew"].forEach(function(nm){var fs=osub(nm,[0.17,0.42,-0.225],[0,-1,0]);g.add(fs);
-  add(fs,cyl(0.038,0.075),nm==="ffOld"?{c:"#cfd3d6",r:0.6,m:0.1}:WHITE,[0,0.0025,0]);add(fs,cyl(0.04,0.01),ALU,[0,0.04,0]);
-  add(fs,cyl(0.0385,0.022),BLUE,[0,0,0]);add(fs,cyl(0.012,0.02),BLACK,[0,-0.045,0]);add(fs,cyl(0.006,0.012),YEL,[0,-0.061,0])});
+/* spin-on filter: plain white can with a rolled steel rim, hanging from the head */
+["ffOld","ffNew"].forEach(function(nm){var fs=osub(nm,[0.17,0.42,-0.262],[0,-1,0]);g.add(fs);
+  add(fs,lathe([[0,-0.058],[0.024,-0.058],[0.034,-0.055],[0.039,-0.049],[0.0405,-0.042],[0.0405,0.034],[0,0.034]],48),nm==="ffOld"?{c:"#dcd9cf",r:0.6,m:0.05}:WHITE);
+  add(fs,lathe([[0.0405,0.032],[0.0425,0.033],[0.0425,0.040],[0.041,0.043],[0,0.043]],48),STEEL)});
 OJ.ffNew.x=0.15;OJ.ffNew.tx=0.15;OJ.ffNew.s=0;OJ.ffNew.ts=0;
-var fv=osub("fvent",[0.17,0.515,-0.225],[0,1,0]);g.add(fv);
-add(fv,cyl(0.014,0.03),BLACK,[0,0,0]);add(fv,cyl(0.02,0.01),BLACK,[0,0.02,0]);
+/* vent screw on the head, and the hand primer: the black button on the dome, which leans outward */
+var fv=osub("fvent",[0.193,0.5055,-0.236],[0,1,0]);g.add(fv);
+add(fv,cyl(0.0075,0.004),STEEL,[0,0,0]);add(fv,cyl(0.0058,0.006),STEEL,[0,0.004,0]);add(fv,rbox(0.0125,0.0012,0.0018,0.0003),BLACK,[0,0.0068,0]);add(fv,cyl(0.003,0.016),STEEL,[0,-0.009,0]);
+var PRIME=new T.Vector3(0,0.82,-0.572).normalize(), fpl=osub("fpump",[0.17,0.484+0.057*PRIME.y,-0.262+0.057*PRIME.z],[0,0,0]);
+fpl.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),PRIME);g.add(fpl);
+add(fpl,lathe([[0,-0.012],[0.0185,-0.012],[0.0185,0.016],[0.017,0.0195],[0.012,0.020],[0.0085,0.0185],[0.007,0.011],[0,0.010]],40),BLACK);
 /* manual photo: filter sits level with the oil filter's centreline, between the feed pump and the injection pump */
-shiftG(g,[-0.15,0,0],["ffOld","ffNew","fvent"]);
+shiftG(g,[-0.15,0,0],["ffOld","ffNew","fvent","fpump"]);
 hose(g,[[0.065,0.482,-0.225],[0.1,0.5,-0.222],[0.135,0.49,-0.208],[0.14,0.468,-0.2]],0.0065,BLACK);
 hose(g,[[-0.03,0.5,-0.225],[-0.075,0.545,-0.25],[-0.12,0.5,-0.25],[-0.135,0.43,-0.22],[-0.135,0.392,-0.195]],0.0065,BLACK);
 
 g=part("fuelpump",[0.1,-0.2,-0.7]);
 add(g,cyl(0.028,0.05),ALU,[0.08,0.27,-0.17],AZ);add(g,cyl(0.03,0.012),STEEL,[0.08,0.27,-0.2],AZ);
 add(g,rbox(0.05,0.02,0.035,0.005),ALU,[0.08,0.30,-0.165]);
-var fpl=osub("fpump",[0.105,0.255,-0.205],[0,0,0]);g.add(fpl);
-add(fpl,rbox(0.009,0.05,0.005,0.002),STEEL,[0.0105,0.017,0],[0,0,0.35]);add(fpl,cyl(0.007,0.016),STEEL,[0.021,0.04,0],AZ);
-shiftG(g,[0.06,0.175,0],["fpump"]);
+shiftG(g,[0.06,0.175,0]);
 
 /* ---- lubrication ---- */
 g=part("oilfilter",[-0.2,-0.2,-0.7]);
@@ -938,10 +941,8 @@ g=part("relaybox",[-0.1,0.3,0.9]);
 add(g,rbox(0.10,0.075,0.045,0.008),BLACK,[-0.10,0.405,0.168]);add(g,rbox(0.09,0.008,0.04,0.002),GREY,[-0.10,0.446,0.168]);
 for(i=0;i<4;i++)bolt(g,[-0.135+i*0.023,0.45,0.168],null,0.0045,0.004);
 add(g,rbox(0.04,0.02,0.03,0.004),BLACK,[-0.045,0.405,0.185]);
-hose(g,[[-0.045,0.405,0.19],[0.05,0.385,0.225],[0.12,0.36,0.23],[0.152,0.335,0.215],[0.17,0.317,0.205]],0.0035,RED);
-hose(g,[[-0.045,0.41,0.19],[0.05,0.395,0.23],[0.14,0.375,0.235],[0.188,0.34,0.215],[0.2,0.317,0.205]],0.0035,YEL);
-/* ring lugs crimped on the wire ends, seated on the solenoid studs and held by nuts */
-[0.17,0.2].forEach(function(x){add(g,cyl(0.0085,0.003),ZINC,[x,0.3155,0.205]);add(g,hex(0.0065,0.005),ZINC,[x,0.321,0.205])});
+hose(g,[[-0.045,0.405,0.19],[0.05,0.385,0.225],[0.10,0.36,0.232],[0.128,0.315,0.222],[0.137,0.287,0.207]],0.0035,RED);
+hose(g,[[-0.045,0.41,0.19],[0.05,0.395,0.23],[0.115,0.37,0.238],[0.140,0.325,0.226],[0.1475,0.294,0.215]],0.0035,YEL);
 hose(g,[[-0.15,0.405,0.19],[-0.22,0.43,0.2],[-0.19,0.38,0.22]],0.0035,BLACK);
 
 g=part("battery",[0,0,0.5]);
@@ -1204,7 +1205,7 @@ function stepPose(dt){
   Object.keys(OJ).forEach(function(n){var o=OJ[n];o.x+=(o.tx-o.x)*k;o.s+=(o.ts-o.s)*k;
     o.g.position.set(o.bp[0]+o.dir[0]*o.x,o.bp[1]+o.dir[1]*o.x,o.bp[2]+o.dir[2]*o.x);
     if(n==="ofOld"||n==="ofNew"||n==="ffOld"||n==="ffNew")o.g.scale.setScalar(Math.max(o.s,0.001));
-    if(n==="fpump")o.g.rotation.z=o.x*(0.25+0.25*Math.sin(performance.now()/110));
+    if(n==="fpump")o.g.position.addScaledVector(PRIME,-o.x*0.0055*(1+Math.sin(performance.now()/170)));
     o.g.visible=o.s>0.02;
     if(n==="ofNew"||n==="ofOld")o.g.rotation.z=o.x*18});
   var open=Math.abs(helm.state.shaft)>25,fk=1-Math.exp(-dt*(open?2.5:1.2));
