@@ -11,6 +11,7 @@ import {audioUpdate} from "./audio.js";
 import {buildFront,BOLTS,TAGS} from "./frontface.js";
 import {loadCastings} from "./castings.js";
 import {buildInternals,INNER} from "./internals.js";
+import {CATALOGUE,useCatalogue,refText} from "./data/catalogue.js";
 import {place} from "./teardown.js";
 import {finish,finishFor} from "./finish.js";
 import * as store from "./store.js";
@@ -35,7 +36,7 @@ var $=function(id){return document.getElementById(id)};
 
 
 /* ---------- panels ---------- */
-describe(PARTS,SYS);Object.assign(PARTS,BOLTS,INNER);PARTS.timingcover={n:"Timing gear cover",s:"structure",d:"The cast plate on the front of the engine. It covers the timing gears and holds the oil seal round the front of the crankshaft."};
+describe(PARTS,SYS);Object.assign(PARTS,BOLTS,INNER);PARTS.timingcover={n:"Timing gear casing",s:"structure",d:"The hollow casting on the front of the engine. It encloses the timing gears and the governor, carries the sea water pump and the injection pump, and holds the oil seal round the front of the crankshaft."};useCatalogue(PARTS);
 $("bGuide").onclick=()=>$("guide").showModal();
 $("bReplay").onclick=function(){$("guide").close();welcome.open()};
 $("bGloss").onclick=function(){terms.openGlossary()};
@@ -52,7 +53,7 @@ function renderPart(){
       '<p class="note">Illustrative training model. Select ? for assumptions and sources. Check the manual for your exact installation.</p>';
     function inventory(){
       var term=$("lookup").value.trim().toLowerCase();
-      var ids=Object.keys(PARTS).filter(k=>(!sysFilter||PARTS[k].s===sysFilter)&&(PARTS[k].n+" "+SYS[PARTS[k].s].name+" "+k).toLowerCase().includes(term));
+      var ids=Object.keys(PARTS).filter(k=>(!sysFilter||PARTS[k].s===sysFilter)&&(PARTS[k].n+" "+refText(k)+" "+SYS[PARTS[k].s].name+" "+k).toLowerCase().includes(term));
       $("inventory").innerHTML=ids.length?Object.keys(SYS).map(function(sk){var mine=ids.filter(k=>PARTS[k].s===sk);if(!mine.length)return "";
         return '<section class="pgroup"><h3><span class="dot" style="background:'+SYS[sk].color+'"></span>'+esc(SYS[sk].name)+' <small>'+mine.length+'</small></h3><ul class="list">'+mine.map(k=>partBtn(PARTS[k].n,k)).join("")+'</ul></section>'}).join(""):"<p>No match. Clear any active system filter.</p>";
       $("count").textContent=ids.length+" parts";
@@ -60,11 +61,12 @@ function renderPart(){
     $("lookup").oninput=inventory;inventory();el.scrollTop=0;
     return;
   }
-  var p=PARTS[selected], sv=[], fl=[];
+  var p=PARTS[selected], ref=CATALOGUE[selected], sv=[], fl=[];
   SERVICES.forEach(function(s){s.t.forEach(function(t){if(t[1]===selected)sv.push([t[0],"Service "+s.c])})});
   SYMPTOMS.forEach(function(s){s[1].forEach(function(c){if(CAUSES[c][1]===selected)fl.push([s[0],CAUSES[c][0]])})});
   el.innerHTML='<div><span class="tag"><span class="dot" style="background:'+SYS[p.s].color+'"></span>'+SYS[p.s].name+'</span>'+(p.m?' <span class="tag">Manual item '+p.m+'</span>':'')+'</div>'+
-    '<h2>'+esc(p.n)+'</h2><div class="row2"><button class="primary" id="bNear">Close-up</button><button id="bClear">All parts</button></div><p>'+esc(p.d)+'</p>'+
+    '<h2>'+esc(p.n)+'</h2>'+(ref&&ref.aka?'<p class="aka">Also called: '+esc(ref.aka)+'</p>':'')+'<div class="row2"><button class="primary" id="bNear">Close-up</button><button id="bClear">All parts</button></div><p>'+esc(p.d)+'</p>'+
+    (ref&&ref.pn?'<div><h3>Volvo Penta part numbers</h3><ul class="list pnums">'+ref.pn.map(function(x){return '<li><span>'+esc(x[1].charAt(0).toUpperCase()+x[1].slice(1))+'</span><code>'+x[0]+'</code></li>'}).join("")+'</ul><p class="note">From the 2020 parts catalogue, section \u201c'+esc(ref.sec)+'\u201d. Numbers change: check yours against the engine serial number before ordering.</p></div>':'')+
     '<div><h3>Scheduled service</h3>'+(sv.length?'<ul class="list">'+sv.map(function(x){return '<li><button disabled><span>'+esc(x[0])+'</span><small>'+x[1]+'</small></button></li>'}).join("")+'</ul>':'<p class="muted">No scheduled task. Inspect during general checks.</p>')+'</div>'+
     '<div><h3>Faults that point here</h3>'+(fl.length?'<ul class="list">'+fl.map(function(x){return '<li><button disabled><span>'+esc(x[0])+'</span><small>'+esc(x[1])+'</small></button></li>'}).join("")+'</ul>':'<p class="muted">Not listed as a cause in the fault table.</p>')+'</div>'+
     PROCS.filter(function(j){return j.part===selected}).map(function(j){return '<div><button class="primary" data-job="'+j.id+'">Walk through: '+esc(j.name.charAt(0).toLowerCase()+j.name.slice(1))+'</button></div>'}).join("")+
@@ -73,7 +75,7 @@ function renderPart(){
   $("bNear").onclick=function(){if(api.zoomPart)api.zoomPart(selected)};
   $("bClear").onclick=function(){if(api.reset)api.reset();else api.select(null)};
 }
-var JOBMAP={"Replace engine oil and oil filter":["oilchange","Oil and filter change"],"Replace fuel fine filter":["fuelfilter","Fuel filter and bleeding"],"Replace fuel pre-filter insert":["fuelfilter","Fuel filter and bleeding"],"Replace raw water impeller":["impeller","Impeller change"],"Inspect raw water impeller":["impeller","Impeller change"],"Replace drive belts":["beltchange","Drive belt"],"Inspect drive belts":["beltchange","Drive belt"],"Replace drive oil and filter":["sdoil","Saildrive oil change"],"Inspect anodes":["anodes","Anodes"],"Replace air filter":["airfilter","Air filter"],"Replace coolant":["coolant","Coolant change"]};
+var JOBMAP={"Replace engine oil and oil filter":["oilchange","Oil and filter change"],"Replace fuel fine filter":["fuelfilter","Fuel filter and bleeding"],"Replace fuel pre-filter insert":["fuelfilter","Fuel filter and bleeding"],"Replace sea water pump impeller":["impeller","Impeller change"],"Inspect sea water pump impeller":["impeller","Impeller change"],"Replace drive belts":["beltchange","Drive belt"],"Inspect drive belts":["beltchange","Drive belt"],"Replace drive oil and filter":["sdoil","Saildrive oil change"],"Inspect anodes":["anodes","Anodes"],"Replace air filter":["airfilter","Air filter"],"Replace coolant":["coolant","Coolant change"]};
 var svcSel=null;
 function renderSvcJobs(){
   var el=$("svcJobs");if(!el)return;
@@ -774,7 +776,7 @@ var GOLDB={c:"#c9a44c",r:0.45,m:0.45},GOLDD={c:"#8d6f2a",r:0.6,m:0.3};
 hose(g,BR,0.0072,GOLDB);var BC=curve(BR);
 for(var bi=0;bi<46;bi++){var bu=0.03+bi*0.0205,bq=BC.getPoint(bu),bt=BC.getTangent(bu);var bm=add(g,new T.TorusGeometry(0.0074,0.0009,4,12),GOLDD,[bq.x,bq.y,bq.z]);bm.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),bt);bm.rotateZ(bi*0.5)}
 clampAt(g,[-0.205,0.614,0.188],[0.3,1,-0.5],0.0085,0);clampAt(g,[-0.261,0.629,0.076],[1,0.1,0],0.0085,Math.PI);
-/* front end of the tank: spigots for the thermostat and raw water hoses */
+/* front end of the tank: spigots for the thermostat and sea water hoses */
 add(g,cyl(0.0145,0.034),STEEL,[-0.293,0.56,0.19],AX);add(g,cyl(0.0205,0.005),STEEL,[-0.282,0.56,0.19],AX);
 add(g,cyl(0.0145,0.034),STEEL,[-0.293,0.525,0.19],AX);add(g,cyl(0.0205,0.005),STEEL,[-0.282,0.525,0.19],AX);
 /* aft end: end cover with bolts and a small drain stub */
@@ -895,16 +897,19 @@ hose(dr,[[-0.27,0.27,-0.18],[-0.27,0.25,-0.24],[-0.27,0.16,-0.3],[-0.27,0.1,-0.3
 add(dr,lathe([[0.0,0],[0.06,0],[0.065,0.01],[0.07,0.11],[0.0,0.11]].map(function(a){return [a[0],a[1]]}),28),{c:"#2f6fa8",r:0.6,m:0.05},[-0.27,0.002,-0.3]);
 
 g=part("rawpump",[-0.6,-0.1,-0.5]);
-var PXC=-0.352,PYC=0.29,PZC=-0.16,PUMP={};
-add(g,lathe([[0.043,-0.0225],[0.05,-0.0225],[0.05,0.0225],[0.043,0.0225]],40),BRASS,[PXC,PYC,PZC],AX,{ds:true});
-add(g,cyl(0.05,0.008),BRASS,[PXC+0.0285,PYC,PZC],AX);add(g,cyl(0.012,0.012),STEEL,[PXC+0.0215,PYC,PZC],AX);
-add(g,cyl(0.0125,0.045),BRASS,[-0.352,0.345,-0.16]);add(g,cyl(0.0175,0.005),BRASS,[-0.352,0.3235,-0.16]);add(g,cyl(0.014,0.045),BRASS,[-0.352,0.25,-0.205],AZ);
-hose(g,[[-.352,.332,-.16],[-.329,.39,-.111],[-.305,.432,-.075],[-.311,.486,.047],[-.312,.509,.147],[-.296,.525,.19]],.016,RUBBER);
-clampAt(g,[-.353,.347,-.151],[.2,1,.55],.018,.5);
+/* Set out from the catalogue drawing: square foot on the timing gear casing, short neck, round
+   impeller housing, and both hose spigots pointing down (inlet and outlet side by side). */
+var PXC=-0.352,PYC=0.215,PZC=-0.16,PUMP={},SPIG=[-0.143,-0.177];
+add(g,rbox(0.009,0.086,0.086,0.004),GREEN,[-0.3215,PYC,PZC]);
+[-1,1].forEach(function(sy){[-1,1].forEach(function(sz){bolt(g,[-0.3275,PYC+sy*0.034,PZC+sz*0.034],AX,0.0055,0.006)})});
+add(g,lathe([[0.043,-0.0225],[0.05,-0.0225],[0.05,0.0225],[0.043,0.0225]],40),GREEN,[PXC,PYC,PZC],AX,{ds:true});
+add(g,cyl(0.05,0.008),GREEN,[PXC+0.0265,PYC,PZC],AX);add(g,cyl(0.012,0.012),STEEL,[PXC+0.0195,PYC,PZC],AX);
+add(g,rbox(0.036,0.03,0.074,0.008),GREEN,[PXC+0.004,PYC-0.05,PZC]);
+SPIG.forEach(function(z){add(g,cyl(0.0125,0.034),BRASS,[PXC,0.142,z]);add(g,cyl(0.0145,0.004),BRASS,[PXC,0.129,z])});
 function sub(name,dx){var s2=new T.Group();s2.position.set(PXC+(dx||0),PYC,PZC);g.add(s2);PUMP[name]={g:s2,bx:s2.position.x,by:PYC,x:0,s:1,tx:0,ts:1};return s2}
 var OLDI={c:"#5a4636",r:0.9,m:0}, NEWI={c:"#16324a",r:0.8,m:0};
 var pb=sub("bolts"),pcv=sub("cover"),ga=sub("gOld"),gb=sub("gNew"),io=sub("impOld"),inw=sub("impNew");
-add(pcv,cyl(0.052,0.014),BRASS,[-0.031,0,0],AX);
+add(pcv,cyl(0.052,0.009),ALU,[-0.0285,0,0],AX);
 for(i=0;i<6;i++){var a6=i/6*Math.PI*2;bolt(pb,[-0.040,0.04*Math.cos(a6),0.04*Math.sin(a6)],AX,0.0055,0.006)}
 function ring(){return lathe([[0.03,-0.0008],[0.05,-0.0008],[0.05,0.0008],[0.03,0.0008]],40)}
 add(ga,ring(),{c:"#c9bfa5",r:0.9,m:0},[-0.0238,0,0],AX,{ds:true});add(gb,ring(),{c:"#d8d0b8",r:0.9,m:0},[-0.0238,0,0],AX,{ds:true});
@@ -916,6 +921,12 @@ function impeller(grp,pal,broken){
     var vm=add(v,rbox(0.036,0.032,0.0032,0.001),pal,[0,0.03,0.004],[0.45,0,0])}
 }
 impeller(io,OLDI,true);impeller(inw,NEWI,false);
+
+/* inlet: sea cock, along the alternator side, under the crank pulley to the pump. Outlet: pump up to the heat exchanger. */
+g=part("rawhose",[-0.5,-0.2,0.2]);
+hose(g,[[-.352,.146,-.143],[-.352,.105,-.135],[-.348,.076,-.06],[-.335,.078,.05],[-.27,.088,.135],[-.12,.098,.158],[.12,.10,.16],[.34,.115,.155],[.45,.155,.14],[.50,.195,.115]],.0155,RUBBER);
+hose(g,[[-.352,.146,-.177],[-.355,.112,-.20],[-.363,.14,-.234],[-.367,.25,-.226],[-.367,.36,-.19],[-.358,.44,-.14],[-.324,.50,-.075],[-.325,.545,-.05],[-.325,.555,.04],[-.315,.545,.12],[-.296,.525,.19]],.0155,RUBBER);
+SPIG.forEach(function(z){clampAt(g,[-.352,.138,z],[0,1,0],.0175,.5)});
 /* ---- electrical ---- */
 g=part("starter",[0.1,-0.2,0.7]);
 add(g,cyl(0.042,0.115),BLACK,[0.215,0.215,0.205],AX);add(g,cyl(0.036,0.03),ALU,[0.287,0.215,0.205],AX);
@@ -1211,8 +1222,9 @@ api.select=function(id,fromPanel){
   window.dispatchEvent(new CustomEvent("vdt:select",{detail:{id:selected,fromPanel:!!fromPanel}}));
 };
 $("bXray").onclick=function(){xray=!xray;this.setAttribute("aria-pressed",xray);refresh()};
-var views=installViews({T,cam,ctl,stage,groups,PARTS,SYS,api,refresh,
-  state:()=>({selected,sysFilter,xray,explode,job:job.on,sim:sim.on}),
+var tear=null;
+var views=installViews({T,cam,renderer,scene,ctl,stage,groups,PARTS,SYS,api,refresh,
+  state:()=>({selected,sysFilter,xray,explode,job:job.on,sim:sim.on,busy:!!tear,to:tear?tear.to:explode}),
   move:(pos,target,instant)=>{camGoal=pos;focus=target;if(instant)api.camSnap()},
   clear:()=>{tearStop();studio(false);selected=null;sysFilter=null;explode=0;xray=false;$("explode").value=0;$("bXray").setAttribute("aria-pressed",false);
     document.querySelectorAll("[data-sys]").forEach(b=>b.setAttribute("aria-pressed",false));refresh();renderPart();tearLabel();if(sim.on)renderSel()},
@@ -1221,7 +1233,7 @@ var views=installViews({T,cam,ctl,stage,groups,PARTS,SYS,api,refresh,
 $("explode").oninput=function(){tearStop();explode=this.value/100;if(!explode)studio(false);refresh();views.fit();tearLabel()};
 /* Take apart: runs the teardown as a film on a dark studio set, with the camera drifting round.
    Dragging the model takes the camera over; the same button puts the engine back together. */
-var tear=null, SUN0=sun.intensity, RIM0=rim.intensity;
+var SUN0=sun.intensity, RIM0=rim.intensity;
 function studio(on){
   document.querySelector(".stagewrap").classList.toggle("studio",on);
   if(on&&!ENV_DARK)ENV_DARK=studioEnv(true);
@@ -1242,7 +1254,7 @@ function stepTear(dt){
   idleFrames=0;tear.t=Math.min(1,tear.t+dt/tear.len);
   explode=tear.from+(tear.to-tear.from)*tear.t;$("explode").value=Math.round(explode*100);
   Object.keys(groups).forEach(function(id){place(groups[id],explode)});inside.spread(explode);
-  if(tear.t>=1){var end=tear.to;tear=null;explode=end;refresh();if(!end){studio(false);ctl.autoRotate=false}tearLabel()}
+  if(tear.t>=1){var end=tear.to;tear=null;explode=end;ctl.autoRotate=false;refresh();if(!end)studio(false);tearLabel()}
 }
 ctl.addEventListener("start",function(){ctl.autoRotate=false});
 $("bReset").onclick=api.reset;

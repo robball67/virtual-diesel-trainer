@@ -20,134 +20,228 @@ from kit import *  # noqa: E402,F403
 OUT = os.path.join(ROOT, "assets", "engine.glb")
 SAVE_BLEND = os.path.join(ROOT, "blender", "engine.blend")
 
+# The block, gear housing, head and sump follow the exploded views in the Volvo Penta parts
+# catalogue 7744450 (groups 21 and 22, D2-60F) and the workshop manual's timing gear pages.
+# The 140 mm cylinder spacing is the trainer's own; it is wider than the real engine.
+CAM = (.306, -.0815)                                               # y, z of the camshaft, straight above ...
+IDLER = (.20, -.0781)                                              # ... the idler gear, which sits beside the crank
+BOLTX = (-.28, -.14, 0, .14, .28)
+PUMP = (.215, -.16)                                                # sea water pump, on the gear housing
+
 # ===================== block =====================
 P = "block"
 
 
 def block_core():
-    box(P, "GREEN", (0, .375, 0), (.60, .15, .272))                # upper block (cylinder jackets)
-    box(P, "GREEN", (0, .235, 0), (.60, .15, .284))                # crankcase
-    box(P, "GREEN", (0, .162, 0), (.62, .025, .30))                # sump rail
-    box(P, "GREEN", (0, .438, 0), (.604, .018, .282))              # deck
-    box(P, "GREEN", (-.315, .285, 0), (.03, .27, .25))             # front plate
+    prism_x(P, "GREEN", [(.447, -.139), (.447, .139), (.425, .139), (.418, .124), (.335, .124), (.292, .145), (.15, .145),
+                         (.15, -.145), (.292, -.145), (.335, -.124), (.418, -.124), (.425, -.139)], 0, .60)
+    prism_x(P, "GREEN", [(.447, -.137), (.447, .137), (.32, .152), (.15, .152), (.15, -.152), (.285, -.152), (.31, -.126)], -.293, .014)
+    prism_x(P, "GREEN", [(.40, -.13), (.40, .13), (.30, .158), (.15, .158), (.15, -.158), (.30, -.158)], .293, .014)
     for sd in (1, -1):
-        for x in XS:                                                # core plug bosses
-            cyl(P, "GREEN", (x, .38, sd * .139), .021, .008, "z", 48)
-        for x in (-.14, 0, .14):                                    # ribs between cylinders
-            box(P, "GREEN", (x, .30, sd * .142), (.014, .24, .02))
-        box(P, "GREEN", (0, .19, sd * .144), (.58, .012, .01))      # main bearing rail
-    box(P, "GREEN", (-.296, .362, -.141), (.112, .148, .14))       # gear case under the model plate
-    for y in (.221, .286, .402):
-        box(P, "GREEN", (-.163, y, -.152), (.165, .009, .028))
+        for x in BOLTX[1:-1]:                                       # head bolt columns
+            cyl(P, "GREEN", (x, .38, sd * .125), .0145, .11, "y", 32)
+        cyl(P, "GREEN", (0, .262, sd * .1445), .0115, .575, "x", 32)  # oil gallery along the crankcase
+        box(P, "GREEN", (0, .156, sd * .147), (.60, .012, .014))     # sump rail
+        for x in (-.235, -.095, .045, .185):                        # pairs of bosses at the bearing supports
+            for y in (.226, .180):
+                cyl(P, "GREEN", (x, y, sd * .148), .0125, .014, "z", 32)
+            box(P, "GREEN", (x, .203, sd * .147), (.010, .046, .010))
+        for x in (-.165, -.025, .115, .245):
+            cyl(P, "GREEN", (x, .205, sd * .147), .016, .012, "z", 40)
+    for x in XS:                                                    # core plug bosses, exhaust side
+        cyl(P, "GREEN", (x, .375, .126), .021, .008, "z", 48)
+    box(P, "GREEN", (.075, .362, -.126), (.11, .082, .022))         # tappet gallery bulge
+    # injection pump seat: a shelf on a gusset, open into the camshaft gallery
+    prism_x(P, "GREEN", [(.372, -.12), (.352, -.150), (.302, -.152), (.302, -.230), (.288, -.230), (.225, -.144), (.225, -.12)], -.161, .21)
+    prism_x(P, "GREEN", [(.27, -.14), (.27, -.198), (.235, -.198), (.17, -.14)], .286, .022)      # rear wing with its bolts
+    cyl(P, "GREEN", (.02, .204, -.143), .049, .022, "z", 64)         # oil filter and cooler seat
+    for y in (.302, .336):                                          # alternator bracket bars
+        cyl(P, "GREEN", (-.262, y, .143), .0105, .06, "z", 32)
 
 
-BLOCK = fuse(P, "GREEN", .005, block_core)
+BLOCK = fuse(P, "GREEN", .003, block_core, 2)
 
 
 def block_pockets():
     for x in XS:
         cyl(P, "CAST", (x, .37, 0), .0424, .20, "y", 64)            # cylinder bores
         box(P, "CAST", (x, .215, 0), (.108, .19, .216))             # crank chamber under each bore
+        for dx in (-.022, .022):                                    # pushrod holes
+            cyl(P, "CAST", (x + dx, .39, -.0815), .0085, .15, "y", 20)
     cyl(P, "CAST", (0, .20, 0), .0365, .70, "x", 48)                # main bearing line
-    box(P, "CAST", (0, .16, 0), (.70, .08, .073))                   # open below, where the bearing caps sit
-    cyl(P, "CAST", (0, .36, -.085), .0195, .57, "x", 32)            # camshaft tunnel
-    for y, z, r in [(.20, 0, .033), (.2751, -.0214, .055), (.36, -.085, .061)]:
-        cyl(P, "CAST", (-.309, y, z), r, .044, "x", 64)             # recess for the timing gears
+    box(P, "CAST", (0, .16, 0), (.53, .08, .073))                   # open below between the closed end walls
+    cyl(P, "CAST", (-.02, CAM[0], CAM[1]), .0195, .58, "x", 32)     # camshaft tunnel, closed at the back
+    box(P, "CAST", (-.161, .302, -.197), (.155, .036, .040))        # pump tappet opening
+    for x in BOLTX:
+        for z in (-.112, .112):
+            cyl(P, "CAST", (x, .44, z), .0058, .05, "y", 20)        # head bolt threads
+    for x in XS:                                                    # coolant passages in the deck
+        for z in (-.055, .055):
+            cyl(P, "CAST", (x + .062, .445, z), .0052, .02, "y", 16)
+        cyl(P, "CAST", (x, .445, .094), .0065, .02, "y", 16)
+    for sd in (1, -1):
+        for x in (-.235, -.095, .045, .185):
+            for y in (.226, .180):
+                cyl(P, "CAST", (x, y, sd * .155), .0062, .016, "z", 20)
+    for y in (.245, .205):
+        cyl(P, "CAST", (.286, y, -.185), .006, .05, "x", 20)
 
 
 cut(BLOCK, "CAST", block_pockets)
-for poly in BLOCK.data.polygons:                                    # machined deck face
-    if poly.normal.z > .99 and (BLOCK.matrix_world @ poly.center).z > .445:
+for poly in BLOCK.data.polygons:                                    # machined faces: deck and pump seat
+    c, n = BLOCK.matrix_world @ poly.center, poly.normal
+    if (n.z > .99 and c.z > .445) or (n.z > .99 and abs(c.z - .302) < .001 and c.y > .15):
         poly.material_index = BLOCK.data.materials.find("CAST")
-for sd in (1, -1):
-    for x in XS:
-        cyl(P, "STEEL", (x, .38, sd * .1435), .0155, .003, "z", bevel=.001)
-    for x in (-.28, -.14, 0, .14, .28):
-        hexb(P, "STEEL", (x, .175, sd * .147), .0075, .008, "z")
+for x in XS:                                                        # core plugs
+    cyl(P, "STEEL", (x, .375, .1305), .0155, .003, "z", bevel=.001)
+for x in (-.165, -.025, .115, .245):
+    for sd in (1, -1):
+        if not (sd < 0 and x == -.025):                             # hidden under the oil filter seat
+            hexb(P, "STEEL", (x, .205, sd * .155), .0095, .007, "z")
+cyl(P, "STEEL", (-.302, IDLER[0], IDLER[1]), .006, .03, "x", 32, bevel=.001)   # idler gear stub
 
+cyl(P, "GREEN", (-.321, .432, .088), .0135, .046, "x", 40, bevel=.002)          # boss for the alternator strap bolt
 
-# the gear cover is a part of its own, so it can come away and show the timing gears
+# ===================== timing gear housing =====================
+# a hollow casting: the gears stand on the front of the block and turn inside it
 P = "timingcover"
+RIM = [(.428, -.032), (.428, -.108), (.400, -.152), (.300, -.152), (.262, -.206), (.168, -.206), (.168, -.128),
+       (.153, -.105), (.153, .040), (.180, .053), (.222, .053), (.258, .036), (.312, -.012), (.392, -.010)]
+SHELL = [(.420, -.040), (.420, -.104), (.394, -.144), (.290, -.144), (.200, -.140), (.163, -.112),
+         (.161, .034), (.184, .045), (.218, .045), (.250, .030), (.304, -.020), (.386, -.018)]
+HOLLOW = [(.413, -.046), (.413, -.101), (.390, -.137), (.290, -.137), (.200, -.134), (.169, -.108),
+          (.167, .029), (.186, .038), (.216, .038), (.246, .025), (.299, -.026), (.382, -.025)]
+STUDS = [(.420, -.042), (.420, -.098), (.390, -.143), (.290, -.146), (.160, -.098), (.160, -.030), (.163, .035),
+         (.243, .038), (.312, -.018), (.375, -.017)]
 
 
-def timing_cover():
-    box(P, "GREEN", (-.338, .292, 0), (.016, .285, .232))
-    cyl(P, "GREEN", (-.352, .20, 0), .046, .012, "x", 64)
-    for y, z, r in [(.375, -.082, .036), (.445, -.057, .017), (.232, -.093, .024), (.16, .086, .025), (.343, .035, .017)]:
-        cyl(P, "GREEN", (-.332, y, z), r, .022, "x", 48)
-    box(P, "GREEN", (-.332, .30, .052), (.015, .232, .016))
+def housing():
+    prism_x(P, "GREEN", RIM, -.307, .013)                           # flange against the block
+    prism_x(P, "GREEN", SHELL, -.324, .044)
+    box(P, "GREEN", (-.313, .358, -.158), (.074, .116, .106), .014)  # governor chamber, over the pump's control rod
+    cyl(P, "GREEN", (-.340, .20, 0), .043, .026, "x", 64)           # crankshaft seal boss
+    cyl(P, "GREEN", (-.340, IDLER[0], IDLER[1]), .033, .022, "x", 64)  # oil pump boss
+    cyl(P, "GREEN", (-.341, CAM[0] + .004, CAM[1]), .040, .016, "x", 64)
+    cyl(P, "GREEN", (-.311, PUMP[0], PUMP[1]), .044, .016, "x", 64)  # sea water pump seat
+    cyl(P, "GREEN", (-.313, .372, -.212), .024, .012, "z", 48)      # filler neck
+    for y, z in STUDS:
+        cyl(P, "GREEN", (-.323, y, z), .0105, .044, "x", 28)
+    for y in (.164, .173, .182):                                    # cooling ribs under the seal
+        box(P, "GREEN", (-.346, y, -.052), (.012, .0035, .05))
 
 
-fuse(P, "GREEN", .004, timing_cover)
-box(P, "GREENL", (-.348, .292, 0), (.008, .25, .2), .022)
-for y, z in [(.168, -.095), (.168, .095), (.23, -.105), (.23, .105), (.30, -.105), (.30, .105),
-             (.37, -.1), (.37, .1), (.418, -.07), (.418, .07)]:
-    hexb(P, "STEEL", (-.354, y, z), .0058, .007, "x")
-for y, z, r in [(.375, -.082, .036), (.445, -.057, .017), (.232, -.093, .024), (.16, .086, .025), (.343, .035, .017)]:
-    hexb(P, "GREENL", (-.346, y, z), .007, .01, "x")
+HOUSING = fuse(P, "GREEN", .0028, housing, 2)
+
+
+def housing_hollow():
+    prism_x(P, "CAST", HOLLOW, -.3165, .037)
+    box(P, "CAST", (-.313, .358, -.156), (.060, .100, .090))
+    cyl(P, "CAST", (-.34, .20, 0), .0175, .08, "x", 48)
+    cyl(P, "CAST", (-.31, PUMP[0], PUMP[1]), .034, .05, "x", 64)
+
+
+cut(HOUSING, "CAST", housing_hollow)
+torus(P, "BLACK", (-.353, .20, 0), .0225, .0035, "x")               # crankshaft seal
+for y, z in STUDS:
+    hexb(P, "STEEL", (-.3485, y, z), .0062, .007, "x")
+cyl(P, "BLACK", (-.313, .372, -.222), .021, .010, "z", 48, bevel=.002)   # filler plug with its grip
+box(P, "BLACK", (-.313, .372, -.230), (.036, .009, .012), .003)
+hexb(P, "GREENL", (-.351, CAM[0] + .004, CAM[1]), .010, .008, "x")
+
+for y in (.318, .400):                                              # governor cover bolts
+    for z in (-.122, -.196):
+        hexb(P, "STEEL", (-.3515, y, z), .0058, .006, "x")
 
 # ===================== head =====================
 P = "head"
+COLS = (-.255, -.115, .025, .165)                                   # outer head bolts, in columns on the injector side
 
 
 def head_core():
-    box(P, "GREEN", (0, .50, 0), (.60, .10, .26))
-    box(P, "GREEN", (0, .454, 0), (.606, .008, .272))
-    box(P, "GREEN", (0, .505, -.15), (.42, .055, .045))             # intake manifold
-    box(P, "GREEN", (-.02, .505, -.18), (.05, .04, .05))
+    box(P, "GREEN", (0, .4995, 0), (.60, .099, .25))
+    box(P, "GREEN", (0, .4575, 0), (.604, .015, .272))              # joint face flange
+    for x in COLS:
+        cyl(P, "GREEN", (x, .482, -.128), .0165, .062, "y", 32)
     for x in XS:
-        cyl(P, "GREEN", (x, .505, -.132), .022, .03, "z", 48)       # runners into the head
+        cyl(P, "GREEN", (x, .515, -.118), .0225, .076, "y", 40)     # injector pockets
+        box(P, "GREEN", (x, .500, .128), (.074, .058, .014))        # exhaust port pads
+        for dx in (-.022, .022):
+            cyl(P, "GREEN", (x + dx, .552, .012), .0125, .012, "y", 32)   # valve guides and spring seats
+    for x in (-.182, -.042, .098):
+        cyl(P, "GREEN", (x, .490, -.126), .0205, .010, "z", 40)     # core plug bosses
     for px, pz in ((-.305, -.06), (.305, 0)):                       # lifting eye plates
         box(P, "GREEN", (px, .53, pz), (.01, .07, .05))
 
 
-HEAD = fuse(P, "GREEN", .005, head_core)
-for poly in HEAD.data.polygons:                                     # machined top, under the valve cover
-    if poly.normal.z > .99 and .549 < (HEAD.matrix_world @ poly.center).z < .551 and poly.area > .01:
-        if "CAST" not in HEAD.data.materials:
-            HEAD.data.materials.append(MATS["CAST"])
+HEAD = fuse(P, "GREEN", .0035, head_core, 2)
+
+
+def head_pockets():
+    for x in XS:
+        for dx in (-.022, .022):
+            cyl(P, "CAST", (x + dx, .52, .012), .0037, .12, "y", 16)      # valve stems
+            cyl(P, "CAST", (x + dx, .50, -.0755), .0085, .14, "y", 20)    # pushrods
+        box(P, "CAST", (x, .545, .078), (.056, .03, .026))          # inlet ports in the top face
+        cyl(P, "CAST", (x, .500, .130), .0165, .03, "z", 40)        # exhaust ports
+        cyl(P, "CAST", (x, .55, -.120), .0095, .03, "y", 24)        # injector bores
+
+
+cut(HEAD, "CAST", head_pockets)
+for poly in HEAD.data.polygons:                                     # machined faces
+    c, n = HEAD.matrix_world @ poly.center, poly.normal
+    if (n.z > .99 and .5485 < c.z < .5495) or (n.y < -.99 and c.y < -.134):
         poly.material_index = HEAD.data.materials.find("CAST")
-box(P, "GREENL", (0, .48, -.168), (.44, .008, .014), .003)
-for x in (-.14, 0, .14):
-    hexb(P, "STEEL", (x, .52, -.176), .0055, .006, "z")
+for x in COLS:
+    cyl(P, "STEEL", (x, .514, -.128), .0115, .002, "y", 32)
+    hexb(P, "STEEL", (x, .519, -.128), .0092, .009)
+for x in (-.182, -.042, .098):
+    cyl(P, "STEEL", (x, .490, -.1315), .0150, .003, "z", bevel=.001)
 for px, pz in ((-.305, -.06), (.305, 0)):
     torus(P, "GREEN", (px, .58, pz), .017, .005, "x")
     sx = -1 if px < 0 else 1
     for dz in (-.015, .015):
         hexb(P, "STEEL", (px + sx * .007, .51, pz + dz), .0055, .006, "x")
 for x in XS:                                                        # glow plugs
-    hexb(P, "STEEL", (x, .463, -.134), .0065, .008, "z")
-    cyl(P, "STEEL", (x, .463, -.143), .0038, .012, "z", verts=16)
-    hexb(P, "BRASS", (x, .463, -.151), .0045, .004, "z")
-wire(P, "COPPER", [(-.21, .463, -.153), (-.07, .463, -.153), (-.035, .462, -.154), (-.02, .445, -.154),
-                   (.055, .445, -.154), (.068, .462, -.154), (.07, .463, -.153), (.21, .463, -.153)], .0018)
+    hexb(P, "STEEL", (x, .470, -.143), .0065, .010, "z")
+    cyl(P, "STEEL", (x, .470, -.151), .0038, .012, "z", verts=16)
+    hexb(P, "BRASS", (x, .470, -.159), .0045, .004, "z")
+wire(P, "COPPER", [(-.21, .470, -.161), (-.14, .467, -.161), (-.07, .470, -.161), (0, .467, -.161),
+                   (.07, .470, -.161), (.14, .467, -.161), (.21, .470, -.161)], .0018)
 
 # ===================== sump =====================
 P = "sump"
-
-
-def sump_core():
-    box(P, "GREEN", (0, .14, 0), (.58, .03, .27))
-    box(P, "GREEN", (0, .085, 0), (.54, .10, .23), taper=.9)
-    box(P, "GREEN", (0, .032, 0), (.50, .03, .20))
-    for x in (-.18, -.06, .06, .18):
-        for sd in (1, -1):
-            box(P, "GREEN", (x, .085, sd * .112), (.012, .085, .014))
-
-
-SUMP = fuse(P, "GREEN", .006, sump_core)
+box(P, "GREEN", (0, .043, 0), (.545, .196, .208), .020, taper=.93)
+TUB = PIECES[P][-1]
 
 
 def sump_pocket():
-    box(P, "GREEN", (0, .105, 0), (.50, .13, .19))
+    box(P, "CAST", (0, .075, 0), (.520, .230, .176))
+    box(P, "GREEN", (.262, -.052, 0), (.11, .034, .30))             # the floor steps up at the flywheel end
 
 
-cut(SUMP, "GREEN", sump_pocket)
-box(P, "OIL", (0, .072, 0), (.498, .004, .188), .001)              # oil level
-hexb(P, "STEEL", (-.2, .012, 0), .014, .016)
-for i in range(12):
+cut(TUB, "CAST", sump_pocket)
+
+
+def sump_rim():
+    box(P, "GREEN", (0, .1455, 0), (.60, .007, .292))
+
+
+RIMO = fuse(P, "GREEN", .002, sump_rim, 2)
+cut(RIMO, "GREEN", lambda: box(P, "GREEN", (0, .145, 0), (.526, .03, .184)))
+box(P, "CAST", (0, .1498, .1185), (.594, .0016, .052), .0004)       # joint face
+box(P, "CAST", (0, .1498, -.1185), (.594, .0016, .052), .0004)
+for i in range(11):
     for sd in (1, -1):
-        hexb(P, "STEEL", (-.26 + i * .0473, .158, sd * .12), .006, .006)
+        hexb(P, "STEEL", (-.275 + i * .055, .1385, sd * .125), .0062, .007)
+for sx in (1, -1):
+    for z in (-.075, 0, .075):
+        hexb(P, "STEEL", (sx * .286, .1385, z), .0062, .007)
+box(P, "OIL", (0, .020, 0), (.517, .004, .172), .001)              # oil level
+hexb(P, "STEEL", (-.276, -.020, .055), .012, .012, "x")             # drain plug
+cyl(P, "STEEL", (.16, -.012, -.103), .010, .016, "z", 32, bevel=.001)     # banjo of the oil suction pipe
+hexb(P, "STEEL", (.16, -.012, -.114), .009, .008, "z")
+wire(P, "GREEN", [(.16, -.012, -.108), (.166, .03, -.142), (.172, .11, -.172), (.172, .235, -.174)], .0055)
+cyl(P, "BLACK", (.172, .245, -.174), .008, .034, "y", 24, bevel=.003)
 
 # ===================== valve cover =====================
 P = "rocker"
@@ -279,7 +373,7 @@ cyl(P, "STEEL", (-.348, AY, AZ_), .027, .02, "x", 48, bevel=.002)     # fan hub
 cyl(P, "CAST", (-.379, AY, AZ_), .024, .057, "x", 48, bevel=.002)     # shaft nose through the pulley
 torus(P, "STEEL", (-.408, AY, AZ_), .024, .003, "x")
 cyl(P, "BLACK", (-.408, AY, AZ_), .021, .002, "x", 48)
-box(P, "GREEN", (-.33, .287, .16), (.03, .03, .09), .008)              # bracket from the block to the pivot
+box(P, "GREEN", (-.318, .287, .157), (.050, .03, .10), .008)              # bracket from the block to the pivot
 
 # ===================== turbo =====================
 P = "turbo"

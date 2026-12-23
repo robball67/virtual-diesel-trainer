@@ -25,25 +25,6 @@ ROD = .15
 THROW = [1, -1, -1, 1]
 
 
-def prism_x(part, mat, pts, x, w, bevel=0.0):
-    """flat outline pts = [(y, z)] pushed out along the trainer X axis, w thick, centred at x."""
-    bm = bmesh.new()
-    a = [bm.verts.new((x - w / 2, -z, y)) for y, z in pts]
-    b = [bm.verts.new((x + w / 2, -z, y)) for y, z in pts]
-    n = len(pts)
-    bm.faces.new(a)
-    bm.faces.new(b[::-1])
-    for i in range(n):
-        bm.faces.new((a[i], b[i], b[(i + 1) % n], a[(i + 1) % n]))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    me = bpy.data.meshes.new("prism")
-    bm.to_mesh(me)
-    bm.free()
-    o = bpy.data.objects.new("prism", me)
-    col.objects.link(o)
-    return finish(o, part, mat, bevel, 2)
-
-
 def lathe_y(part, mat, prof, steps=72, arc=TAU):
     """solid of revolution about the trainer Y axis; prof = [(r, y)], closed. arc < a full turn leaves a gap."""
     full = arc > TAU - 1e-6
@@ -319,7 +300,7 @@ for x in XS:                                                                   #
 P = "strainer"
 lathe = lathe_y(P, "CAST", [(0, .009), (.012, .012), (.030, .006), (.034, .002), (.034, 0), (0, 0)], 40)
 torus(P, "STEEL", (0, 0, 0), .0335, .0018)
-wire(P, "STEEL", [(0, .010, 0), (0, .034, -.004), (-.07, .052, -.05), (-.17, .058, -.078), (-.215, .078, -.082)], .0068)
-box(P, "STEEL", (-.215, .080, -.082), (.036, .006, .026), .001)
+wire(P, "STEEL", [(0, .010, 0), (0, .060, -.004), (-.06, .105, -.05), (-.16, .118, -.078), (-.205, .143, -.082)], .0068)
+box(P, "STEEL", (-.205, .145, -.082), (.036, .006, .026), .001)
 
 export(OUT)

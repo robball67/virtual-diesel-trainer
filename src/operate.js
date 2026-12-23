@@ -10,7 +10,7 @@ var BEFORE=[
   ["Check the engine oil level","dipstick","Between MIN and MAX on the dipstick."],
   ["Check the saildrive oil level","sdip","Between the marks on the S-drive dipstick."],
   ["Check the coolant level","heatex","Check it cold, at the filler on the heat exchanger."],
-  ["Open the sea cock","seacock","Raw water must reach the pump, or the impeller burns out within seconds."],
+  ["Open the sea cock","seacock","Sea water must reach the pump, or the impeller burns out within seconds."],
   ["Open the fuel tap",null,"And check there is enough fuel for the trip."],
   ["Switch the main switch on","battery","Never switch it off while the engine runs. The alternator and electronics can be damaged."],
   ["Run the engine bay fan, where fitted",null,"At least four minutes before starting."]
@@ -58,7 +58,7 @@ var TIPS=[
   "Sailing with a folding propeller: put the lever in astern so the blades stay folded.",
   "Sailing with a fixed propeller: lever in neutral or astern. Every 4 hours of sailing, run the engine for 5 minutes in neutral.",
   "Left in the water and not used: run it up to working temperature at least once a fortnight. Laid up for two months or more: inhibit it for storage.",
-  "Below +5 °C an engine or engine bay heater cuts cold-start smoke. If the bay can freeze, drain the raw water system."
+  "Below +5 °C an engine or engine bay heater cuts cold-start smoke. If the bay can freeze, drain the sea water system."
 ];
 
 var ctx,cur=0,timers={idle:0,cruise:0,cool:0},ticks={},last=0,shown=false,marked=false;
