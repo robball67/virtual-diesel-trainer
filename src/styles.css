@@ -632,5 +632,5 @@ body.phone:not(.view-more) .stagewrap.studio .stageFoot{display:none}
 /* many labels at once: smaller, so every visible part can keep its name */
 #leaders.many button,body.phone #leaders.many button{font-size:11.5px;padding:3px 7px}
 .aka{margin:-6px 0 0;color:var(--muted)}
-.pnums li{display:flex;justify-content:space-between;gap:12px;padding:7px 2px;border-bottom:1px solid var(--line)}
+.pnums li,body.phone .pnums li{display:flex;flex-direction:row;align-items:center;min-height:0;justify-content:space-between;gap:12px;padding:7px 2px;border-bottom:1px solid var(--line)}
 .pnums code{font-variant-numeric:tabular-nums}

@@ -10,7 +10,7 @@ export const SCEN=[
  {c:3,sym:1,part:"injpump",fx:{noFire:true},find:{injpump:"The stop control is pulled out. Fuel is cut."},
   why:"With the stop control out the injection pump delivers no fuel. The engine cranks normally and never fires.",
   fix:"Push the stop control fully in and try again."},
- {c:5,sym:2,part:"fuelpump",fx:{stallAfter:4},find:{fuelpump:"The hand primer gives no resistance. No fuel reaches the filter.",fuelfilter:"The filter bowl is dry."},
+ {c:5,sym:2,part:"fuelpump",fx:{stallAfter:4},find:{fuelpump:"No fuel comes out of the feed pump as the engine turns. The filter gets none.",fuelfilter:"The filter bowl is dry."},
   why:"A little fuel left in the lines lets the engine fire, then it runs dry and stops.",
   fix:"Check the tank and fuel valve, refill, then bleed the system."},
  {c:7,sym:3,part:"fuelfilter",fx:{hard:3.5,rough:0.6},find:{fuelfilter:"The bleed screw releases frothy fuel with air bubbles."},

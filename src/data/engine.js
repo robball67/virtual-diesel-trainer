@@ -28,7 +28,7 @@ export const PARTS={
   airfilter:{n:"Air filter and air intake",s:"air",m:"12",d:"Cleans intake air. A blocked filter starves the engine and makes black smoke."},
   injpump:{n:"Injection pump and stop control",s:"fuel",m:"20",d:"Meters high-pressure fuel to each injector. The throttle lever and stop solenoid act on it."},
   injectors:{n:"Injectors",s:"fuel",d:"Spray fuel into each cylinder. Service is workshop work."},
-  fuelfilter:{n:"Fuel filters and hand primer",s:"fuel",m:"19",d:"The pre-filter traps water and dirt, the fine filter protects the injection pump. The hand pump is used to bleed air after a filter change."},
+  fuelfilter:{n:"Fuel filters and hand primer",s:"fuel",m:"19",d:"The pre-filter traps water and dirt, the fine filter protects the injection pump. The black button on top of the filter head is the hand primer. Press it to pump fuel through and bleed the air after a filter change."},
   fuelpump:{n:"Feed pump",s:"fuel",m:"17",d:"Lifts fuel from the tank to the filters and injection pump."},
   oilfilter:{n:"Oil filter",s:"oil",m:"18",d:"Spin-on filter. Replaced at every oil change."},
   dipstick:{n:"Oil dipstick, engine",s:"oil",m:"13",d:"Level must sit between the two marks. Too high is as harmful as too low."},

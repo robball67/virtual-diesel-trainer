@@ -2,7 +2,7 @@
 
 Positions are written in the trainer's axes: +X aft, +Y up, +Z alternator side."""
 import math, os, bpy, bmesh
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 XS = [-0.21, -0.07, 0.07, 0.21]
@@ -169,6 +169,33 @@ def lathe_x(part, mat, cy, prof, steps=96, cz=0.0):
     o = bpy.data.objects.new("lathe", me)
     col.objects.link(o)
     return finish(o, part, mat)
+
+
+def turned(part, mat, base, axis, prof, steps=64):
+    """solid of revolution about any line: prof = [(distance along axis from base, radius)], from the axis out and back."""
+    bm = bmesh.new()
+    vs = [bm.verts.new((r, 0, h)) for h, r in prof]
+    es = [bm.edges.new((vs[i], vs[i + 1])) for i in range(len(vs) - 1)]
+    bmesh.ops.spin(bm, geom=vs + es, cent=(0, 0, 0), axis=(0, 0, 1), angle=2 * math.pi, steps=steps, use_merge=True)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-6)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if bm.calc_volume(signed=True) < 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    bm.transform(Matrix.Translation(B(base)) @ Vector(B(axis)).to_track_quat("Z", "Y").to_matrix().to_4x4())
+    me = bpy.data.meshes.new("turned")
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new("turned", me)
+    col.objects.link(o)
+    return finish(o, part, mat)
+
+
+def clip(part, c, r, axis="y"):
+    """worm-drive hose clip: a flat band with its screw housing."""
+    cyl(part, "STEEL", c, r, .009, axis, 40, bevel=.0008)
+    d = {"y": (c[0], c[1], c[2] - r - .002), "x": (c[0], c[1], c[2] - r - .002), "z": (c[0] + r + .002, c[1], c[2])}[axis]
+    box(part, "STEEL", d, (.013, .011, .010), .002)
 
 
 def prism_x(part, mat, pts, x, w, bevel=0.0):

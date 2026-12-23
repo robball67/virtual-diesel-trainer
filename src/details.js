@@ -117,7 +117,7 @@ export function buildDetails(kit){
   for(let k=0;k<4;k++){
     const x=-.174+k*.026;
     box(relay,BLACK,[x,.422,.286],[.021,.027,.036]);
-    hose(relay,[[x,.414,.286],[x,.382,.28],[-.118+.006*k,.344,.265],[-.094+.006*k,.22,.255],[.155,.19,.221]],.0033,[RED,BLACK,YEL,BLACK][k]);
+    hose(relay,[[x,.414,.286],[x,.382,.28],[-.118+.006*k,.344,.265],[-.094+.006*k,.22,.255],[.05,.196,.256],[.113,.236,.246],[.142,.262+.004*k,.214]],.0033,[RED,BLACK,YEL,BLACK][k]);
   }
   hose(starter,[[.17,.313,.205],[.16,.28,.254],[.147,.166,.235],[.02,.151,.227],[-.06,.19,.201]],.009,RED);
   // Turbine and compressor are transverse at the flywheel end.
@@ -217,8 +217,6 @@ export function buildDetails(kit){
   disc(ff,GREEN,[.02,.503,-.225],.041,.032);
   ring(ff,[.02,.517,-.225],.036,.004,GREENL,Y);
   for(const n of ['ffOld','ffNew']){
-    disc(OJ[n].g,WHITE,[0,-.01,0],.041,.096);
-    disc(OJ[n].g,STEEL,[0,.037,0],.042,.005);
     label(OJ[n].g,[0,-.009,-.0413],.047,.023,'FUEL',[0,Math.PI,0],'#f7f7ef','#2e4441');
   }
   for(const n of ['ofOld','ofNew']){
@@ -349,7 +347,7 @@ export function installViews({T,cam,renderer,scene,ctl,stage,groups,PARTS,SYS,ap
   };
   const points={
     heatex:[-.083,.574,.264],alternator:[-.31,.36,.258],driveupper:[.53,.25,.1],prop:[.767,-.3,.034],circpump:[-.392,.47,0],rawpump:[-.4,.215,-.16],
-    injectors:[-.132,.538,-.228],injpump:[-.174,.37,-.219],fuelfilter:[.021,.41,-.263],oilfilter:[.02,.204,-.256],
+    injectors:[-.132,.538,-.228],injpump:[-.174,.37,-.219],fuelfilter:[.021,.41,-.303],oilfilter:[.02,.204,-.256],
     oilfill:[-.158,.663,-.026],turbo:[.372,.616,.148],airfilter:[.368,.585,-.19],exhaust:[.443,.463,.268],breather:[-.044,.638,.022],
     sdip:[.472,.423,-.061],leg:[.494,-.128,.047],selector:[.544,.405,.136],anode:[.614,-.3,.052],ropecutter:[.655,-.29,.05],
     belt:[-.37,.326,.145],battery:[-.44,.1,.5],seacock:[.51,.218,.15],dipstick:[-.06,.495,-.2],governor:[-.21,.321,-.263],
