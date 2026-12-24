@@ -338,7 +338,7 @@ export function installViews({T,cam,renderer,scene,ctl,stage,groups,PARTS,SYS,ap
     Prop:[[.751,-.30,0],[.34,.24,1],.75,.62,['anode','ropecutter','prop']]
   };
   const points={
-    heatex:[-.083,.574,.264],alternator:[-.31,.36,.258],driveupper:[.53,.25,.1],prop:[.767,-.3,.034],circpump:[-.392,.47,0],rawpump:[-.4,.215,-.16],
+    thermostat:[.068,.44,.27],heatex:[-.083,.574,.264],alternator:[-.31,.36,.258],driveupper:[.53,.25,.1],prop:[.767,-.3,.034],circpump:[-.392,.47,0],rawpump:[-.4,.215,-.16],
     injectors:[-.132,.538,-.228],injpump:[-.174,.37,-.219],fuelfilter:[.021,.41,-.303],oilfilter:[.02,.204,-.294],oilcooler:[.02,.236,-.177],aircooler:[.338,.433,.137],mounts:[-.22,.1,.258],rawhose:[.1,.3465,.252],
     oilfill:[-.158,.663,-.026],turbo:[.372,.616,.148],airfilter:[.368,.585,-.19],exhaust:[.443,.463,.268],breather:[-.044,.638,.022],
     sdip:[.472,.423,-.061],leg:[.494,-.128,.047],selector:[.544,.405,.136],anode:[.614,-.3,.052],ropecutter:[.655,-.29,.05],
@@ -351,7 +351,7 @@ export function installViews({T,cam,renderer,scene,ctl,stage,groups,PARTS,SYS,ap
     injpump:'Injection pump',fuelfilter:'Fuel filter',oilfilter:'Oil filter',oilcooler:'Oil cooler',aircooler:'Charge air cooler',oilfill:'Oil filler cap',turbo:'Turbocharger',airfilter:'Air silencer and filter',exhaust:'Exhaust elbow',breather:'Breather pipe',
     sdip:'S-drive dipstick',leg:'Drive leg',selector:'Gear selector',anode:'Anode',ropecutter:'Rope cutter',timing:'Timing gears, oil pump',timingcover:'Timing gear casing',dipstick:'Oil dipstick',
     seacock:'Sea cock',sdrain:'S-drive oil drain',seal:'Hull seal',lower:'Lower gear housing',strainer:'Oil pickup',gasket:'Head gasket',boltA:'Bolt A',boltB:'Bolt B',boltC:'Bolt C',altstrap:'Adjusting strap',crankpulley:'Crank pulley'};
-  const dirs={rawpump:[-1,0,-.25],circpump:[-1,.18,.12],belt:[-1,.1,.17],crankpulley:[-1,.12,.12],driveupper:[.55,.6,1],selector:[.3,1,.3],sdip:[.7,1,-.5],seal:[1,.43,.45],sdrain:[.2,-1,.4],prop:[.5,.1,1],breather:[0,1,.2],oilfill:[0,1,.05],rocker:[0,1,0],injectors:[-.13,.7,-1],turbo:[.65,.85,.31],flywheel:[.28,.05,1],sump:[-.25,-1,.5],airfilter:[.7,.65,-1],anode:[0,.1,1],ropecutter:[0,.12,1],governor:[0,0,-1],fuelpump:[.2,.15,-1],oilfilter:[.04,-.1,-1],oilcooler:[.35,.35,-1],aircooler:[.1,.02,1],mounts:[-.5,.1,1],fuelfilter:[.08,.15,-1],seacock:[.5,.75,1],battery:[-.6,.6,1]};
+  const dirs={thermostat:[.12,.08,1],rawpump:[-1,0,-.25],circpump:[-1,.18,.12],belt:[-1,.1,.17],crankpulley:[-1,.12,.12],driveupper:[.55,.6,1],selector:[.3,1,.3],sdip:[.7,1,-.5],seal:[1,.43,.45],sdrain:[.2,-1,.4],prop:[.5,.1,1],breather:[0,1,.2],oilfill:[0,1,.05],rocker:[0,1,0],injectors:[-.13,.7,-1],turbo:[.65,.85,.31],flywheel:[.28,.05,1],sump:[-.25,-1,.5],airfilter:[.7,.65,-1],anode:[0,.1,1],ropecutter:[0,.12,1],governor:[0,0,-1],fuelpump:[.2,.15,-1],oilfilter:[.04,-.1,-1],oilcooler:[.35,.35,-1],aircooler:[.1,.02,1],mounts:[-.5,.1,1],fuelfilter:[.08,.15,-1],seacock:[.5,.75,1],battery:[-.6,.6,1]};
   let current='Assembly',overlay=true,near=false;
   const tags=createLabels({T,cam,stage,groups,PARTS,SYS,renderer,scene,state,target,text:id=>short[id]||PARTS[id].n,
     pick:id=>state().selected===id?api.zoomPart(id):api.select(id)});
@@ -386,7 +386,7 @@ export function installViews({T,cam,renderer,scene,ctl,stage,groups,PARTS,SYS,ap
     const minus=['fuel','oil'].includes(PARTS[id].s),d=dirs[id]||(minus?[-.27,.25,-1]:[-.32,.31,1]);
     if(id==='shafts'||INNER[id]&&!state().explode)seeThrough();
     if(close){
-      const width=({prop:.65,leg:.69,shafts:.85,belt:.6,governor:.51,rawpump:.34,injectors:.69,driveupper:.48,dipstick:.38,breather:.31,starter:.41,relaybox:.36,exhaust:.64,oilfilter:.34,oilcooler:.3,fuelfilter:.37,battery:.5,oilfill:.27,airfilter:.49,turbo:.45,alternator:.37,heatex:.75,injpump:.48,ropecutter:.29,sdip:.29,selector:.42,seacock:.32})[id]||Math.max(.31,Math.min(.97,sz.length()*1.33));
+      const width=({thermostat:.34,prop:.65,leg:.69,shafts:.85,belt:.6,governor:.51,rawpump:.34,injectors:.69,driveupper:.48,dipstick:.38,breather:.31,starter:.41,relaybox:.36,exhaust:.64,oilfilter:.34,oilcooler:.3,fuelfilter:.37,battery:.5,oilfill:.27,airfilter:.49,turbo:.45,alternator:.37,heatex:.75,injpump:.48,ropecutter:.29,sdip:.29,selector:.42,seacock:.32})[id]||Math.max(.31,Math.min(.97,sz.length()*1.33));
       frame(p,d,width,width);near=true;mark('');
     }else{
       const offset=cam.position.clone().sub(ctl.target);

@@ -46,7 +46,7 @@ export const SCEN=[
  {c:22,sym:12,part:"rawpump",fx:{tempSS:120,tempRate:0.06,exhWater:false},find:{rawpump:"Impeller vanes are torn off and pieces are missing.",exhaust:"No cooling water leaves the exhaust."},
   why:"The pump can no longer move water even though the strainer is clear.",
   fix:"Replace the impeller and find the missing vane pieces, which can block the heat exchanger."},
- {c:23,sym:12,part:"thermostat",fx:{tempSS:119,tempRate:0.07},find:{thermostat:"The housing stays cool while the engine is hot. It is stuck closed."},
+ {c:23,sym:12,part:"thermostat",fx:{tempSS:119,tempRate:0.07},find:{thermostat:"The thermostat cover stays cool while the engine is hot. It is stuck closed."},
   why:"With the thermostat shut, hot coolant never reaches the heat exchanger. Water flow at the exhaust was normal.",
   fix:"Replace the thermostat."},
  {c:15,sym:11,part:"dipstick",fx:{oilK:0.3},find:{dipstick:"The oil is well below MIN."},

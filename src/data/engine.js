@@ -21,7 +21,7 @@ export const PARTS={
   alternator:{n:"Alternator",s:"elec",m:"6",d:"Charges the batteries when the engine runs. Belt-driven from the crankshaft."},
   belt:{n:"Drive belt",s:"elec",d:"Drives the alternator and circulation pump. A slipping belt causes both low charge and overheating."},
   heatex:{n:"Heat exchanger and coolant filling",s:"coolant",m:"1, 3",d:"Sea water passes through tubes and cools the engine coolant. The pressure cap on top is where coolant level is checked, only with the engine cold."},
-  thermostat:{n:"Thermostat",s:"coolant",d:"Holds coolant in the engine until it reaches working temperature, then opens to the heat exchanger."},
+  thermostat:{n:"Thermostat",s:"coolant",d:"Holds coolant in the engine until it reaches working temperature, then opens to the heat exchanger. It sits in the side of the heat exchanger, behind a small cover held by two screws."},
   turbo:{n:"Turbocharger",s:"air",m:"5",d:"Exhaust-driven compressor that pushes more air into the cylinders."},
   exhaust:{n:"Exhaust elbow and hose",s:"air",d:"Sea water is injected here to cool the exhaust before it enters the rubber hose."},
   aircooler:{n:"Charge air cooler",s:"air",m:"4",d:"Cools the air after the turbocharger compresses it, so more air fits in each cylinder. Item 4 in the manual illustration."},

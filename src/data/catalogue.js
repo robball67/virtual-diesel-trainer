@@ -30,7 +30,7 @@ export const CATALOGUE = {
   turbo: {sec: "Turbo, Induction and Exhaust Manifold", pn: [["3801341", "turbocharger"]]},
   exhaust: {n: "Exhaust elbow and hose", aka: "mixing elbow", sec: "Turbo, Induction and Exhaust Manifold", pn: [["3584413", "exhaust pipe elbow"]]},
   heatex: {n: "Heat exchanger and coolant tank", sec: "Heat Exchanger", pn: [["22898286", "heat exchanger"]]},
-  thermostat: {sec: "Heat Exchanger, Components", pn: [["888624", "thermostat"], ["3586514", "O-ring"]]},
+  thermostat: {sec: "Heat Exchanger, Components", pn: [["888624", "thermostat"], ["888622", "cover"], ["3586514", "O-ring"]]},
   circpump: {n: "Circulation pump", aka: "coolant pump", sec: "Water Pump", pn: [["21779581", "circulation pump"], ["22212494", "pulley"], ["21194527", "gasket"]]},
   aircooler: {n: "Charge air cooler", aka: "aftercooler or intercooler", sec: "Aftercooler", pn: [["22395943", "charge air cooler"], ["3581070", "O-ring"], ["949918", "drain tap"]]},
   rawpump: {n: "Sea water pump", aka: "raw water pump", sec: "Sea Water Pump, Components", pn: [["3583089", "sea water pump"], ["21951346", "impeller kit"], ["21951334", "cover screw kit"]]},
