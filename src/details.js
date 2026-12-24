@@ -62,7 +62,7 @@ export function buildDetails(kit){
   for(const x of [-.226,-.148]){
     disc(cover,GREENL,[x,.627,.047],.037,.006);ring(cover,[x,.631,.047],.036,.002,GREEN,Y);
   }
-  label(cover,[.114,.635,.048],.121,.042,'VOLVO PENTA   D2-60',Y,'#e8dfca','#383834');
+  label(cover,[.114,.6322,.040],.121,.042,'VOLVO PENTA   D2-60',Y,'#e8dfca','#383834');
   // Long cast tank, side badge and circular core plugs.
   box(ex,GREEN,[-.053,.522,.196],[.476,.154,.131],.018);
   box(ex,GREENL,[-.056,.576,.258],[.419,.063,.017],.006);
@@ -343,7 +343,7 @@ export function installViews({T,cam,renderer,scene,ctl,stage,groups,PARTS,SYS,ap
     oilfill:[-.158,.663,-.026],turbo:[.372,.616,.148],airfilter:[.368,.585,-.19],exhaust:[.443,.463,.268],breather:[-.044,.638,.022],
     sdip:[.548,.405,-.082],leg:[.494,-.128,.047],selector:[.544,.405,.136],anode:[.614,-.3,.052],ropecutter:[.655,-.29,.05],
     belt:[-.37,.326,.145],battery:[-.44,.1,.5],seacock:[.51,.218,.15],dipstick:[-.06,.495,-.2],governor:[-.21,.321,-.263],
-    relaybox:[-.122,.465,.297],fuelpump:[.142,.45,-.207],starter:[.223,.224,.21],shafts:[.5,-.04,0],rocker:[-.01,.605,0],
+    relaybox:[-.122,.465,.297],fuelpump:[.142,.45,-.207],starter:[.223,.224,.21],shafts:[.5,-.04,0],rocker:[.16,.632,-.02],rockercase:[-.14,.572,-.111],
     pistons:[0,.37,0],crankshaft:[0,.2,0],flydisc:[.33,.2,0],timing:[-.309,.28,-.03],camshaft:[0,.36,-.085],valves:[0,.55,0],gasket:[0,.45,0],strainer:[-.12,.07,-.04],timingcover:[-.35,.29,0]
   };
   /* Volvo's names, cut down to fit on a label */
@@ -351,7 +351,7 @@ export function installViews({T,cam,renderer,scene,ctl,stage,groups,PARTS,SYS,ap
     injpump:'Injection pump',fuelfilter:'Fuel filter',oilfilter:'Oil filter',oilcooler:'Oil cooler',aircooler:'Charge air cooler',oilfill:'Oil filler cap',turbo:'Turbocharger',airfilter:'Air silencer and filter',exhaust:'Exhaust elbow',breather:'Breather pipe',
     sdip:'S-drive dipstick',leg:'Drive leg',selector:'Gear selector',anode:'Anode',ropecutter:'Rope cutter',timing:'Timing gears, oil pump',timingcover:'Timing gear casing',dipstick:'Oil dipstick',
     seacock:'Sea cock',sdrain:'S-drive oil drain',seal:'Hull seal',lower:'Lower gear housing',strainer:'Oil pickup',gasket:'Head gasket',boltA:'Bolt A',boltB:'Bolt B',boltC:'Bolt C',altstrap:'Adjusting strap',crankpulley:'Crank pulley'};
-  const dirs={thermostat:[.12,.08,1],rawpump:[-1,0,-.25],circpump:[-1,.18,.12],belt:[-1,.1,.17],crankpulley:[-1,.12,.12],driveupper:[.55,.6,1],selector:[.3,1,.3],sdip:[.7,1,-.5],seal:[1,.43,.45],sdrain:[.2,-1,.4],prop:[.5,.1,1],breather:[0,1,.2],oilfill:[0,1,.05],rocker:[0,1,0],injectors:[-.13,.7,-1],turbo:[.65,.85,.31],flywheel:[.28,.05,1],sump:[-.25,-1,.5],airfilter:[.7,.65,-1],anode:[0,.1,1],ropecutter:[0,.12,1],governor:[0,0,-1],fuelpump:[.2,.15,-1],oilfilter:[.04,-.1,-1],oilcooler:[.35,.35,-1],aircooler:[.1,.02,1],mounts:[-.5,.1,1],fuelfilter:[.08,.15,-1],seacock:[.5,.75,1],battery:[-.6,.6,1]};
+  const dirs={rockercase:[-.45,.55,-1],thermostat:[.12,.08,1],rawpump:[-1,0,-.25],circpump:[-1,.18,.12],belt:[-1,.1,.17],crankpulley:[-1,.12,.12],driveupper:[.55,.6,1],selector:[.3,1,.3],sdip:[.7,1,-.5],seal:[1,.43,.45],sdrain:[.2,-1,.4],prop:[.5,.1,1],breather:[0,1,.2],oilfill:[0,1,.05],rocker:[0,1,0],injectors:[-.13,.7,-1],turbo:[.65,.85,.31],flywheel:[.28,.05,1],sump:[-.25,-1,.5],airfilter:[.7,.65,-1],anode:[0,.1,1],ropecutter:[0,.12,1],governor:[0,0,-1],fuelpump:[.2,.15,-1],oilfilter:[.04,-.1,-1],oilcooler:[.35,.35,-1],aircooler:[.1,.02,1],mounts:[-.5,.1,1],fuelfilter:[.08,.15,-1],seacock:[.5,.75,1],battery:[-.6,.6,1]};
   let current='Assembly',overlay=true,near=false;
   const tags=createLabels({T,cam,stage,groups,PARTS,SYS,renderer,scene,state,target,text:id=>short[id]||PARTS[id].n,
     pick:id=>state().selected===id?api.zoomPart(id):api.select(id)});

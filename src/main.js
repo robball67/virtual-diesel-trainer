@@ -632,7 +632,7 @@ var BRASS={c:"#c49b3f",r:0.3,m:0.92,f:"bronze"}, ZINC={c:"#b4bac0",r:0.5,m:0.65,
 var RED={c:"#c2382a",r:0.385,m:0.12}, BLUE={c:"#2a5db0",r:0.45,m:0}, GREY={c:"#7d858b",r:0.5,m:0.3};
 var HULL={c:"#eaeef1",r:0.22,m:0}, PALE={c:"#b9d3a8",r:0.5,m:0}, CLEAR={c:"#8fb4c4",r:0.25,m:0,f:"plain"};
 var rig=new T.Group();scene.add(rig);
-var groups={}, shells=["block","head","sump","rocker","flywheel","timingcover"], decor=[];
+var groups={}, shells=["block","head","sump","rockercase","rocker","flywheel","timingcover"], decor=[];
 /* painted parts get a thin clear lacquer layer on larger screens; phones keep the lighter shader */
 var LACQUER=window.innerWidth>=821;
 function mat(p,o){o=o||{};var f=finishFor(p),opt={color:lin(p.c).clone(),roughness:p.r,metalness:p.m,transparent:true},m;
@@ -686,6 +686,8 @@ add(g,rbox(0.60,0.10,0.26,0.01),GREEN,[0,0.50,0]);
 add(g,rbox(0.42,0.055,0.045,0.012),GREEN,[0.0,0.505,-0.15]);
 add(g,rbox(0.05,0.04,0.05,0.01),GREEN,[-0.02,0.505,-0.18]);
 
+g=part("rockercase",[0,0.8,0]);
+add(g,rbox(.572,.045,.206,.008),GREEN,[-.004,.5715,-.002]);
 g=part("rocker",[0,0.85,0]);
 (function(){var sh=new T.Shape(),n=56,pts=[],k,x,zz;
   for(k=0;k<=n;k++){x=-0.28+0.56*k/n;zz=0.099-0.0075*Math.cos((x+0.24)/0.16*Math.PI*2)-(Math.abs(x)>0.25?(Math.abs(x)-0.25)*1.6:0);pts.push([x,zz])}
