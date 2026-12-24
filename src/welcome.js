@@ -44,7 +44,7 @@ function head(){return '<div class="wTop">'+(step?'<button type="button" class="
 function paint(){
   var h=head();
   if(step===0){
-    h+='<img class="wImg" src="assets/home-engine.webp" alt="" width="1185" height="906">'+
+    h+='<img class="wImg" src="assets/home/open-00.webp" alt="" width="1200" height="900">'+
       '<h2 id="wTitle">Welcome aboard</h2>'+
       '<p class="wLede">This trainer teaches you the diesel engine in your boat, one small step at a time, on a 3D model you can turn and take apart.</p>'+
       '<ul class="wTicks"><li>No sign-up. Your progress stays on this device.</li><li>Short sections of 10 to 15 minutes.</li><li>Every engine word can be tapped for a plain meaning.</li></ul>'+
