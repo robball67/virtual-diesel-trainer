@@ -795,22 +795,24 @@ function clampAt(g,pos,axis,r,ang){
   add(sg,cyl(0.0022,0.02),STEEL,[r+0.003,0,0.002],[Math.PI/2,0,0]);
 }
 function nrm(a){var l=Math.sqrt(a[0]*a[0]+a[1]*a[1]+a[2]*a[2]);return[a[0]/l,a[1]/l,a[2]/l]}
-var EL=[[.366,.55,.225],[.398,.543,.225],[.43,.51,.245],[.455,.43,.285]];
+var EL=[[.366,.55,.225],[.385,.552,.285],[.407,.545,.309],[.452,.43,.315]];
 add(g,tube(EL,0.046,false,40),GREEN);
 add(g,cyl(0.058,0.014),GREEN,[.36,.55,.225],AX);
 /* elbow outlet: bead and spigot along the outlet direction, hose slips over the spigot */
 var ET=nrm([EL[3][0]-EL[2][0],EL[3][1]-EL[2][1],EL[3][2]-EL[2][2]]),EQ=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3().fromArray(ET));
-/* water inlet on the forward side of the elbow */
-var WD=nrm([-.95,0,.3]),wi=add(g,cyl(0.0125,0.06),GREENL,[.40,.475,.2795]);wi.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3().fromArray(WD));
+/* water inlet pipe on the forward side of the elbow */
+add(g,cyl(0.0125,0.07),GREENL,[.289,.506,.312]);add(g,cyl(0.0125,0.05),GREENL,[.314,.533,.312],AX);
 var bead=add(g,cyl(0.05,0.012),GREEN,EL[3]);bead.quaternion.copy(EQ);
 var sp=add(g,cyl(0.0385,0.07),GREEN,[EL[3][0]+ET[0]*0.035,EL[3][1]+ET[1]*0.035,EL[3][2]+ET[2]*0.035]);sp.quaternion.copy(EQ);
 var HP=[[EL[3][0]+ET[0]*0.012,EL[3][1]+ET[1]*0.012,EL[3][2]+ET[2]*0.012],[EL[3][0]+ET[0]*0.075,EL[3][1]+ET[1]*0.075,EL[3][2]+ET[2]*0.075],[0.49,0.29,0.335],[0.52,0.25,0.345],[0.54,0.19,0.345],[0.54,0.125,0.345]],HR=0.045;
-hose(g,HP,HR,RUBBER);
+/* the hose sits in its own group, so it stays when the elbow is swapped for the Blender casting */
+var HG=new T.Group();g.add(HG);
+hose(HG,HP,HR,RUBBER);
 var HC=curve(HP);
-for(var ri=0;ri<22;ri++){var ru=0.2+ri*0.034,rq=HC.getPoint(ru),rt=HC.getTangent(ru);var rm=add(g,new T.TorusGeometry(HR+0.0004,0.0028,6,24),RUBBER,[rq.x,rq.y,rq.z]);rm.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),rt)}
+for(var ri=0;ri<22;ri++){var ru=0.2+ri*0.034,rq=HC.getPoint(ru),rt=HC.getTangent(ru);var rm=add(HG,new T.TorusGeometry(HR+0.0004,0.0028,6,24),RUBBER,[rq.x,rq.y,rq.z]);rm.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),rt)}
 [0.045,0.11].forEach(function(u,k){var q=HC.getPoint(u),t=HC.getTangent(u);clampAt(g,[q.x,q.y,q.z],[t.x,t.y,t.z],HR+0.0025,k*Math.PI)});
 /* lower connection: steel inlet pipe, hose over it, double clamp */
-add(g,cyl(0.039,0.09),STEEL,[0.54,0.12,0.345]);add(g,cyl(0.05,0.012),STEEL,[0.54,0.075,0.345]);
+add(HG,cyl(0.039,0.09),STEEL,[0.54,0.12,0.345]);add(HG,cyl(0.05,0.012),STEEL,[0.54,0.075,0.345]);
 [0.88,0.96].forEach(function(u,k){var q=HC.getPoint(u),t=HC.getTangent(u);clampAt(g,[q.x,q.y,q.z],[t.x,t.y,t.z],HR+0.0025,k*Math.PI)});
 
 g=part("airfilter",[0.3,0.5,-0.7]);
@@ -927,8 +929,8 @@ hose(g,[[-.352,.146,-.143],[-.352,.105,-.135],[-.348,.076,-.06],[-.335,.078,.05]
    exchanger, then 3589453 to the exhaust elbow. The first is painted green on the owner's engine. */
 hose(g,[[-.352,.146,-.177],[-.353,.10,-.172],[-.352,.052,-.09],[-.345,.045,.04],[-.327,.07,.135],[-.31,.15,.185],[-.26,.225,.197],[-.18,.252,.197],[-.08,.285,.212],[.034,.325,.236],[.208,.385,.240],[.275,.407,.226],[.315,.427,.198],[.3235,.433,.166],[.3235,.433,.144]],.0155,GREEN);
 hose(g,[[.3525,.433,.144],[.3525,.433,.168],[.350,.438,.202],[.325,.452,.232],[.27,.475,.238],[.225,.485,.224],[.194,.485,.222]],.0145,RUBBER);
-hose(g,[[.194,.535,.222],[.222,.535,.228],[.262,.515,.262],[.318,.483,.294],[.35,.475,.2945],[.384,.475,.284]],.0145,RUBBER);
-[[[.3235,.433,.156],[0,0,1],.0168],[[.3525,.433,.156],[0,0,1],.0158],[[.204,.485,.222],[1,0,0],.0158],[[.204,.535,.222],[1,0,0],.0158],[[.374,.475,.287],[-.95,0,.3],.0158]].forEach(function(q){clampAt(g,q[0],q[1],q[2],1.6)});
+hose(g,[[.194,.535,.222],[.218,.533,.226],[.243,.503,.256],[.258,.462,.288],[.275,.443,.307],[.289,.455,.312],[.289,.486,.312]],.0145,RUBBER);
+[[[.3235,.433,.156],[0,0,1],.0168],[[.3525,.433,.156],[0,0,1],.0158],[[.204,.485,.222],[1,0,0],.0158],[[.204,.535,.222],[1,0,0],.0158],[[.289,.478,.312],[0,1,0],.0158]].forEach(function(q){clampAt(g,q[0],q[1],q[2],1.6)});
 SPIG.forEach(function(z){clampAt(g,[-.352,.138,z],[0,1,0],.0175,.5)});
 /* ---- electrical ---- */
 g=part("starter",[0.1,-0.2,0.7]);
@@ -1152,7 +1154,7 @@ beltMark.userData.moves=true;
 Object.values(groups).forEach(g=>batchMeshes(T,g));
 core.filter(o=>o.isGroup).forEach(o=>batchMeshes(T,o));
 /* swap in the Blender castings once they load (add ?drawn to the address to compare with the drawn ones) */
-if(!/[?&]drawn/.test(location.search))loadCastings(T,{groups,mat,palette:{GREEN,GREENL,STEEL,BLACK,BRASS,ALU,CAST,RUBBER,RED,COPPER:{c:"#b87333",r:0.4,m:0.85,f:"bronze"},SILVER:{c:"#c5c4bb",r:0.38,m:0.72},FOAM:{c:"#3b3e41",r:0.98,m:0},GOLD:{c:"#c9a44c",r:0.45,m:0.45,f:"bronze"},COPPERW:{c:"#bd7847",r:0.43,m:0.7},ALLOY:{c:"#b8b6ad",r:0.5,m:0.63},LEGP:{c:"#aab1b6",r:0.45,m:0.2},OIL:{c:"#5a3a12",r:0.12,m:0}},done:function(){refresh()}});
+if(!/[?&]drawn/.test(location.search))loadCastings(T,{groups,mat,palette:{GREEN,GREENL,STEEL,BLACK,BRASS,ALU,CAST,RUBBER,RED,COPPER:{c:"#b87333",r:0.4,m:0.85,f:"bronze"},SILVER:{c:"#c5c4bb",r:0.38,m:0.72},FOAM:{c:"#3b3e41",r:0.98,m:0},GOLD:{c:"#c9a44c",r:0.45,m:0.45,f:"bronze"},COPPERW:{c:"#bd7847",r:0.43,m:0.7},STATOR:{c:"#6a5a4e",r:0.55,m:0.45},ALLOY:{c:"#b8b6ad",r:0.5,m:0.63},LEGP:{c:"#aab1b6",r:0.45,m:0.2},OIL:{c:"#5a3a12",r:0.12,m:0}},done:function(){refresh()}});
 /* state */
 var camGoal=null, levT=0, levV=0, xray=false, explode=0, angle=0, focus=null, flashId=null;
 function refresh(){

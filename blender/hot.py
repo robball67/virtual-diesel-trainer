@@ -103,9 +103,6 @@ def build_turbo():
     for z, r in ((.098, .087), (.158, .090), (.187, .087)):                                # steel bands over the wrap
         torus(P, "STEEL", (TX, TY, z), r, .0016, "z")
     cyl(P, "GREEN", (TX, TY, .2360), .0660, .0560, "z", 72, bevel=.004)                    # outlet end, towards the exhaust elbow
-    for k in range(6):
-        a = k * math.pi / 3
-        hexb(P, "GREEN", (TX + .054 * math.cos(a), TY + .054 * math.sin(a), .268), .006, .009, "z")
 
     def adapter():                                                                         # carries exhaust gas from the heat exchanger to the turbine
         box(P, "GREEN", (.2650, .5120, .1420), (.1500, .0780, .0620))

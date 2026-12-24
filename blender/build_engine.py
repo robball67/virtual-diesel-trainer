@@ -16,7 +16,7 @@ import os, sys, math, bpy
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *  # noqa: E402,F403
-import drive, hot, top  # noqa: E401,E402
+import charger, drive, exhaust, hot, top  # noqa: E401,E402
 
 OUT = os.path.join(ROOT, "assets", "engine.glb")
 SAVE_BLEND = os.path.join(ROOT, "blender", "engine.blend")
@@ -116,15 +116,29 @@ STUDS = [(.420, -.042), (.420, -.098), (.390, -.143), (.290, -.146), (.160, -.09
          (.243, .038), (.312, -.018), (.375, -.017)]
 
 
+GOV = [(.300, -.104), (.300, -.204), (.330, -.212), (.386, -.212), (.414, -.194), (.424, -.150), (.414, -.110), (.390, -.100)]
+GOVBOLTS = ((.411, -.200), (.419, -.114), (.306, -.208))
+
+
+def governor():
+    """chamber over the pump's control rod: sloping shoulders, a raised front, the filler neck and the bolt bosses down its corners"""
+    prism_x(P, "GREEN", GOV, -.310, .064)
+    front = [(.360 + (y - .360) * .80, -.156 + (z + .156) * .80) for y, z in GOV]
+    prism_x(P, "GREEN", front, -.340, .022)
+    for y, z in GOVBOLTS:
+        cyl(P, "GREEN", (-.312, y, z), .0115, .068, "x", 32)
+    cyl(P, "GREEN", (-.313, .372, -.210), .027, .020, "z", 56)        # threaded neck of the filler
+    box(P, "GREEN", (-.313, .327, -.212), (.052, .020, .014))         # pad for the stop control bracket
+
+
 def housing():
     prism_x(P, "GREEN", RIM, -.307, .013)                           # flange against the block
     prism_x(P, "GREEN", SHELL, -.324, .044)
-    box(P, "GREEN", (-.313, .358, -.158), (.074, .116, .106), .014)  # governor chamber, over the pump's control rod
+    governor()
     cyl(P, "GREEN", (-.340, .20, 0), .043, .026, "x", 64)           # crankshaft seal boss
     cyl(P, "GREEN", (-.340, IDLER[0], IDLER[1]), .033, .022, "x", 64)  # oil pump boss
     cyl(P, "GREEN", (-.341, CAM[0] + .004, CAM[1]), .040, .016, "x", 64)
     cyl(P, "GREEN", (-.311, PUMP[0], PUMP[1]), .044, .016, "x", 64)  # sea water pump seat
-    cyl(P, "GREEN", (-.313, .372, -.212), .024, .012, "z", 48)      # filler neck
     for y, z in STUDS:
         cyl(P, "GREEN", (-.323, y, z), .0105, .044, "x", 28)
     for y in (.164, .173, .182):                                    # cooling ribs under the seal
@@ -136,7 +150,7 @@ HOUSING = fuse(P, "GREEN", .0028, housing, 2)
 
 def housing_hollow():
     prism_x(P, "CAST", HOLLOW, -.3165, .037)
-    box(P, "CAST", (-.313, .358, -.156), (.060, .100, .090))
+    box(P, "CAST", (-.313, .353, -.154), (.060, .076, .080))
     cyl(P, "CAST", (-.34, .20, 0), .0175, .08, "x", 48)
     cyl(P, "CAST", (-.31, PUMP[0], PUMP[1]), .034, .05, "x", 64)
 
@@ -145,13 +159,14 @@ cut(HOUSING, "CAST", housing_hollow)
 torus(P, "BLACK", (-.353, .20, 0), .0225, .0035, "x")               # crankshaft seal
 for y, z in STUDS:
     hexb(P, "STEEL", (-.3485, y, z), .0062, .007, "x")
-cyl(P, "BLACK", (-.313, .372, -.222), .021, .010, "z", 48, bevel=.002)   # filler plug with its grip
-box(P, "BLACK", (-.313, .372, -.230), (.036, .009, .012), .003)
+cyl(P, "BLACK", (-.313, .372, -.2245), .021, .010, "z", 48, bevel=.002)   # filler plug with its grip
+box(P, "BLACK", (-.313, .372, -.2325), (.036, .009, .012), .003)
 hexb(P, "GREENL", (-.351, CAM[0] + .004, CAM[1]), .010, .008, "x")
 
-for y in (.318, .400):                                              # governor cover bolts
-    for z in (-.122, -.196):
-        hexb(P, "STEEL", (-.3515, y, z), .0058, .006, "x")
+for y, z in GOVBOLTS:                                               # governor chamber bolts
+    hexb(P, "STEEL", (-.3490, y, z), .0066, .007, "x")
+for x in (-.330, -.296):
+    hexb(P, "STEEL", (x, .327, -.2205), .0045, .005, "z")
 
 # ===================== head =====================
 P = "head"
@@ -362,44 +377,7 @@ SPRING = [(HX + (.0165 - .0035 * i / 48) * math.cos(i * math.pi / 6), HY + (.016
 wire(P, "STEEL", SPRING, .0010)
 
 # ===================== alternator =====================
-P = "alternator"
-AY, AZ_ = .36, .22
-
-
-def alt_lugs():
-    # pivot lug (bolt A) and adjusting ear (bolt B); the body itself is the Tripo model below
-    cyl(P, "ALU", (-.335, .297, .203), .017, .03, "x", 32)           # pivot lug (bolt A)
-    cyl(P, "ALU", (-.34, .411, .194), .016, .022, "x", 32)            # adjusting ear (bolt B)
-    box(P, "ALU", (-.335, .325, .21), (.024, .05, .026))
-    box(P, "ALU", (-.34, .392, .205), (.018, .04, .022))
-
-
-fuse(P, "ALU", .003, alt_lugs)
-
-
-def alt_scan():
-    # Body from the Tripo Studio model of the owner's alternator (prep_tripo_alternator.py):
-    # front and rear shells, stator and cooling slots, already on the old shaft axis.
-    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "blender", "alternator_tripo.glb"))
-    o = bpy.context.selected_objects[0]
-    for c in list(o.users_collection):
-        c.objects.unlink(o)
-    col.objects.link(o)
-    bpy.ops.object.select_all(action="DESELECT")
-    bpy.context.view_layer.objects.active = o
-    o.select_set(True)
-    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-    o.name = "alternator_scan"
-    return finish(o, P, "ALU")
-
-
-alt_scan()
-cyl(P, "RED", (-.19, AY + .02, AZ_ + .02), .009, .016, "x", 24, bevel=.002)   # B+ terminal boot
-cyl(P, "STEEL", (-.348, AY, AZ_), .027, .02, "x", 48, bevel=.002)     # fan hub
-cyl(P, "CAST", (-.379, AY, AZ_), .024, .057, "x", 48, bevel=.002)     # shaft nose through the pulley
-torus(P, "STEEL", (-.408, AY, AZ_), .024, .003, "x")
-cyl(P, "BLACK", (-.408, AY, AZ_), .021, .002, "x", 48)
-box(P, "GREEN", (-.318, .287, .157), (.050, .03, .10), .008)              # bracket from the block to the pivot
+charger.build_alternator()
 
 # ===================== injection pump =====================
 # drops into the seat on the block: a bolted plate, the pump body below it, and a clamp, a delivery valve
@@ -761,6 +739,7 @@ for sd in (1, -1):
 
 # ===================== turbo =====================
 hot.build_turbo()
+exhaust.build_exhaust()
 
 # ===================== air intake silencer and foam filter =====================
 P = "airfilter"
