@@ -9,7 +9,7 @@
    finish(T, material, kind) changes the material in place and returns it.
    withAO(material) makes it use a baked "_ao" vertex attribute when the
    mesh has one (see blender/bake_ao.py).
-   kind: "paint" | "cast" | "metal" | "bronze" | "rubber" | "plain" */
+   kind: "paint" | "cast" | "alloy" | "plates" | "winding" | "metal" | "bronze" | "rubber" | "plain" */
 
 const NOISE = `
 float fn_h(vec3 p){p=fract(p*0.3183099+vec3(0.71,0.113,0.419));p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -21,13 +21,33 @@ float fn_n(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);
 /* per finish: height (metres of relief), roughness change and colour change.
    p = position in metres, fw = how many metres one pixel covers there */
 const KINDS = {
-  /* semi-gloss enamel: gentle orange peel, slightly uneven sheen */
+  /* engine enamel over sand-cast iron: the casting's soft pebbling shows through the gloss */
   paint: `
-    float big=fn_n(p*38.0),mid=fn_n(p*170.0);
-    float peel=fn_n(p*520.0)*smoothstep(0.0012,0.0003,fw);
-    fh=peel*0.00006+mid*0.00008*smoothstep(0.004,0.001,fw);
-    fr=(big-0.5)*0.12;
-    fc=1.0+(big-0.5)*0.08;`,
+    float big=fn_n(p*38.0),mid=fn_n(p*190.0);
+    float peel=fn_n(p*560.0)*smoothstep(0.0011,0.0003,fw);
+    fh=peel*0.00016+mid*0.00016*smoothstep(0.003,0.0008,fw);
+    fr=(big-0.5)*0.16+(mid-0.5)*0.08;
+    fc=1.0+(big-0.5)*0.12;`,
+  /* bare cast aluminium: fine even grain, dull in patches */
+  alloy: `
+    float big=fn_n(p*32.0),mid=fn_n(p*210.0),g=fn_n(p*1100.0);
+    float fade=smoothstep(0.0008,0.00025,fw);
+    fh=g*0.00011*fade+mid*0.00010*smoothstep(0.003,0.0009,fw);
+    fr=(big-0.5)*0.2+(g-0.5)*0.12*fade;
+    fc=0.88+big*0.2+(mid-0.5)*0.06;`,
+  /* alternator core: a stack of thin steel plates lying across the shaft */
+  plates: `
+    float s=0.5+0.5*sin(p.x*5200.0),fade=smoothstep(0.0006,0.0002,fw),big=fn_n(p*60.0);
+    fh=s*0.00010*fade;
+    fr=(big-0.5)*0.2;
+    fc=mix(0.86,0.62+0.48*s,fade)*(0.86+big*0.28);`,
+  /* alternator windings: enamelled copper wires laid side by side, slightly uneven */
+  winding: `
+    vec2 q=p.yz-vec2(0.36,0.22);float a=atan(q.y,q.x);
+    float s=0.5+0.5*sin(a*150.0+p.x*900.0+fn_n(p*260.0)*2.0),fade=smoothstep(0.0009,0.0003,fw);
+    fh=s*0.00022*fade;
+    fr=(s-0.5)*-0.12*fade;
+    fc=mix(0.8,0.45+0.7*s,fade);`,
   /* sand-cast iron under paint or bare: coarse grain, blotchy roughness */
   cast: `
     float big=fn_n(p*26.0);
@@ -79,8 +99,13 @@ export function finish(T, m, kind) {
       .replace("#include <color_fragment>", `#include <color_fragment>
         float finH,finR,finC,finW=length(fwidth(vFinP));
         finSurf(vFinP,finW,finH,finR,finC);
-        diffuseColor.rgb*=finC;`)
-      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+finR,0.04,1.0);")
+        diffuseColor.rgb*=finC;
+        #ifdef FIN_AO
+        /* a little grime where the baked shading says air and cloths do not reach */
+        float finDirt=(1.0-smoothstep(0.15,0.75,vFinAO))*finC;
+        diffuseColor.rgb*=mix(vec3(1.0),vec3(0.46,0.42,0.38),clamp(finDirt,0.0,1.0)*0.75);
+        #endif`)
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+finR,0.04,1.0);\n#ifdef FIN_AO\nroughnessFactor=mix(roughnessFactor,0.85,clamp(finDirt,0.0,1.0)*0.6);\n#endif")
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
         {vec3 finDx=dFdx(-vViewPosition),finDy=dFdy(-vViewPosition);
          float finHx=dFdx(finH),finHy=dFdy(finH);
