@@ -19,7 +19,7 @@ const MOVES = {
   airfilter: [.30, .50, -.24, ...OUT], breather: [.04, 1.02, 0, ...OUT],
   /* fuel and oil side */
   injectors: [0, .34, -.40, ...OUT], injpump: [-.06, 0, -.46, ...OUT], governor: [-.10, -.02, -.56, ...OUT],
-  fuelfilter: [.10, .10, -.52, ...OUT], fuelpump: [.22, .0, -.40, ...OUT], oilfilter: [.06, -.10, -.42, ...OUT],
+  fuelfilter: [.10, .10, -.52, ...OUT], fuelpump: [.22, .0, -.40, ...OUT], oilfilter: [.06, -.10, -.56, ...OUT], oilcooler: [.05, -.08, -.30, ...OUT],
   dipstick: [.02, .26, -.34, ...OUT],
   /* the engine itself, opened from the top down and the bottom up */
   oilfill: [0, 1.04, 0, ...OUT], rocker: [0, .80, 0, ...OPEN], valves: [0, .60, 0, ...IN], head: [0, .44, 0, ...OPEN],
