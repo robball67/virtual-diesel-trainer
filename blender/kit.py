@@ -17,7 +17,7 @@ for name, hexc, rough, metal in [
     ("BRASS", "#c49b3f", .3, .92), ("COPPER", "#b87333", .4, .85),
     ("ALU", "#bcc2c8", .42, .78), ("SILVER", "#c5c4bb", .38, .72), ("CAST", "#3f464b", .62, .55),
     ("RUBBER", "#23272b", .86, 0), ("FOAM", "#3b3e41", .98, 0), ("GOLD", "#c9a44c", .45, .45),
-    ("RED", "#c2382a", .385, .12), ("OIL", "#5a3a12", .12, 0), ("COPPERW", "#bd7847", .43, .7)]:
+    ("STATOR", "#6a5a4e", .55, .45), ("RED", "#c2382a", .385, .12), ("OIL", "#5a3a12", .12, 0), ("COPPERW", "#bd7847", .43, .7)]:
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     b = m.node_tree.nodes["Principled BSDF"]

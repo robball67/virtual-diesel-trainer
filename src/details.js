@@ -92,7 +92,9 @@ export function buildDetails(kit){
     const g=groups[id],w=pivot(g,[-.37,y,z]);
     wheels.push([w,crankPitch/pitchRadius(r)]);
     // One paint stroke on the rim makes each revolution easy to follow.
-    box(w,paint('#e8dbad',.64,.04),[-.021,r-.007,0],[.002,.011,.004],.0005);
+    // On the alternator it sits on the front lip of the deep pulley.
+    if(id==='alternator')box(w,paint('#e8dbad',.64,.04),[-.0425,.0325,0],[.002,.006,.005],.0005);
+    else box(w,paint('#e8dbad',.64,.04),[-.021,r-.007,0],[.002,.011,.004],.0005);
     // Cast pulleys in dull brown iron, as on the engine; the alternator pulley stays bright steel.
     const pi=id==='alternator'?iron:paint('#5a4a42',.62,.45),web=id==='alternator'?CAST:paint('#4a3d37',.66,.4);
     for(let i=0;i<5;i++)ring(w,[-.009+i*.0045,0,0],r,.0015,pi,X);

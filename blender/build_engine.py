@@ -16,7 +16,7 @@ import os, sys, math, bpy
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *  # noqa: E402,F403
-import drive, hot, top  # noqa: E401,E402
+import charger, drive, hot, top  # noqa: E401,E402
 
 OUT = os.path.join(ROOT, "assets", "engine.glb")
 SAVE_BLEND = os.path.join(ROOT, "blender", "engine.blend")
@@ -362,44 +362,7 @@ SPRING = [(HX + (.0165 - .0035 * i / 48) * math.cos(i * math.pi / 6), HY + (.016
 wire(P, "STEEL", SPRING, .0010)
 
 # ===================== alternator =====================
-P = "alternator"
-AY, AZ_ = .36, .22
-
-
-def alt_lugs():
-    # pivot lug (bolt A) and adjusting ear (bolt B); the body itself is the Tripo model below
-    cyl(P, "ALU", (-.335, .297, .203), .017, .03, "x", 32)           # pivot lug (bolt A)
-    cyl(P, "ALU", (-.34, .411, .194), .016, .022, "x", 32)            # adjusting ear (bolt B)
-    box(P, "ALU", (-.335, .325, .21), (.024, .05, .026))
-    box(P, "ALU", (-.34, .392, .205), (.018, .04, .022))
-
-
-fuse(P, "ALU", .003, alt_lugs)
-
-
-def alt_scan():
-    # Body from the Tripo Studio model of the owner's alternator (prep_tripo_alternator.py):
-    # front and rear shells, stator and cooling slots, already on the old shaft axis.
-    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "blender", "alternator_tripo.glb"))
-    o = bpy.context.selected_objects[0]
-    for c in list(o.users_collection):
-        c.objects.unlink(o)
-    col.objects.link(o)
-    bpy.ops.object.select_all(action="DESELECT")
-    bpy.context.view_layer.objects.active = o
-    o.select_set(True)
-    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-    o.name = "alternator_scan"
-    return finish(o, P, "ALU")
-
-
-alt_scan()
-cyl(P, "RED", (-.19, AY + .02, AZ_ + .02), .009, .016, "x", 24, bevel=.002)   # B+ terminal boot
-cyl(P, "STEEL", (-.348, AY, AZ_), .027, .02, "x", 48, bevel=.002)     # fan hub
-cyl(P, "CAST", (-.379, AY, AZ_), .024, .057, "x", 48, bevel=.002)     # shaft nose through the pulley
-torus(P, "STEEL", (-.408, AY, AZ_), .024, .003, "x")
-cyl(P, "BLACK", (-.408, AY, AZ_), .021, .002, "x", 48)
-box(P, "GREEN", (-.318, .287, .157), (.050, .03, .10), .008)              # bracket from the block to the pivot
+charger.build_alternator()
 
 # ===================== injection pump =====================
 # drops into the seat on the block: a bolted plate, the pump body below it, and a clamp, a delivery valve
