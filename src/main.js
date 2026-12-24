@@ -6,7 +6,6 @@ import {CDET,LAMPS,EMERG,REFV} from "./data/faults.js";
 import {SCEN} from "./data/scenarios.js";
 import {POSE0,PROCS} from "./data/jobs.js";
 import {KITS} from "./data/kits.js";
-import {GLOSSARY} from "./data/glossary.js";
 import {audioUpdate} from "./audio.js";
 import {buildFront,BOLTS,TAGS} from "./frontface.js";
 import {loadCastings} from "./castings.js";
@@ -565,8 +564,7 @@ function setCompact(on){
 }
 $("helmToggle").onclick=function(){var on=!$("helm").classList.contains("compact");store.set("helmCompact",on);setCompact(on)};
 setCompact(store.get("helmCompact",innerWidth<600||(innerWidth>820&&innerHeight<900)));
-path.setTerms(function(){return terms.seen().length},GLOSSARY.length);
-path.init({showTab:showTab,welcome:welcome.open,glossary:function(){terms.openGlossary()},resumeJob:resumeJob,expandHelm:function(){setCompact(false);$("helm").scrollIntoView({block:"nearest",behavior:"smooth"});$("power").focus({preventScroll:true})}});
+path.init({showTab:showTab,welcome:welcome.open,startJob:startJob,resumeJob:resumeJob,expandHelm:function(){setCompact(false);$("helm").scrollIntoView({block:"nearest",behavior:"smooth"});$("power").focus({preventScroll:true})}});
 operate.init({sim:sim,helm:function(){return helm},mark:path.mark,
   blocked:function(){return job.on?"A guided job is running. Close it to use the helm.":sim.on?"A scenario is running, so this engine has a hidden fault. End it in Scenarios to practise on a healthy engine.":""}});
 function noGL(){
