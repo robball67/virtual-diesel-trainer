@@ -272,7 +272,7 @@ var DF={
   exhaust:"Cooling water leaves the exhaust in a steady stream.",
   rawpump:"Impeller vanes are intact.",
   belt:"Tension correct, no glazing.",
-  thermostat:"The housing warms up as the engine reaches working temperature.",
+  thermostat:"The cover warms up as the engine reaches working temperature.",
   dipstick:"The level is between MIN and MAX.",
   oilcooler:"No oil weeping at the joints, coolant hoses firm and dry.",
   oilfilter:"Clean housing, no leaks, within its interval.",
@@ -770,28 +770,15 @@ add(g,new T.TorusGeometry(0.041,0.0032,8,36),GREENL,[-0.15,0.613,0.19],[Math.PI/
 add(g,lathe([[0,0],[0.036,0],[0.038,0.004],[0.038,0.008],[0.031,0.0125],[0.013,0.0155],[0.011,0.021],[0,0.021]],36),GREEN,[-0.15,0.613,0.19],null,{ds:true});
 for(i=0;i<18;i++){var ka=i/18*Math.PI*2;add(g,rbox(0.004,0.007,0.004,0.001),GREENL,[-0.15+0.0385*Math.cos(ka),0.6195,0.19+0.0385*Math.sin(ka)],[0,-ka,0])}
 add(g,rbox(0.024,0.006,0.01,0.002),GREENL,[-0.15,0.6335,0.19]);
-/* overflow neck and gold braided hose running to the thermostat housing vent */
-add(g,cyl(0.0075,0.022),STEEL,[-0.19,0.608,0.19],AX);add(g,cyl(0.0095,0.004),STEEL,[-0.2,0.608,0.19],AX);
-var BR=[[-0.2,0.608,0.19],[-0.21,0.645,0.165],[-0.232,0.652,0.115],[-0.247,0.637,0.08],[-0.268,0.627,0.075]];
-var GOLDB={c:"#c9a44c",r:0.45,m:0.45},GOLDD={c:"#8d6f2a",r:0.6,m:0.3};
-hose(g,BR,0.0072,GOLDB);var BC=curve(BR);
-for(var bi=0;bi<46;bi++){var bu=0.03+bi*0.0205,bq=BC.getPoint(bu),bt=BC.getTangent(bu);var bm=add(g,new T.TorusGeometry(0.0074,0.0009,4,12),GOLDD,[bq.x,bq.y,bq.z]);bm.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),bt);bm.rotateZ(bi*0.5)}
-clampAt(g,[-0.205,0.614,0.188],[0.3,1,-0.5],0.0085,0);clampAt(g,[-0.261,0.629,0.076],[1,0.1,0],0.0085,Math.PI);
-/* front end of the tank: spigots for the thermostat and sea water hoses */
-add(g,cyl(0.0145,0.034),STEEL,[-0.293,0.56,0.19],AX);add(g,cyl(0.0205,0.005),STEEL,[-0.282,0.56,0.19],AX);
 /* aft end: end cover with bolts and a small drain stub */
 add(g,cyl(0.05,0.008),GREENL,[0.124,0.53,0.19],AX);
 for(i=0;i<6;i++){var ea=i/6*Math.PI*2;bolt(g,[0.131,0.53+0.04*Math.cos(ea),0.19+0.04*Math.sin(ea)],AX,0.0045,0.006)}
 add(g,cyl(0.009,0.03),STEEL,[0.111,0.49,0.235],AZ);
 add(g,rbox(0.04,0.04,0.03,0.006),GREEN,[-0.02,0.488,0.16]);
 
-g=part("thermostat",[-0.3,0.8,0.2]);
-add(g,cyl(0.034,0.07),GREEN,[-0.305,0.585,0.075]);add(g,cyl(0.028,0.014),STEEL,[-0.305,0.627,0.075]);
-for(i=0;i<3;i++){var a4=i/3*Math.PI*2;bolt(g,[-0.305+0.02*Math.cos(a4),0.636,0.075+0.02*Math.sin(a4)],null,0.0055,0.006)}
-add(g,cyl(0.0165,0.034),STEEL,[-0.305,0.585,0.1],AZ);add(g,cyl(0.0205,0.005),STEEL,[-0.305,0.585,0.087],AZ);
-var TH=[[-0.305,0.585,0.108],[-0.306,0.585,0.14],[-0.322,0.572,0.18],[-0.325,0.563,0.19],[-0.30,0.56,0.19],[-0.2845,0.56,0.19]];
-hose(g,TH,0.0185,{c:"#2a7566",r:0.7,m:0});
-clampAt(g,[-0.305,0.585,0.118],[0,0,1],0.0215,0);clampAt(g,[-0.294,0.56,0.19],[1,0,0],0.0215,Math.PI);
+/* in the side of the heat exchanger, behind a two-bolt cover; the detailed shape comes from assets/engine.glb */
+g=part("thermostat",[0.1,0.4,1]);
+add(g,cyl(0.0275,0.012),GREENL,[.068,.440,.263],AZ);
 
 /* ---- air and exhaust ---- */
 g=part("turbo",[0.2,0.7,0.5]);
@@ -949,12 +936,7 @@ add(g,cyl(0.0055,0.016),RED,[0.17,0.305,0.205]);add(g,cyl(0.0055,0.016),STEEL,[0
 add(g,rbox(0.02,0.1,0.1,0.006),ALU,[0.275,0.215,0.205]);
 
 g=part("relaybox",[-0.1,0.3,0.9]);
-add(g,rbox(0.10,0.075,0.045,0.008),BLACK,[-0.10,0.405,0.168]);add(g,rbox(0.09,0.008,0.04,0.002),GREY,[-0.10,0.446,0.168]);
-for(i=0;i<4;i++)bolt(g,[-0.135+i*0.023,0.45,0.168],null,0.0045,0.004);
-add(g,rbox(0.04,0.02,0.03,0.004),BLACK,[-0.045,0.405,0.185]);
-hose(g,[[-0.045,0.405,0.19],[0.05,0.385,0.225],[0.10,0.36,0.232],[0.128,0.315,0.222],[0.137,0.287,0.207]],0.0035,RED);
-hose(g,[[-0.045,0.41,0.19],[0.05,0.395,0.23],[0.115,0.37,0.238],[0.140,0.325,0.226],[0.1475,0.294,0.215]],0.0035,YEL);
-hose(g,[[-0.15,0.405,0.19],[-0.22,0.43,0.2],[-0.19,0.38,0.22]],0.0035,BLACK);
+/* box and wiring are built in details.js */
 
 g=part("battery",[0,0,0.5]);
 add(g,rbox(0.20,0.15,0.13,0.012),BLACK,[-0.44,0.075,0.5]);add(g,rbox(0.20,0.014,0.13,0.004),GREY,[-0.44,0.157,0.5]);

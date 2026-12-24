@@ -12,7 +12,7 @@ const MOVES = {
   /* alternator side */
   alternator: [-.40, .10, .46, ...OUT], altstrap: [-.42, .16, .26, ...OUT], boltA: [-.58, .10, .46, ...OUT],
   boltB: [-.58, .12, .46, ...OUT], boltC: [-.58, .18, .26, ...OUT],
-  heatex: [.02, .26, .50, ...OUT], thermostat: [-.24, .42, .22, ...OUT], relaybox: [.10, .10, .56, ...OUT],
+  heatex: [.02, .26, .50, ...OUT], thermostat: [.02, .26, .66, ...OUT], relaybox: [.10, .10, .56, ...OUT],
   starter: [.16, -.06, .42, ...OUT],
   /* air and exhaust */
   turbo: [.24, .42, .22, ...OUT], aircooler: [.10, .46, .40, ...OUT], exhaust: [.36, .16, .36, ...OUT],

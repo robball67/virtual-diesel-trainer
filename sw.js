@@ -1,6 +1,6 @@
 /* Offline support. App files are network-first (always fresh when online),
    CDN files (three.js, fonts) are cache-first since their URLs are versioned. Bump VERSION on release. */
-var VERSION="vdt-d260-35";
+var VERSION="vdt-d260-36";
 var SHELL=["./","index.html","manifest.webmanifest","src/helm.js","src/frontface.js","src/castings.js","src/internals.js","src/teardown.js","src/finish.js","assets/engine.glb","assets/internals.glb","assets/home-engine.webp","src/details.js","src/labels.js","src/styles.css","src/main.js","src/shell.js","src/phone.js","src/store.js","src/path.js","src/terms.js","src/welcome.js","src/operate.js","src/symbols.js","src/audio.js","src/penta-md22.wav",
   "src/data/engine.js","src/data/catalogue.js","src/data/faults.js","src/data/scenarios.js","src/data/jobs.js","src/data/kits.js","src/data/glossary.js",
   "icons/icon.svg","icons/icon-180.png","icons/icon-192.png","icons/icon-512.png","icons/icon-maskable-512.png"];

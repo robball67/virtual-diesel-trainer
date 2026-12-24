@@ -330,12 +330,53 @@ def tank_scan():
 
 
 tank_scan()
-# overflow neck, gold braided hose to the thermostat vent, and the hose spigots at the front
+# overflow neck at the filler, and the gold braided overflow hose: over the front corner of the tank,
+# past the alternator and down to the bilge, as in the owner's photo
 cyl(P, "STEEL", (-.19, .608, .19), .0075, .022, "x", 24)
 cyl(P, "STEEL", (-.2, .608, .19), .0095, .004, "x", 24)
-wire(P, "GOLD", [(-.2, .608, .19), (-.21, .645, .165), (-.232, .652, .115), (-.247, .637, .08), (-.268, .627, .075)], .0075)
-cyl(P, "STEEL", (-.293, .56, .19), .0145, .034, "x", 32, bevel=.002)
-cyl(P, "STEEL", (-.282, .56, .19), .0205, .005, "x", 32, bevel=.0015)
+wire(P, "GOLD", [(-.2, .608, .19), (-.222, .622, .170), (-.262, .625, .150), (-.305, .604, .152), (-.329, .560, .180), (-.330, .505, .228),
+                 (-.314, .468, .264), (-.268, .450, .2745), (-.214, .436, .270), (-.178, .408, .247), (-.145, .365, .241), (-.135, .300, .246), (-.134, .220, .262),
+                 (-.134, .120, .276), (-.128, .040, .282)], .0075, 6)
+clip(P, (-.209, .6135, .182), .0088, "x")
+
+
+def lower_casting():
+    # the tube stack housing under the tank: coolant leaves for the circulation pump at its front spigot
+    prism_x(P, "GREEN", [(.462, .128), (.462, .2535), (.415, .2535), (.392, .236), (.386, .205), (.392, .150), (.410, .128)], .055, .215)
+    cyl(P, "GREEN", (-.060, .435, .218), .0245, .030, "x", 40)
+    cyl(P, "GREEN", (-.080, .435, .218), .0185, .030, "x", 40)
+    cyl(P, "GREEN", (.068, .440, .247), .030, .020, "z", 48)                   # raised seat for the thermostat cover
+    for sd in (1, -1):
+        cyl(P, "GREEN", (.068 + sd * .023, .440 + sd * .025, .247), .0095, .020, "z", 28)
+
+
+LOWER = fuse(P, "GREEN", .004, lower_casting, 3)
+
+
+def thermostat_bore():
+    cyl(P, "CAST", (.068, .440, .236), .0225, .060, "z", 48)
+
+
+cut(LOWER, "CAST", thermostat_bore)
+for x, y in ((.075, .520), (.135, .520), (.135, .478), (-.205, .515), (-.235, .515), (-.205, .478), (-.235, .478)):
+    cyl(P, "GREENL", (x, y, .2625), .0125, .008, "z", 36, bevel=.001)          # fixing studs along the side
+    hexb(P, "GREENL", (x, y, .2685), .0075, .007, "z")
+cyl(P, "BRASS", (.0, .377, .200), .0050, .020, "y", 24)                        # drain tap
+hexb(P, "BRASS", (.0, .374, .200), .0080, .007, "y")
+
+
+def front_cover():
+    # end cover of the tube stack
+    cyl(P, "GREENL", (-.309, .497, .205), .032, .012, "x", 56)
+    for k in range(3):
+        a = math.radians(90 + 120 * k)
+        cyl(P, "GREENL", (-.309, .497 + .031 * math.cos(a), .205 + .031 * math.sin(a)), .0095, .012, "x", 28)
+
+
+fuse(P, "GREENL", .0015, front_cover, 2)
+for k in range(3):
+    a = math.radians(90 + 120 * k)
+    hexb(P, "STEEL", (-.3175, .497 + .031 * math.cos(a), .205 + .031 * math.sin(a)), .0058, .006, "x")
 
 
 def aft_cover():
@@ -349,6 +390,34 @@ fuse(P, "GREENL", .0015, aft_cover, 2)
 for k in range(4):
     a = math.pi / 2 * k
     hexb(P, "STEEL", (.193, .510 + .033 * math.cos(a), .218 + .033 * math.sin(a)), .0055, .006, "x")
+
+# ===================== thermostat =====================
+# Volvo's drawing 20387: the thermostat drops into the side of the heat exchanger behind a two-bolt cover.
+P = "thermostat"
+HX, HY = .068, .440
+
+
+def th_cover():
+    cyl(P, "GREENL", (HX, HY, .2605), .0275, .007, "z", 56)
+    cyl(P, "GREENL", (HX, HY, .2660), .0195, .008, "z", 56)
+    for sd in (1, -1):
+        cyl(P, "GREENL", (HX + sd * .023, HY + sd * .025, .2605), .0095, .007, "z", 28)
+    for k in range(4):                                                         # grip notches round the raised middle
+        a = math.radians(45 + 90 * k)
+        cyl(P, "GREENL", (HX + .0195 * math.cos(a), HY + .0195 * math.sin(a), .2650), .0040, .009, "z", 20)
+
+
+fuse(P, "GREENL", .0012, th_cover, 2)
+for sd in (1, -1):
+    cyl(P, "STEEL", (HX + sd * .023, HY + sd * .025, .2665), .0062, .006, "z", 28, bevel=.0006)   # socket screws
+    hexb(P, "BLACK", (HX + sd * .023, HY + sd * .025, .2692), .0032, .0012, "z")
+torus(P, "RUBBER", (HX, HY, .2555), .0200, .0016, "z")                         # O-ring
+cyl(P, "STEEL", (HX, HY, .2500), .0215, .0025, "z", 56)                        # thermostat flange
+turned(P, "BRASS", (HX, HY, .2500), (0, 0, 1), [(0, 0), (0, .0135), (.0025, .0125), (.0045, .0050), (.0045, 0)], 40)     # valve
+turned(P, "COPPER", (HX, HY, .2490), (0, 0, -1), [(0, 0), (0, .0095), (.020, .0095), (.026, .0060), (.030, .0055), (.030, 0)], 40)  # wax capsule
+SPRING = [(HX + (.0165 - .0035 * i / 48) * math.cos(i * math.pi / 6), HY + (.0165 - .0035 * i / 48) * math.sin(i * math.pi / 6), .2475 - .021 * i / 48)
+          for i in range(49)]
+wire(P, "STEEL", SPRING, .0010)
 
 # ===================== alternator =====================
 P = "alternator"
