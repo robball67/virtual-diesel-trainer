@@ -13,6 +13,7 @@ export const PARTS={
   block:{n:"Cylinder block",s:"structure",d:"Carries the crankshaft, pistons and camshaft. Coolant and oil passages run through it."},
   sump:{n:"Oil sump",s:"oil",d:"Reservoir for the engine oil. Oil is drawn out through the dipstick tube or a drain when changing."},
   head:{n:"Cylinder head",s:"structure",d:"Holds the valves, injectors and glow plugs. Glow plugs preheat the combustion chambers for a cold start."},
+  rockercase:{n:"Rocker arm casing",s:"structure",d:"Stands on the cylinder head and encloses the rocker arms, valve springs and pushrods. The valve cover closes it from above. The scallops on one side leave room for the four injectors. Shape follows Volvo’s parts drawing; sizes are approximate."},
   rocker:{n:"Valve cover",s:"structure",d:"Covers the rocker gear. Removed to check valve clearances."},
   oilfill:{n:"Oil filler, engine",s:"oil",m:"14",d:"Where new engine oil goes in. Check the level on the dipstick, never by filling to the cap."},
   flywheel:{n:"Flywheel housing",s:"structure",d:"Encloses the flywheel and the flexible coupling to the saildrive."},

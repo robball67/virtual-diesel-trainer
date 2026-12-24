@@ -16,6 +16,7 @@ import os, sys, math, bpy
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *  # noqa: E402,F403
+import drive, hot, top  # noqa: E401,E402
 
 OUT = os.path.join(ROOT, "assets", "engine.glb")
 SAVE_BLEND = os.path.join(ROOT, "blender", "engine.blend")
@@ -243,36 +244,9 @@ hexb(P, "STEEL", (.16, -.012, -.114), .009, .008, "z")
 wire(P, "GREEN", [(.16, -.012, -.108), (.166, .03, -.142), (.172, .11, -.172), (.172, .235, -.174)], .0055)
 cyl(P, "BLACK", (.172, .245, -.174), .008, .034, "y", 24, bevel=.003)
 
-# ===================== valve cover =====================
-P = "rocker"
-box(P, "GREENL", (0, .583, 0), (.572, .012, .196), .004)           # bolting flange
-
-
-def cover_core():
-    # plain core under the Tripo cover, filling down to the bolting flange
-    box(P, "GREEN", (0, .597, 0), (.55, .03, .18))
-
-
-fuse(P, "GREEN", .006, cover_core, segs=3)
-
-
-def cover_scan():
-    # Cover from the Tripo Studio model of the owner's engine (prep_tripo_rocker.py), already
-    # trimmed and placed in the trainer frame. The oil filler cap and breather stay separate parts.
-    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "blender", "rocker_tripo.glb"))
-    o = bpy.context.selected_objects[0]
-    for c in list(o.users_collection):
-        c.objects.unlink(o)
-    col.objects.link(o)
-    bpy.ops.object.select_all(action="DESELECT")
-    bpy.context.view_layer.objects.active = o
-    o.select_set(True)
-    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-    o.name = "rocker_scan"
-    return finish(o, P, "GREEN")
-
-
-cover_scan()
+# ===================== rocker arm casing and valve cover =====================
+top.build_casing()
+top.build_cover()
 
 # ===================== flywheel housing =====================
 P = "flywheel"
@@ -304,40 +278,8 @@ for i in range(12):
 P = "heatex"
 
 
-def tank():
-    # plain core inside the Tripo tank: closes its cut underside; mounting foot as before
-    box(P, "GREEN", (-.053, .515, .19), (.45, .13, .1))
-    box(P, "GREEN", (-.02, .488, .16), (.04, .04, .03))                # mounting foot
-
-
-fuse(P, "GREEN", .012, tank, segs=4)
-
-
-def tank_scan():
-    # Tank from the Tripo Studio model of the owner's heat exchanger (prep_tripo_heatex.py),
-    # already trimmed and placed in the trainer frame; it carries the pressure cap and label panel.
-    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "blender", "heatex_tripo.glb"))
-    o = bpy.context.selected_objects[0]
-    for c in list(o.users_collection):
-        c.objects.unlink(o)
-    col.objects.link(o)
-    bpy.ops.object.select_all(action="DESELECT")
-    bpy.context.view_layer.objects.active = o
-    o.select_set(True)
-    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-    o.name = "heatex_scan"
-    return finish(o, P, "GREEN")
-
-
-tank_scan()
-# overflow neck at the filler, and the gold braided overflow hose: over the front corner of the tank,
-# past the alternator and down to the bilge, as in the owner's photo
-cyl(P, "STEEL", (-.19, .608, .19), .0075, .022, "x", 24)
-cyl(P, "STEEL", (-.2, .608, .19), .0095, .004, "x", 24)
-wire(P, "GOLD", [(-.2, .608, .19), (-.222, .622, .170), (-.262, .625, .150), (-.305, .604, .152), (-.329, .560, .180), (-.330, .505, .228),
-                 (-.314, .468, .264), (-.268, .450, .2745), (-.214, .436, .270), (-.178, .408, .247), (-.145, .365, .241), (-.135, .300, .246), (-.134, .220, .262),
-                 (-.134, .120, .276), (-.128, .040, .282)], .0075, 6)
-clip(P, (-.209, .6135, .182), .0088, "x")
+box(P, "GREEN", (-.02, .488, .16), (.04, .04, .03))                    # mounting foot
+hot.build_tank()
 
 
 def lower_casting():
@@ -803,7 +745,7 @@ for e in (1, -1):
     for y in (.186, .214):
         hexb(P, "STEEL", (MX + e * .030, y, .1605), .0085, .007, "z")
     hexb(P, "STEEL", (MX + e * .036, .243, -.1560), .0085, .007, "z")
-# rear mount of the S-drive, unchanged from the drawn version
+# rear mount of the S-drive; the tail arm and its rubber bushing are part of the gear housing (drive.py)
 box(P, "BLACK", (.706, .127, 0), (.094, .013, .178), .004)
 
 
@@ -815,42 +757,10 @@ def rod(mat, a, b, r):
 
 for sd in (1, -1):
     rod("BLACK", (.735, .133, .061 * sd), (.686, .248, .061 * sd), .014)
-    rod("ALU", (.574, .206, .044 * sd), (.681, .241, .044 * sd), .020)
     hexb(P, "STEEL", (.74, .137, .064 * sd), .010, .011)
-cyl(P, "SILVER", (.686, .246, 0), .045, .127, "z", 48, bevel=.002)
-cyl(P, "RUBBER", (.686, .246, 0), .039, .134, "z", 48)
 
 # ===================== turbo =====================
-P = "turbo"
-TX_, TY_ = .366, .55
-box(P, "GREEN", (.277, .511, .148), (.19, .089, .081), .022)          # bearing housing foot onto the manifold
-cyl(P, "CAST", (TX_, TY_, .12), .058, .23, "z", 48)                   # core inside the drawn heat wrap
-for z, R_ in ((.098, .087), (.158, .09), (.187, .087)):               # steel bands over the wrap
-    torus(P, "STEEL", (TX_, TY_, z), R_, .0016, "z")
-cyl(P, "GREEN", (TX_, TY_, .236), .066, .056, "z", 64, bevel=.004)    # turbine end
-for k in range(6):
-    a = k * math.pi / 3
-    hexb(P, "GREEN", (TX_ + .054 * math.cos(a), TY_ + .054 * math.sin(a), .268), .006, .009, "z")
-
-
-def turbo_scan():
-    # Compressor housing and inlet from the Tripo Studio model of the owner's turbo
-    # (prep_tripo_turbo.py), already on the turbo axis between the heat wrap and the silencer.
-    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "blender", "turbo_tripo.glb"))
-    o = bpy.context.selected_objects[0]
-    for c in list(o.users_collection):
-        c.objects.unlink(o)
-    col.objects.link(o)
-    bpy.ops.object.select_all(action="DESELECT")
-    bpy.context.view_layer.objects.active = o
-    o.select_set(True)
-    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-    o.name = "turbo_scan"
-    return finish(o, P, "GREEN")
-
-
-turbo_scan()
-cyl(P, "GREEN", (TX_, TY_, .074), .07, .012, "z", 64, bevel=.002)     # back plate: closes the scan's cut face
+hot.build_turbo()
 
 # ===================== air intake silencer and foam filter =====================
 P = "airfilter"
@@ -883,96 +793,9 @@ wire(P, "RUBBER", [(.323, .511, -.19), (.282, .482, -.211), (.24, .385, -.22), (
 cyl(P, "FOAM", (.231, .288, -.215), .061, .135, "y", 48, bevel=.012)    # foam filter sleeve
 cyl(P, "BLACK", (.231, .2245, -.215), .044, .002, "y", 48)
 
-# ===================== saildrive: upper gear housing =====================
-P = "driveupper"
-MATS["ALLOY"] = MATS["SILVER"].copy()
-MATS["ALLOY"].name = "ALLOY"
-
-
-def upper():
-    # plain core inside the Tripo casing: closes its cut ends; the base and bell flanges as before
-    box(P, "ALLOY", (.494, .252, 0), (.156, .22, .09))
-    cyl(P, "ALLOY", (.504, .16, 0), .109, .038, "y", 96)
-    cyl(P, "ALLOY", (.504, .149, 0), .119, .011, "y", 96)
-    cyl(P, "ALLOY", (.411, .245, 0), .115, .035, "x", 96)          # bell flange onto the flywheel housing
-
-
-fuse(P, "ALLOY", .004, upper)
-
-
-def upper_scan():
-    # Ribbed casing from the Tripo Studio model of the owner's gearbox (prep_tripo_gearbox.py),
-    # already trimmed, mirrored and placed in the trainer frame.
-    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "blender", "gearbox_tripo.glb"))
-    o = bpy.context.selected_objects[0]
-    for c in list(o.users_collection):
-        c.objects.unlink(o)
-    col.objects.link(o)
-    bpy.ops.object.select_all(action="DESELECT")
-    bpy.context.view_layer.objects.active = o
-    o.select_set(True)
-    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-    o.name = "driveupper_scan"
-    return finish(o, P, "ALLOY")
-
-
-upper_scan()
-
-# ===================== saildrive: leg with water inlet slots =====================
-P = "leg"
-MATS["LEGP"] = MATS["ALU"].copy()
-MATS["LEGP"].name = "LEGP"
-
-
-def leg_solid():
-    # Leg body from the Tripo Studio model of the owner's leg (prep_tripo_leg.py), already
-    # smoothed and placed in the trainer frame. The slots, chamber and intake are cut below.
-    X0 = .50
-    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "blender", "leg_tripo.glb"))
-    o = bpy.context.selected_objects[0]
-    o.name = "leg"
-    for c in list(o.users_collection):
-        c.objects.unlink(o)
-    col.objects.link(o)
-    bpy.ops.object.select_all(action="DESELECT")
-    bpy.context.view_layer.objects.active = o
-    o.select_set(True)
-    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-    for y0, y1 in ((-.163, -.176), (-.19, -.203), (-.217, -.23)):    # three inlet slots through the leg
-        bpy.ops.mesh.primitive_cube_add(size=1, location=B((X0 - .046, (y0 + y1) / 2, 0)))
-        cut = bpy.context.object
-        cut.scale = (.022, .2, y0 - y1)
-        bpy.context.view_layer.objects.active = o
-        md = o.modifiers.new("slot", "BOOLEAN")
-        md.operation, md.solver, md.object = "DIFFERENCE", "EXACT", cut
-        bpy.ops.object.modifier_apply(modifier=md.name)
-        bpy.data.objects.remove(cut)
-    # Inside, the three slots open into one water chamber (no floors between them), and a round
-    # channel runs from the bottom of the chamber down to the intake in the underside of the foot.
-    bpy.ops.mesh.primitive_cube_add(size=1, location=B((X0 - .046, -.1965, 0)))
-    cut = bpy.context.object
-    cut.scale = (.026, .04, .084)      # narrower across than before: the scanned leg is thinner
-    bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=.0105, depth=.17, location=B((X0 - .05, -.31, 0)))
-    chan = bpy.context.object
-    for c in (cut, chan):
-        bpy.context.view_layer.objects.active = o
-        md = o.modifiers.new("water", "BOOLEAN")
-        md.operation, md.solver, md.object = "DIFFERENCE", "EXACT", c
-        bpy.ops.object.modifier_apply(modifier=md.name)
-        bpy.data.objects.remove(c)
-    o.data.materials.clear()
-    for poly in o.data.polygons:
-        poly.material_index = 0
-    return finish(o, P, "LEGP")
-
-
-leg_solid()
-box(P, "LEGP", (.50, .10, 0), (.25, .03, .12), .012)                   # mounting plate under the seal
-
-# ===================== saildrive: propeller shaft housing =====================
-P = "lower"
-lathe_x(P, "LEGP", -.30, [(.538, 0), (.538, .047), (.546, .047), (.548, .039), (.635, .037), (.648, .03), (.654, 0)])
-cyl(P, "STEEL", (.688, -.30, 0), .018, .105, "x", 32, bevel=.003)
+# ===================== saildrive: gear housing, leg, dipstick, drain plug =====================
+drive.build_upper()
+drive.build_leg()
 
 # ===================== join per part and export =====================
 export(OUT, SAVE_BLEND)

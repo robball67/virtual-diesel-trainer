@@ -16,13 +16,13 @@ const MOVES = {
   starter: [.16, -.06, .42, ...OUT],
   /* air and exhaust */
   turbo: [.24, .42, .22, ...OUT], aircooler: [.10, .46, .40, ...OUT], exhaust: [.36, .16, .36, ...OUT],
-  airfilter: [.30, .50, -.24, ...OUT], breather: [.04, 1.02, 0, ...OUT],
+  airfilter: [.30, .50, -.24, ...OUT], breather: [.04, 1.00, 0, ...OUT],
   /* fuel and oil side */
   injectors: [0, .34, -.40, ...OUT], injpump: [-.06, 0, -.46, ...OUT], governor: [-.10, -.02, -.56, ...OUT],
   fuelfilter: [.10, .10, -.52, ...OUT], fuelpump: [.22, .0, -.40, ...OUT], oilfilter: [.06, -.10, -.56, ...OUT], oilcooler: [.05, -.08, -.30, ...OUT],
   dipstick: [.02, .26, -.34, ...OUT],
   /* the engine itself, opened from the top down and the bottom up */
-  oilfill: [0, 1.04, 0, ...OUT], rocker: [0, .80, 0, ...OPEN], valves: [0, .60, 0, ...IN], head: [0, .44, 0, ...OPEN],
+  oilfill: [0, 1.02, 0, ...OUT], rocker: [0, .82, 0, ...OPEN], rockercase: [0, .70, 0, ...OPEN], valves: [0, .60, 0, ...IN], head: [0, .44, 0, ...OPEN],
   gasket: [0, .37, 0, ...IN], pistons: [0, .24, 0, ...IN], block: [0, 0, 0, 0, 1], camshaft: [0, 0, -.27, ...IN],
   crankshaft: [0, -.27, 0, ...IN], strainer: [0, -.30, 0, ...IN], sump: [0, -.46, 0, ...OPEN], mounts: [0, -.52, 0, ...OUT],
   flywheel: [.36, 0, 0, ...OPEN], flydisc: [.17, 0, 0, ...IN],

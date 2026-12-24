@@ -6,7 +6,8 @@
 export const CATALOGUE = {
   block: {sec: "Cylinder Block and Flywheel Housing"},
   head: {sec: "Cylinder Head", pn: [["3801334", "cylinder head"]]},
-  rocker: {n: "Valve cover", aka: "rocker cover", sec: "Cylinder Head"},
+  rockercase: {n: "Rocker arm casing", sec: "Cylinder Head", pn: [["3583546", "gasket"]]},
+  rocker: {n: "Valve cover", aka: "rocker cover", sec: "Cylinder Head", pn: [["3584114", "valve cover"], ["889486", "gasket"]]},
   oilfill: {n: "Oil filler cap, engine", sec: "Cylinder Head", pn: [["21311518", "cap"]]},
   valves: {sec: "Cylinder Head", pn: [["21186281", "inlet valve"], ["21307714", "exhaust valve"], ["21306331", "rocker arm assembly"]]},
   flywheel: {sec: "Cylinder Block and Flywheel Housing"},
