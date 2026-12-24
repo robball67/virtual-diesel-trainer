@@ -16,7 +16,7 @@ import os, sys, math, bpy
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *  # noqa: E402,F403
-import drive, top  # noqa: E401,E402
+import drive, hot, top  # noqa: E401,E402
 
 OUT = os.path.join(ROOT, "assets", "engine.glb")
 SAVE_BLEND = os.path.join(ROOT, "blender", "engine.blend")
@@ -278,40 +278,8 @@ for i in range(12):
 P = "heatex"
 
 
-def tank():
-    # plain core inside the Tripo tank: closes its cut underside; mounting foot as before
-    box(P, "GREEN", (-.053, .515, .19), (.45, .13, .1))
-    box(P, "GREEN", (-.02, .488, .16), (.04, .04, .03))                # mounting foot
-
-
-fuse(P, "GREEN", .012, tank, segs=4)
-
-
-def tank_scan():
-    # Tank from the Tripo Studio model of the owner's heat exchanger (prep_tripo_heatex.py),
-    # already trimmed and placed in the trainer frame; it carries the pressure cap and label panel.
-    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "blender", "heatex_tripo.glb"))
-    o = bpy.context.selected_objects[0]
-    for c in list(o.users_collection):
-        c.objects.unlink(o)
-    col.objects.link(o)
-    bpy.ops.object.select_all(action="DESELECT")
-    bpy.context.view_layer.objects.active = o
-    o.select_set(True)
-    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-    o.name = "heatex_scan"
-    return finish(o, P, "GREEN")
-
-
-tank_scan()
-# overflow neck at the filler, and the gold braided overflow hose: over the front corner of the tank,
-# past the alternator and down to the bilge, as in the owner's photo
-cyl(P, "STEEL", (-.19, .608, .19), .0075, .022, "x", 24)
-cyl(P, "STEEL", (-.2, .608, .19), .0095, .004, "x", 24)
-wire(P, "GOLD", [(-.2, .608, .19), (-.222, .622, .170), (-.262, .625, .150), (-.305, .604, .152), (-.329, .560, .180), (-.330, .505, .228),
-                 (-.314, .468, .264), (-.268, .450, .2745), (-.214, .436, .270), (-.178, .408, .247), (-.145, .365, .241), (-.135, .300, .246), (-.134, .220, .262),
-                 (-.134, .120, .276), (-.128, .040, .282)], .0075, 6)
-clip(P, (-.209, .6135, .182), .0088, "x")
+box(P, "GREEN", (-.02, .488, .16), (.04, .04, .03))                    # mounting foot
+hot.build_tank()
 
 
 def lower_casting():
@@ -792,36 +760,7 @@ for sd in (1, -1):
     hexb(P, "STEEL", (.74, .137, .064 * sd), .010, .011)
 
 # ===================== turbo =====================
-P = "turbo"
-TX_, TY_ = .366, .55
-box(P, "GREEN", (.277, .511, .148), (.19, .089, .081), .022)          # bearing housing foot onto the manifold
-cyl(P, "CAST", (TX_, TY_, .12), .058, .23, "z", 48)                   # core inside the drawn heat wrap
-for z, R_ in ((.098, .087), (.158, .09), (.187, .087)):               # steel bands over the wrap
-    torus(P, "STEEL", (TX_, TY_, z), R_, .0016, "z")
-cyl(P, "GREEN", (TX_, TY_, .236), .066, .056, "z", 64, bevel=.004)    # turbine end
-for k in range(6):
-    a = k * math.pi / 3
-    hexb(P, "GREEN", (TX_ + .054 * math.cos(a), TY_ + .054 * math.sin(a), .268), .006, .009, "z")
-
-
-def turbo_scan():
-    # Compressor housing and inlet from the Tripo Studio model of the owner's turbo
-    # (prep_tripo_turbo.py), already on the turbo axis between the heat wrap and the silencer.
-    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "blender", "turbo_tripo.glb"))
-    o = bpy.context.selected_objects[0]
-    for c in list(o.users_collection):
-        c.objects.unlink(o)
-    col.objects.link(o)
-    bpy.ops.object.select_all(action="DESELECT")
-    bpy.context.view_layer.objects.active = o
-    o.select_set(True)
-    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-    o.name = "turbo_scan"
-    return finish(o, P, "GREEN")
-
-
-turbo_scan()
-cyl(P, "GREEN", (TX_, TY_, .074), .07, .012, "z", 64, bevel=.002)     # back plate: closes the scan's cut face
+hot.build_turbo()
 
 # ===================== air intake silencer and foam filter =====================
 P = "airfilter"
