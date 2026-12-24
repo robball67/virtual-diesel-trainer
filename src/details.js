@@ -11,8 +11,8 @@ export function describe(parts,sys){
   });
   parts.belt.d='The crankshaft drives the circulation pump and alternator. Choose Belt and follow the pale marks. The smaller pulleys turn faster while the belt speed at each pulley stays the same.';
   parts.prop.d='The three hinged blades spread under drive and fold aft to reduce drag under sail. Start the engine, select F at idle and compare with neutral. This model assumes still water. Blade pitch, diameter, hand and folding time are estimates.';
-  parts.driveupper.d='The ribbed aluminium housing contains the reversing gear. Look for the red oil dipstick and the cable-operated selector above the black diaphragm.';
-  parts.leg.d='The leg carries a vertical driveshaft. Cooling water enters through the three slots on the side, which open into one chamber inside, and through the open intake hole underneath, straight below the slots. A channel joins the two and feeds the sea water pump. The drain nut under the aft part of the leg is for the drive oil. Choose X-ray to see the drive path. The leg\u2019s shape is a 3D model made from the owner\u2019s photo; port sizes are approximate.';
+  parts.driveupper.d='The ribbed aluminium housing contains the reversing gear. Look for the red oil dipstick at the aft corner and the cable-operated selector on top. The arm at the back rests in a rubber mount. Shape follows photos of the owner\u2019s drive and Volvo\u2019s workshop manual; sizes are approximate.';
+  parts.leg.d='The leg carries a vertical driveshaft. Cooling water enters through the three slots on the side, which open into one chamber inside, and through the open intake hole underneath, straight below the slots. A channel joins the two and feeds the sea water pump. The drain nut under the aft part of the leg is for the drive oil. Choose X-ray to see the drive path. The shape follows photos of the owner\u2019s drive and Volvo\u2019s workshop manual; sizes are approximate.';
   parts.sdip.n='Saildrive oil dipstick';
   parts.aircooler.d='The charge air cooler removes heat from compressed intake air. It lies crosswise behind the cylinder head, under the turbocharger, so it is easy to miss. Sea water from the pump passes through the tubes inside it first, then goes on to the heat exchanger. Shape and hoses follow Volvo\u2019s parts drawings; sizes are approximate.';
   parts.anode.d='The split collar is sacrificial metal. Its corrosion helps protect the drive. Compare its position with the separate rope cutter behind it. Profile and material are illustrative.';
@@ -240,7 +240,7 @@ export function buildDetails(kit){
     for(let k=0;k<5;k++)join(drive,[.439+k*.03,.151,s*.089],[.439+k*.03,.208,s*.071],.004,alloy);
   }
   for(const x of [.45,.489,.528,.567])box(drive,silver,[x,.361,0],[.008,.035,.186],.003);
-  label(drive,[.51,.38,-.016],.11,.044,'150S    2.19:1',Y,'#282c2b','#f9eee1');
+  label(drive,[.533,.3655,-.020],.060,.024,'150S    2.19:1',Y,'#282c2b','#f9eee1');
   disc(sd,silver,[.47,.381,-.064],.02,.047);
   disc(sd,RED,[.47,.407,-.064],.017,.012);
   box(sd,RED,[.47,.421,-.064],[.047,.03,.012],.005,[0,.7,0]);
@@ -341,7 +341,7 @@ export function installViews({T,cam,renderer,scene,ctl,stage,groups,PARTS,SYS,ap
     thermostat:[.068,.44,.27],heatex:[-.083,.574,.264],alternator:[-.31,.36,.258],driveupper:[.53,.25,.1],prop:[.767,-.3,.034],circpump:[-.392,.47,0],rawpump:[-.4,.215,-.16],
     injectors:[-.132,.538,-.228],injpump:[-.174,.37,-.219],fuelfilter:[.021,.41,-.303],oilfilter:[.02,.204,-.294],oilcooler:[.02,.236,-.177],aircooler:[.338,.433,.137],mounts:[-.22,.1,.258],rawhose:[.1,.3465,.252],
     oilfill:[-.158,.663,-.026],turbo:[.372,.616,.148],airfilter:[.368,.585,-.19],exhaust:[.443,.463,.268],breather:[-.044,.638,.022],
-    sdip:[.472,.423,-.061],leg:[.494,-.128,.047],selector:[.544,.405,.136],anode:[.614,-.3,.052],ropecutter:[.655,-.29,.05],
+    sdip:[.548,.405,-.082],leg:[.494,-.128,.047],selector:[.544,.405,.136],anode:[.614,-.3,.052],ropecutter:[.655,-.29,.05],
     belt:[-.37,.326,.145],battery:[-.44,.1,.5],seacock:[.51,.218,.15],dipstick:[-.06,.495,-.2],governor:[-.21,.321,-.263],
     relaybox:[-.122,.465,.297],fuelpump:[.142,.45,-.207],starter:[.223,.224,.21],shafts:[.5,-.04,0],rocker:[-.01,.605,0],
     pistons:[0,.37,0],crankshaft:[0,.2,0],flydisc:[.33,.2,0],timing:[-.309,.28,-.03],camshaft:[0,.36,-.085],valves:[0,.55,0],gasket:[0,.45,0],strainer:[-.12,.07,-.04],timingcover:[-.35,.29,0]
