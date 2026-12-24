@@ -626,7 +626,7 @@ var rim=new T.DirectionalLight(0xeaf2ff,0.9);rim.position.set(1.2,1.6,-2.4);scen
 scene.background=null;
 /* palette: c = sRGB hex, r = roughness, m = metalness */
 var GREEN={c:"#217d69",r:0.385,m:0.12}, GREENL={c:"#2c8a76",r:0.385,m:0.12};
-var STEEL={c:"#aab2b9",r:0.34,m:0.9}, ALU={c:"#bcc2c8",r:0.42,m:0.78}, CAST={c:"#3f464b",r:0.62,m:0.55,f:"cast"};
+var STEEL={c:"#a3a9ae",r:0.32,m:0.95}, ALU={c:"#b4b9bd",r:0.42,m:0.85}, CAST={c:"#3f464b",r:0.62,m:0.55,f:"cast"};
 var BLACK={c:"#1b1f23",r:0.6,m:0.15}, RUBBER={c:"#23272b",r:0.86,m:0}, WHITE={c:"#eef1f3",r:0.32,m:0.04};
 var BRASS={c:"#c49b3f",r:0.3,m:0.92,f:"bronze"}, ZINC={c:"#b4bac0",r:0.5,m:0.65,f:"cast"}, YEL={c:"#ecc21c",r:0.45,m:0};
 var RED={c:"#c2382a",r:0.385,m:0.12}, BLUE={c:"#2a5db0",r:0.45,m:0}, GREY={c:"#7d858b",r:0.5,m:0.3};
@@ -636,7 +636,7 @@ var groups={}, shells=["block","head","sump","rockercase","rocker","flywheel","t
 /* painted parts get a thin clear lacquer layer on larger screens; phones keep the lighter shader */
 var LACQUER=window.innerWidth>=821;
 function mat(p,o){o=o||{};var f=finishFor(p),opt={color:lin(p.c).clone(),roughness:p.r,metalness:p.m,transparent:true},m;
-  if(f==="paint"&&LACQUER){m=new T.MeshPhysicalMaterial(opt);m.clearcoat=0.45;m.clearcoatRoughness=0.3;m.roughness=Math.min(0.75,p.r+0.12)}
+  if(f==="paint"&&LACQUER){m=new T.MeshPhysicalMaterial(opt);m.clearcoat=0.55;m.clearcoatRoughness=0.24;m.roughness=Math.min(0.75,p.r+0.12)}
   else m=new T.MeshStandardMaterial(opt);
   if(f==="paint"||f==="cast")m.envMapIntensity=0.8;
   if(o.ds)m.side=T.DoubleSide;if(o.op!==undefined)m.opacity=o.op;return finish(T,m,f)}
@@ -1154,7 +1154,7 @@ beltMark.userData.moves=true;
 Object.values(groups).forEach(g=>batchMeshes(T,g));
 core.filter(o=>o.isGroup).forEach(o=>batchMeshes(T,o));
 /* swap in the Blender castings once they load (add ?drawn to the address to compare with the drawn ones) */
-if(!/[?&]drawn/.test(location.search))loadCastings(T,{groups,mat,palette:{GREEN,GREENL,STEEL,BLACK,BRASS,ALU,CAST,RUBBER,RED,COPPER:{c:"#b87333",r:0.4,m:0.85,f:"bronze"},SILVER:{c:"#c5c4bb",r:0.38,m:0.72},FOAM:{c:"#3b3e41",r:0.98,m:0},GOLD:{c:"#c9a44c",r:0.45,m:0.45,f:"bronze"},COPPERW:{c:"#bd7847",r:0.43,m:0.7},STATOR:{c:"#6a5a4e",r:0.55,m:0.45},ALLOY:{c:"#b8b6ad",r:0.5,m:0.63},LEGP:{c:"#aab1b6",r:0.45,m:0.2},OIL:{c:"#5a3a12",r:0.12,m:0}},done:function(){refresh()}});
+if(!/[?&]drawn/.test(location.search))loadCastings(T,{groups,mat,palette:{GREEN,GREENL,STEEL,BLACK,BRASS,ALU,CAST,RUBBER,RED,COPPER:{c:"#b87333",r:0.4,m:0.85,f:"bronze"},SILVER:{c:"#b5b4ad",r:0.44,m:0.8,f:"alloy"},FOAM:{c:"#3b3e41",r:0.98,m:0},GOLD:{c:"#c9a44c",r:0.45,m:0.45,f:"bronze"},COPPERW:{c:"#bd7040",r:0.36,m:0.8,f:"winding"},STATOR:{c:"#6f6259",r:0.52,m:0.6,f:"plates"},ALLOY:{c:"#aeaca4",r:0.5,m:0.72,f:"alloy"},LEGP:{c:"#a4abb0",r:0.42,m:0.12},OIL:{c:"#5a3a12",r:0.12,m:0}},done:function(){refresh()}});
 /* state */
 var camGoal=null, levT=0, levV=0, xray=false, explode=0, angle=0, focus=null, flashId=null;
 function refresh(){
