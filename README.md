@@ -45,7 +45,7 @@ When you release changes, bump `VERSION` in `sw.js` so installed copies drop the
 - **Remembers on this device** (localStorage, keys prefixed `vdt:`): engine hours and months on the Service tab, sound on or off, theme, practice record and best score per guided job.
 - **Start here path.** A Start tab with six steps (explore, run, service, faults, job, practice), progress saved on this device and badges on the tabs.
 - **Compact helm.** The helm collapses to a strip so the tabs get more height. The choice is remembered.
-- **Deep links.** `#start`, `#part/rawpump`, `#service`, `#faults`, `#practice`, `#jobs/impeller` (also `oilchange`, `fuelfilter`, `beltchange`).
+- **Deep links.** `#start`, `#part/rawpump`, `#service`, `#faults`, `#practice`, `#jobs/impeller` (also `oilchange`, `fuelfilter`, `coolant`, `beltchange`).
 - **Theme switch** (Auto, Light, Dark) and safe-area padding for notched phones.
 
 ## Layout
@@ -68,8 +68,9 @@ src/data/engine.js      systems, parts, service schedule, fault table
 src/data/faults.js      cause details, alarm lamps, emergency start, reference values
 src/data/scenarios.js   practice-mode hidden faults
 src/data/jobs.js        guided job steps, questions and model poses
-src/bench/              the workbench: full-screen jobs (player.js the card, stage.js the camera and grey engine, one file of props per job)
-src/data/oilchange.js   words and manual page references for the oil and filter change
+src/bench/              the workbench: full-screen jobs (player.js the card, stage.js the camera and grey engine, props.js the shared tools, one file per job)
+src/data/oilchange.js   words and manual page references for the oil and filter change; likewise fuelfilter.js,
+                        impeller.js, coolant.js and drivebelt.js
 blender/                Blender script that builds assets/engine.glb
 ```
 

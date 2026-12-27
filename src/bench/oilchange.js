@@ -3,15 +3,12 @@
    1 = after it), so Back, Next and "show me again" always land in the right place.
    Axes in metres: +X aft, +Y up, -Z the filter side. Steps match src/data/oilchange.js. */
 import {span, mix} from "./stage.js";
+import {createProps} from "./props.js";
 
 export function oilChange(T, kit) {
-  const {add, cyl, lathe, rbox, tube, groups, OJ} = kit;
+  const P = createProps(T, kit), {props, grp, GOLD, DIRTY, TOOL, STEEL, BLACK, MARK} = P;
+  const {add, cyl, rbox, tube, groups, OJ} = kit;
   const V = (x, y, z) => new T.Vector3(x, y, z), PI = Math.PI;
-  const props = new T.Group();
-  const grp = (parent = props) => { const g = new T.Group(); parent.add(g); return g; };
-  const GOLD = {c: "#c98a1e", r: .12, m: 0, f: "plain"}, DIRTY = {c: "#4a2d10", r: .15, m: 0, f: "plain"};
-  const TOOL = {c: "#e9b824", r: .42, m: .05, f: "plain"}, STEEL = kit.STEEL, BLACK = kit.BLACK, RUBBER = kit.RUBBER;
-  const MARK = {c: "#d9531e", r: .5, m: 0, f: "plain"};
 
   /* where things are on the engine */
   const F = V(.02, .20, -.1815);           // middle of the filter's contact face
@@ -19,71 +16,14 @@ export function oilChange(T, kit) {
   const FILL = V(-.158, .632, -.026);      // oil filler
   const DIP = V(-.06, .50, -.2);           // dipstick handle
 
-  /* ---- a spin-on filter: open end at z = 0, facing the engine; closed end at z = -.112 ---- */
-  function filter(can, worn) {
-    const g = grp(), back = [-PI / 2, 0, 0], flat = [PI / 2, 0, 0];
-    add(g, lathe([[.0435, .001], [.0505, .001], [.0515, .003], [.0515, .007], [.0475, .010], [.0465, .013], [.0465, .090], [.0435, .101], [.034, .108], [0, .110]], 56), can, null, back);
-    for (let i = 0; i < 18; i++) { const a = i / 18 * PI * 2; add(g, rbox(.0042, .0042, .026, .0018), can, [Math.sin(a) * .0462, Math.cos(a) * .0462, -.088], [0, 0, -a]); }
-    add(g, new T.CylinderGeometry(.0469, .0469, .018, 56), kit.BLUE, [0, 0, -.044], flat);
-    /* the open end: steel plate, ring of oil holes, threaded hole, rubber gasket */
-    add(g, cyl(.0437, .002), STEEL, [0, 0, -.0008], flat);
-    for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2; add(g, cyl(.0046, .0008), BLACK, [Math.sin(a) * .0245, Math.cos(a) * .0245, .0006], flat); }
-    add(g, cyl(.0112, .0009), BLACK, [0, 0, .0007], flat);
-    add(g, new T.TorusGeometry(.0122, .0014, 8, 28), STEEL, [0, 0, .0008]);
-    const seal = add(g, new T.TorusGeometry(.0405, .0036, 12, 64), worn ? {c: "#3a332c", r: .7, m: 0, f: "plain"} : RUBBER, [0, 0, .0016]);
-    return {g, seal};
-  }
-  const old = filter({c: "#c9c3b2", r: .55, m: .05, f: "plain"}, true), neu = filter({c: "#f4f6f7", r: .28, m: .04, f: "plain"}, false);
+  const old = P.filter(P.OLDCAN, true), neu = P.filter(P.NEWCAN, false);
+  const {film, FILMN, filmRows, drop} = P.oilFilm(neu.g, GOLD);
+  /* what is left on the engine: stud and contact face, and the rag, pliers and bag to work on it */
+  const seatParts = P.seat(F), {dirt, soil} = seatParts, seat = seatParts.g;
+  const rag = P.rag(), pliers = P.pliers(), bag = P.bag();
   /* a paint mark, so half a turn can be seen */
   add(neu.g, rbox(.007, .036, .003, .001), MARK, [0, .024, -.1088]);
   add(neu.g, rbox(.007, .003, .030, .001), MARK, [0, .0466, -.077]);
-  /* the oil film grows round the gasket as you spread it */
-  const FILMN = 72, film = add(neu.g, new T.TorusGeometry(.0405, .0040, 12, FILMN), GOLD, [0, 0, .0018]), filmRows = 12, filmIdx = film.geometry.index;
-  { const src = Array.from(filmIdx.array), out = []; for (let i = 0; i < FILMN; i++) for (let j = 0; j < filmRows; j++) { const k = (j * FILMN + i) * 6; for (let q = 0; q < 6; q++) out.push(src[k + q]); } film.geometry.setIndex(out); }
-  const drop = add(neu.g, new T.SphereGeometry(.0068, 18, 12), GOLD);
-
-  /* ---- what is left on the engine: stud and contact face ---- */
-  const seat = grp();
-  add(seat, new T.CylinderGeometry(.056, .056, .006, 56), kit.ALU, [F.x, F.y, F.z + .003], [PI / 2, 0, 0]);
-  add(seat, new T.TorusGeometry(.0335, .0012, 8, 48), STEEL, [F.x, F.y, F.z]);
-  for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; add(seat, cyl(.005, .001), BLACK, [F.x + Math.sin(a) * .024, F.y + Math.cos(a) * .024, F.z - .0002], [PI / 2, 0, 0]); }
-  add(seat, cyl(.0100, .030), STEEL, [F.x, F.y, F.z - .015], [PI / 2, 0, 0]);
-  for (let i = 0; i < 9; i++) add(seat, new T.TorusGeometry(.0102, .0009, 6, 28), STEEL, [F.x, F.y, F.z - .006 - i * .0028]);
-  /* old oil and grit on the contact face: a picture that the rag rubs out as it goes round */
-  const DN = 256, smear = document.createElement("canvas"), pen = smear.getContext("2d"); smear.width = smear.height = DN;
-  const smearTex = new T.CanvasTexture(smear); smearTex.encoding = T.sRGBEncoding;
-  const dirt = new T.Mesh(new T.PlaneGeometry(.112, .112), new T.MeshStandardMaterial({map: smearTex, transparent: true, roughness: .25, metalness: 0, depthWrite: false}));
-  dirt.position.set(F.x, F.y, F.z - .0006); dirt.rotation.y = PI; seat.add(dirt);
-  let wiped = -1;
-  function soil(u) {          // u = how much of the ring is clean, 0 to 1, clockwise from the top
-    u = Math.round(u * 120) / 120; if (u === wiped) return; wiped = u;
-    pen.globalCompositeOperation = "source-over"; pen.clearRect(0, 0, DN, DN);
-    for (let i = 0; i < 260; i++) {
-      const a = i * 2.399, r = 84 + 38 * (.5 + .5 * Math.sin(i * 12.9898)), s = 4 + 9 * Math.abs(Math.sin(i * 78.233));
-      pen.fillStyle = i % 3 ? "rgba(46,29,11,.42)" : "rgba(20,14,8,.5)";
-      pen.beginPath(); pen.ellipse(DN / 2 + Math.cos(a) * r, DN / 2 + Math.sin(a) * r, s * 1.7, s, a + 1.57, 0, 7); pen.fill();
-    }
-    pen.globalCompositeOperation = "destination-in"; pen.lineWidth = 46; pen.beginPath(); pen.arc(DN / 2, DN / 2, 103, 0, 7); pen.stroke();
-    if (u > 0) { pen.globalCompositeOperation = "destination-out"; pen.lineWidth = 60; pen.beginPath(); pen.arc(DN / 2, DN / 2, 103, -PI / 2, -PI / 2 + u * PI * 2 + (u === 1 ? .1 : 0)); pen.stroke(); }
-    smearTex.needsUpdate = true;
-  }
-  /* rag */
-  const ragGeo = new T.PlaneGeometry(.085, .085, 18, 18);
-  { const p = ragGeo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setZ(i, -.010 - .010 * Math.sin(x * 95 + 1) * Math.cos(y * 80) - 2.2 * (x * x + y * y) * (.6 + .4 * Math.sin(8 * Math.atan2(y, x)))); } ragGeo.computeVertexNormals(); }
-  const rag = add(props, ragGeo, {c: "#d9e4ea", r: .95, m: 0, f: "plain"}, null, null, {ds: true});
-
-  /* ---- filter pliers: a band round the filter and a long handle ---- */
-  const pliers = grp();
-  add(pliers, lathe([[.0482, -.009], [.0508, -.009], [.0508, .009], [.0482, .009], [.0482, -.009]], 56), TOOL, null, [PI / 2, 0, 0]);
-  add(pliers, rbox(.020, .024, .020, .004), TOOL, [0, .058, 0]);
-  add(pliers, rbox(.013, .19, .010, .004), TOOL, [0, .155, 0]);
-  add(pliers, rbox(.018, .085, .015, .006), BLACK, [0, .215, 0]);
-
-  /* ---- plastic bag, open towards the engine ---- */
-  const bagGeo = lathe([[.066, .010], [.062, -.004], [.0585, -.03], [.060, -.07], [.0595, -.105], [.053, -.128], [.036, -.143], [.012, -.149], [0, -.150]].map(p => [p[0], -p[1]]), 64);
-  { const p = bagGeo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), k = 1 + .045 * Math.sin(a * 7 + y * 60) + .03 * Math.sin(a * 13 - y * 110); p.setX(i, x * k); p.setZ(i, z * k); } bagGeo.computeVertexNormals(); }
-  const bag = grp(), bagSkin = add(bag, bagGeo, {c: "#a9d4ea", r: .16, m: 0, f: "plain"}, null, [-PI / 2, 0, 0], {ds: true});
-  Object.assign(bagSkin.material, {opacity: .42, transparent: true, depthWrite: false}); bagSkin.castShadow = false;
 
   /* ---- hand pump: tip at the origin, barrel up the +y axis ---- */
   const pump = grp(), lean = V(.0, .80, -.60).normalize();
@@ -94,20 +34,13 @@ export function oilChange(T, kit) {
   const BUCKET = V(.40, -.10, -.40), hoseTop = V(-.021, .195, 0).applyQuaternion(pump.quaternion).add(PIPE);
   const hoseMat = {c: "#d9b13a", r: .4, m: 0, f: "plain"};
   const hose = grp(); add(hose, tube([[PIPE.x + .012, hoseTop.y, hoseTop.z], [PIPE.x + .06, hoseTop.y + .01, hoseTop.z - .012], [BUCKET.x - .06, .22, BUCKET.z + .02], [BUCKET.x - .02, .10, BUCKET.z], [BUCKET.x - .01, -.05, BUCKET.z]], .0062), hoseMat);
-  const bucket = grp(); bucket.position.copy(BUCKET);
-  const pail = add(bucket, lathe([[0, 0], [.078, 0], [.082, .004], [.098, .150], [.102, .152], [.102, .157], [.095, .157], [.079, .008], [0, .006]], 48), {c: "#5f7f93", r: .5, m: 0, f: "plain"}, null, null, {ds: true});
-  Object.assign(pail.material, {opacity: .45, transparent: true, depthWrite: false});
-  add(bucket, new T.TorusGeometry(.0985, .0022, 8, 40, PI), STEEL, [0, .150, 0], [-.95, 0, 0]);
-  const spent = add(bucket, new T.CylinderGeometry(.088, .080, 1, 40), DIRTY);
+  const {g: bucket, spent} = P.bucket(DIRTY.c); bucket.position.copy(BUCKET);
 
   /* ---- oil inside the sump, seen through it ---- */
   const pool = add(props, rbox(.50, 1, .160, .0004), DIRTY), LOW = -.036, HIGH = .075;
   const drainCap = {m: null, y: 0};
   /* ---- new oil: can, stream ---- */
-  const can = grp(), CANC = {c: "#e8ecef", r: .4, m: 0, f: "plain"};
-  add(can, rbox(.135, .185, .085, .016), CANC); add(can, rbox(.137, .085, .087, .006), {c: "#1f4f7a", r: .45, m: 0, f: "plain"}, [0, -.022, 0]);
-  add(can, cyl(.017, .03), CANC, [-.045, .104, 0]); add(can, tube([[.046, .085, 0], [.050, .128, 0], [.012, .135, 0], [-.012, .125, 0], [-.012, .09, 0]], .0085), CANC);
-  const stream = add(props, new T.CylinderGeometry(.0055, .0042, 1, 14), GOLD);
+  const can = P.can("#1f4f7a"), stream = P.stream(GOLD);
 
   /* ---- dipstick end: MIN and MAX, made larger than life so it can be read ---- */
   const blade = grp(); add(blade, rbox(.013, .090, .003, .001), STEEL);
@@ -120,12 +53,7 @@ export function oilChange(T, kit) {
     const m = new T.Mesh(new T.PlaneGeometry(.030, .012), new T.MeshBasicMaterial({map: tx, toneMapped: false})); m.position.set(-.028, y, -.002); m.rotation.y = PI; blade.add(m);
   }
 
-  /* ---- arrows ---- */
-  const turnArrow = grp();
-  add(turnArrow, new T.TorusGeometry(.076, .0036, 10, 48, PI * 1.15), MARK);
-  add(turnArrow, new T.CylinderGeometry(0, .0115, .026, 20), MARK, [.076, -.010, 0], [PI, 0, 0]);
-  const okRing = add(props, new T.TorusGeometry(.060, .0028, 10, 64), {c: "#1f9d63", r: .4, m: 0, f: "plain"}, [F.x, F.y, F.z]);
-  okRing.material.emissive.copy(kit.lin("#1f9d63")); okRing.material.emissiveIntensity = .7;
+  const turnArrow = P.turnArrow(), okRing = P.okRing(.060, [F.x, F.y, F.z]);
 
   const glow = [];     // what pulses while a step waits for you
   const glowing = (meshRoot, i) => meshRoot.traverse(o => { if (o.isMesh) glow.push([o.material, i]); });

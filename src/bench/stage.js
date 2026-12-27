@@ -54,7 +54,7 @@ export function createStage({T, cam, ctl, stage, rig, groups, kit, move, still})
     mats = null;
   }
   function aim(snap) {
-    const s = show.shot(step), a = cam.aspect, w = s.w * (a < 1 ? .92 : 1);
+    const s = show.shot(step, t), a = cam.aspect, w = s.w * (a < 1 ? .92 : 1);
     const d = Math.max(w / a, s.h) / 2 / Math.tan(cam.fov * Math.PI / 360), look = new T.Vector3(...s.look);
     shot = s;
     move(look.clone().addScaledVector(new T.Vector3(...s.dir).normalize(), d), look, snap);
@@ -100,6 +100,7 @@ export function createStage({T, cam, ctl, stage, rig, groups, kit, move, still})
     step(dt) {
       if (!on) return;
       clock += dt; paint(dt);
+      if (show.shot(step, t) !== shot) aim(false);        // a step may look at two places, one after the other
       turning = show.pose(step, t, ready ? clock : 0) || 0;
       overlay();
     }
