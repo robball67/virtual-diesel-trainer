@@ -68,6 +68,8 @@ src/data/engine.js      systems, parts, service schedule, fault table
 src/data/faults.js      cause details, alarm lamps, emergency start, reference values
 src/data/scenarios.js   practice-mode hidden faults
 src/data/jobs.js        guided job steps, questions and model poses
+src/bench/              the workbench: full-screen jobs (player.js the card, stage.js the camera and grey engine, one file of props per job)
+src/data/oilchange.js   words and manual page references for the oil and filter change
 blender/                Blender script that builds assets/engine.glb
 ```
 

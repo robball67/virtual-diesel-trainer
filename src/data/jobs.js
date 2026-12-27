@@ -1,5 +1,7 @@
 /* Content data. Edit here to change parts, schedules, faults or jobs. */
-/* Guided jobs. pose values drive the animated parts on the model. */
+/* Guided jobs. The oil change runs on the workbench (src/bench/); its words are in oilchange.js.
+   The others still use the panel: pose values drive the animated parts on the model. */
+import {OILCHANGE} from "./oilchange.js";
 export const POSE0={ffOld:{x:0,s:1},ffNew:{x:0.15,s:0},fvent:{x:0},fpump:{x:0},abolt:{x:0},boltA:{x:0},boltB:{x:0},boltC:{x:0},beltOld:{x:0,s:1},beltNew:{x:0.22,s:0},ofOld:{x:0,s:1},ofNew:{x:0.15,s:0},drain:{s:0},cap:{x:0},dip:{x:0},lever:0,bolts:{x:0,s:1},cover:{x:0},impOld:{x:0,s:1},impNew:{x:-0.1,s:0},gOld:{s:1},gNew:{x:-0.1,s:0}};
 export const PROCS=[{
  id:"impeller",name:"Change the sea water pump impeller",part:"rawpump",time:"About 30 minutes",
@@ -54,51 +56,7 @@ export const PROCS=[{
   q:"What do you check straight after starting?",o:["Cooling water at the exhaust, and no leaks at the pump cover or hoses","Oil pressure only","Battery voltage only"],a:0,
   hint:"You have just opened the sea water system.",why:"The Service Manual: check there are no leaks when the engine is started. Water at the exhaust shows the pump is working."}
  ]},
-{
- id:"oilchange",name:"Change the engine oil and oil filter",part:"oilfilter",time:"About 45 minutes",
- intro:"Change the engine oil and the filter together, every 12 months or 400 hours, whichever comes first (D2-60 Operator's Manual; Service B). Use only approved oil and a Volvo Penta approved filter.",
- need:["Engine oil: SAE 15W/40 or 20W/50, quality as in your Operator's Manual (VDS-4 or VDS-4.5), about 9.5 litres including the filter","New Volvo Penta approved oil filter","Oil drain pump (vacuum pump) with hose, and a container for the old oil","Filter pliers (or a strap wrench) and a plastic bag","Rags, and a way to hand in the old oil and filter to a recycling station"],
- src:"Operator's Manual D2 (Engine oil and oil filter, Replace; Technical Data, Lubrication System); Service Manual D2 (Engine oil, Replace; Oil filter, Replace).",
- closing:"Hand the old oil and the old filter in to a recycling station. Log the date and engine hours for the next change.",
- steps:[
- {t:"Warm the engine, then stop it",part:"sump",look:[-0.1,0.15,-0.15],view:[-0.3,0.2,-0.6],pose:{},
-  d:"Run the engine until it is warm so the oil is thinner and easier to pump, then stop it. Be careful: the oil and the engine are hot.",
-  warn:"Hot oil and hot surfaces can cause burns.",
-  q:"Why do you warm the engine before pumping the oil out?",o:["Warm oil is thinner, so it pumps out more easily and carries more contaminants with it","It makes the filter come off easier","It is needed to reset the oil pressure alarm"],a:0,
-  hint:"Think about how oil behaves cold and hot.",why:"The Operator's Manual says to run the engine until warm so that the oil is easier to pump out. The Service Manual adds that hot oil drains faster."},
- {t:"Connect the drain pump",part:"sump",look:[-0.27,0.2,-0.2],view:[-0.3,0.15,-0.55],pose:{drain:{s:1}},tool:"Oil drain (vacuum) pump with hose, and a container",
-  d:"Remove the plug in the oil drain pipe below the dipstick holder and connect the drain pump hose to the pipe. Put the other end in your container.",
-  q:"Where do you connect the pump?",o:["To the oil drain pipe below the dipstick holder","To the oil filler on top of the engine","To the fuel filter bleed screw"],a:0,
-  hint:"The manual names a pipe near the dipstick.",why:"Service Manual D2: remove the plug in the pipe below the dipstick holder and connect a vacuum pump to it."},
- {t:"Pump out the old oil",part:"sump",look:[-0.27,0.2,-0.2],view:[-0.3,0.15,-0.55],pose:{drain:{s:1}},
-  d:"Pump all the oil out through the pipe. Keep the container steady. When the flow stops, disconnect the pump and refit the plug.",
-  tip:"Practical tip, not from the manual: check the old oil for water (milky), fuel smell or metal particles. They point to other faults.",
-  q:"What do you do with the used oil?",o:["Hand it in to a recycling station","Pour it into the bilge sump","Burn it off in the engine"],a:0,
-  hint:"The manuals have a note on environmental handling.",why:"Both manuals: hand the old oil in to a recycling station."},
- {t:"Remove the old oil filter",part:"oilfilter",look:[0.02,0.2,-0.2],view:[-0.3,0.15,-0.5],pose:{ofOld:{x:0.15,s:1},drain:{s:0}},tool:"Filter pliers and a plastic bag",
-  d:"Clean around the filter. Put a plastic bag over it, then unscrew it with the filter pliers. Be ready for oil to spill.",
-  q:"How do you limit the spill when you unscrew the filter?",o:["Clean around it and put a plastic bag over the filter before unscrewing","Run the engine while you unscrew it","Pierce the filter first"],a:0,
-  hint:"The Operator's Manual describes a simple item.",why:"Operator's Manual: put a plastic bag over the filter before it is unscrewed to avoid oil spillage."},
- {t:"Prepare the new filter",part:"oilfilter",look:[0.02,0.2,-0.2],view:[-0.3,0.15,-0.5],pose:{ofOld:{x:0.3,s:0},ofNew:{x:0.12,s:1}},
-  d:"Check that the contact face on the engine is clean. Wipe a thin film of engine oil on the rubber gasket of the new filter.",
-  warn:"Use only an oil filter approved by Volvo Penta. A wrong filter can damage bearings and the crankshaft.",
-  q:"What do you do to the new filter's gasket?",o:["Lubricate it with a film of engine oil","Fit it dry","Coat it in sealant"],a:0,
-  hint:"It must seal and also unscrew again next time.",why:"Operator's and Service Manuals: apply a film of oil on the new filter gasket."},
- {t:"Fit the new filter",part:"oilfilter",look:[0.02,0.2,-0.2],view:[-0.3,0.15,-0.5],pose:{ofOld:{x:0.3,s:0},ofNew:{x:0,s:1}},tool:"By hand only",
-  d:"Screw the filter on by hand until the gasket touches the contact surface. Then tighten an extra half turn, no more.",
-  q:"How far do you tighten the new filter?",o:["By hand until it touches, then a further half turn","As tight as you can with the pliers","A quarter turn with a wrench, then a full turn by hand"],a:0,
-  hint:"The Operator's Manual says to avoid over-tightening.",why:"Operator's Manual: hand tight until it touches the surface, then an extra half turn, no more. Service Manual: tighten as the instructions on the filter say."},
- {t:"Fill with new oil",part:"oilfill",look:[0.02,0.62,0],view:[-0.4,0.5,-0.7],pose:{ofNew:{x:0,s:1},ofOld:{x:0.3,s:0},cap:{x:0.08}},
-  d:"Take off the filler cap and fill slowly with the correct oil: SAE 15W/40 or 20W/50. The D2-60 takes about 9.5 litres including the filter. Wait about 5 minutes for the oil to run down, then check the dipstick.",
-  warn:"Never overfill. The level must be within the marks on the dipstick.",
-  q:"How much oil does the engine take, and how do you check it?",o:["About 9.5 litres including the filter, level checked on the dipstick after a wait","About 5 litres, topped up until it runs over the cap","About 15 litres, no need to check"],a:0,
-  hint:"The Technical Data table lists the volume including filter.",why:"Operator's Manual Technical Data: oil volume including filter approx. 9.5 litres (D2-60). Check the level on the dipstick after the oil has run down."},
- {t:"Start, check and top up",part:"dipstick",look:[-0.06,0.5,-0.2],view:[-0.4,0.3,-0.6],pose:{ofNew:{x:0,s:1},ofOld:{x:0.3,s:0},cap:{x:0},dip:{x:0.19}},
-  d:"Refit the cap. Start the engine and run it until it is at normal temperature. Check that the oil pressure lamp goes out and that there are no leaks around the filter. Stop the engine, wait ten minutes, and check the level on the dipstick. Top up if needed.",
-  tip:"Practical tip, not from the manual: if the lamp stays on or oil is leaking, stop the engine at once.",
-  q:"After the engine runs, what do you check?",o:["Oil pressure lamp is out, no leaks at the filter, then the oil level after waiting","Only the oil colour on the dipstick","Nothing, the level is right if you measured the oil"],a:0,
-  hint:"Three checks, two while it runs and one after.",why:"Operator's Manual: check the low oil pressure lamp goes out and there are no leaks around the filter; turn off, wait ten minutes, check the level and top up as needed."}
- ]},
+OILCHANGE,
 {
  id:"fuelfilter",name:"Change the fuel filter and bleed the system",part:"fuelfilter",time:"About 30 minutes",
  intro:"Change the engine fuel filter at the service interval, and the fuel pre-filter insert at the same time if your boat has one. Air in the system after the change must be bled out before the engine will run properly. Work with the engine cold: spilled fuel on a hot surface is a fire risk.",
