@@ -1,12 +1,12 @@
 /* Offline support. App files are network-first (always fresh when online),
    CDN files (three.js, fonts) are cache-first since their URLs are versioned. Bump VERSION on release. */
-var VERSION="vdt-d260-49";
-var SHELL=["./","index.html","manifest.webmanifest","src/helm.js","src/frontface.js","src/castings.js","src/internals.js","src/teardown.js","src/finish.js","assets/engine.glb","assets/internals.glb","src/details.js","src/labels.js","src/styles.css","src/main.js","src/shell.js","src/phone.js","src/store.js","src/path.js","src/homeengine.js","src/terms.js","src/welcome.js","src/operate.js","src/symbols.js","src/audio.js","src/penta-md22.wav",
+var VERSION="vdt-d260-50";
+var SHELL=["./","index.html","manifest.webmanifest","src/helm.js","src/frontface.js","src/castings.js","src/internals.js","src/teardown.js","src/finish.js","assets/engine.glb","assets/internals.glb","src/details.js","src/labels.js","src/styles.css","src/main.js","src/shell.js","src/phone.js","src/store.js","src/path.js","src/terms.js","src/welcome.js","src/operate.js","src/symbols.js","src/audio.js","src/penta-md22.wav",
   "src/data/engine.js","src/data/catalogue.js","src/data/faults.js","src/data/scenarios.js","src/data/jobs.js","src/data/sizes.js","src/data/oilchange.js","src/data/fuelfilter.js","src/data/impeller.js","src/data/coolant.js","src/data/drivebelt.js","src/data/saildriveoil.js","src/data/anodes.js","src/data/airfilter.js","src/data/strainer.js","src/bench/player.js","src/bench/stage.js","src/bench/props.js","src/bench/oilchange.js","src/bench/fuelfilter.js","src/bench/impeller.js","src/bench/coolant.js","src/bench/drivebelt.js","src/bench/saildriveoil.js","src/bench/anodes.js","src/bench/airfilter.js","src/bench/strainer.js","src/data/kits.js","src/data/glossary.js",
   "icons/icon.svg","icons/icon-180.png","icons/icon-192.png","icons/icon-512.png","icons/icon-maskable-512.png",
-  "assets/home/rawpump.webp","assets/home/belt.webp","assets/home/fuelfilter.webp"];
-/* The home page engine, from closed to in pieces */
-for(var i=0;i<=20;i++)SHELL.push("assets/home/open-"+(i<10?"0":"")+i+".webp");
+  "assets/home/intro.webp","assets/home/maintenance.webp","assets/home/trouble.webp","assets/home/test.webp"];
+/* One picture for each job on the Maintenance page */
+["oilchange","fuelfilter","airfilter","impeller","strainer","coolant","beltchange","sdoil","anodes"].forEach(function(id){SHELL.push("assets/home/job-"+id+".webp")});
 var CDN=["https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.module.js",
   "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/jsm/controls/OrbitControls.js",
   "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/jsm/loaders/GLTFLoader.js"];

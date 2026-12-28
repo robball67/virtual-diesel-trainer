@@ -1,6 +1,5 @@
 /* First-run welcome for a new boat owner: four short screens, one question each, then a plan.
-   Shown once on the first visit to the home page (store key "welcome"); "Replay the welcome"
-   on the home page and in the help dialog opens it again. Every screen can be skipped. */
+   Opened from "Show the welcome" in the help dialog; the landing page itself comes first. Every screen can be skipped. */
 import * as store from "./store.js";
 var $=function(id){return document.getElementById(id)};
 
@@ -15,7 +14,7 @@ var GOALS=[
   ["now","Something is wrong right now","Calm, step-by-step checks, easiest first.","trouble"],
   ["svc","A service is due","What to do and how, with the tools listed.","service"]
 ];
-var GO={explore:"Start: Meet the engine",operate:"Open the pre-start checks",trouble:"Find the problem",service:"Open Service",practice:"Try a hidden-fault scenario"};
+var GO={explore:"Meet the engine",operate:"Open the pre-start checks",trouble:"Find the problem",service:"See the jobs",practice:"Try a hidden-fault scenario"};
 
 var d=null,step=0,ans={},ctx={go:function(){}};
 function build(){
@@ -44,7 +43,7 @@ function head(){return '<div class="wTop">'+(step?'<button type="button" class="
 function paint(){
   var h=head();
   if(step===0){
-    h+='<img class="wImg" src="assets/home/open-00.webp" alt="" width="1200" height="900">'+
+    h+='<img class="wImg" src="assets/home/intro.webp" alt="" width="976" height="732">'+
       '<h2 id="wTitle">Welcome aboard</h2>'+
       '<p class="wLede">This trainer teaches you the diesel engine in your boat, one small step at a time, on a 3D model you can turn and take apart.</p>'+
       '<ul class="wTicks"><li>No sign-up. Your progress stays on this device.</li><li>Short sections of 10 to 15 minutes.</li><li>Every engine word can be tapped for a plain meaning.</li></ul>'+
@@ -61,7 +60,7 @@ function paint(){
     else if(t==="operate")plan='Tick through the checks before you start, then use the helm to start and run the engine the right way. About 15 minutes.';
     else if(t==="service")plan='Enter your engine hours to see what\u2019s due, then pick a guided job. Each one lists what you need before step 1.';
     else if(t==="practice")plan='Jump into a scenario: a fault is hidden in the engine and you read the gauges to find it. The course is there whenever you want a refresher.';
-    else plan=(ans.level==="new"?'Start with the parts: what each one does, in plain words. Then starting up, servicing, fixing problems and a test.':'Five short sections, about an hour in all. Skip ahead any time from the home page.');
+    else plan=(ans.level==="new"?'Start with the parts: what each one does, in plain words. Then starting up, servicing, fixing problems and a test.':'Four short sections, about an hour in all. Skip ahead any time from the home page.');
     h+='<h2 id="wTitle">Here\u2019s your plan</h2><p class="wLede">'+plan+'</p>'+
       '<section class="wHow"><h3>Three things to know</h3><ul>'+
       '<li><span class="wI" aria-hidden="true">Aa</span><div><b>Tap a <span class="term demo">dotted word</span></b> to see what it means.</div></li>'+
@@ -83,14 +82,7 @@ function finish(to){
 }
 export function open(){if(!d)build();step=0;ans={};var w=store.get("welcome",{});ans.level=w.level;ans.goal=w.goal;paint();d.showModal();var f=d.querySelector(".wMain");if(f)f.focus({preventScroll:true})}
 export function level(){return store.get("welcome",{}).level||""}
-/* First visit: only on the home page, and not for anyone who already has progress from before this existed. */
-export function init(o){
-  ctx=o;
-  var old=store.get("path",null)||store.get("jobs",null)||store.get("prac",null);
-  var w=store.get("welcome",null);
-  if(!w&&old){store.set("welcome",{done:1});return}
-  if(!w&&document.body.classList.contains("at-home"))open();
-}
+export function init(o){ctx=o}
 
 /* One-time tips: the first time each section opens, a short note says how to use it. */
 var TIPS={
