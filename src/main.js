@@ -28,7 +28,6 @@ import {beltChange} from "./bench/drivebelt.js";
 import {saildriveOil} from "./bench/saildriveoil.js";
 import {anodeChange} from "./bench/anodes.js";
 import {airFilter} from "./bench/airfilter.js";
-import {preFilter} from "./bench/prefilter.js";
 import {strainerClean} from "./bench/strainer.js";
 import {symFor,symSvg} from "./symbols.js";
 import "./shell.js";
@@ -86,7 +85,7 @@ function renderPart(){
   $("bNear").onclick=function(){if(api.zoomPart)api.zoomPart(selected)};
   $("bClear").onclick=function(){if(api.reset)api.reset();else api.select(null)};
 }
-var JOBMAP={"Replace engine oil and oil filter":["oilchange","Oil and filter change"],"Replace fuel fine filter":["fuelfilter","Fuel filter and bleeding"],"Replace fuel pre-filter insert":["prefilter","Fuel pre-filter"],"Drain water from fuel pre-filter":["prefilter","Fuel pre-filter"],"Clean sea water strainer":["strainer","Sea water strainer"],"Replace sea water pump impeller":["impeller","Impeller change"],"Inspect sea water pump impeller":["impeller","Impeller change"],"Replace drive belts":["beltchange","Drive belt"],"Inspect drive belts":["beltchange","Drive belt"],"Replace drive oil and filter":["sdoil","Saildrive oil change"],"Inspect anodes":["anodes","Anodes"],"Replace air filter":["airfilter","Air filter"],"Replace coolant":["coolant","Coolant change"]};
+var JOBMAP={"Replace engine oil and oil filter":["oilchange","Oil and filter change"],"Replace fuel fine filter":["fuelfilter","Fuel filter and bleeding"],"Clean sea water strainer":["strainer","Sea water strainer"],"Replace sea water pump impeller":["impeller","Impeller change"],"Inspect sea water pump impeller":["impeller","Impeller change"],"Replace drive belts":["beltchange","Drive belt"],"Inspect drive belts":["beltchange","Drive belt"],"Replace drive oil and filter":["sdoil","Saildrive oil change"],"Inspect anodes":["anodes","Anodes"],"Replace air filter":["airfilter","Air filter"],"Replace coolant":["coolant","Coolant change"]};
 var svcSel=null;
 function renderSvcJobs(){
   var el=$("svcJobs");if(!el)return;
@@ -1302,7 +1301,7 @@ window.addEventListener("resize",size);if(window.ResizeObserver)new ResizeObserv
 
 bench.attach(createStage({T,cam,ctl,stage,rig,groups,still:matchMedia("(prefers-reduced-motion: reduce)").matches,
   kit:{add,cyl,lathe,rbox,tube,groups,OJ,PUMP,LEV,TAGS,pulleys,pitchRadius,lin,STEEL,BLACK,RUBBER,ALU,BLUE},
-  move:function(pos,target,instant){camGoal=pos;focus=target;if(instant)api.camSnap()}}),{oilchange:oilChange,fuelfilter:fuelFilter,impeller:impellerChange,coolant:coolantChange,beltchange:beltChange,sdoil:saildriveOil,anodes:anodeChange,airfilter:airFilter,prefilter:preFilter,strainer:strainerClean});
+  move:function(pos,target,instant){camGoal=pos;focus=target;if(instant)api.camSnap()}}),{oilchange:oilChange,fuelfilter:fuelFilter,impeller:impellerChange,coolant:coolantChange,beltchange:beltChange,sdoil:saildriveOil,anodes:anodeChange,airfilter:airFilter,strainer:strainerClean});
 var idleFrames=0, idlePause=0;
 ctl.addEventListener("change",()=>{idleFrames=0});
 var still=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches, last=performance.now();
