@@ -1,11 +1,11 @@
-/* Saildrive oil change, 150S with the boat out of the water: the words for the workbench walkthrough.
+/* Saildrive oil change, 150S-C with the boat out of the water: the words for the workbench walkthrough.
    The 3D side is in src/bench/saildriveoil.js, in the same order. Fields as in oilchange.js. */
 const OM = "Operator’s Manual 47709770, p. ", SM = "Service Manual 47708114, p. ";
 
 export const SAILDRIVEOIL = {
   id: "sdoil", bench: true, name: "Change the saildrive oil", part: "sdip", time: "About 30 minutes, boat ashore",
   intro: "The saildrive has its own oil. Change it once at 50 hours, then every 12 months or 200 hours. This is the full change, from below, with the boat out of the water.",
-  need: ["Engine oil SAE 15W-40, about 3 litres for a 150S-B or 3.4 litres for a 150S-C (see the plate on your drive)", "New gasket for the drain plug", "Container for at least 4 litres", "Spanner, and a torque wrench that reads 10 Nm", "Funnel, clean rags and gloves"],
+  need: ["Engine oil SAE 15W-40, about 3.4 litres", "New gasket for the drain plug", "Container for at least 4 litres", "Spanner, and a torque wrench that reads 10 Nm", "Funnel, clean rags and gloves"],
   stages: ["Drain the oil", "Clean the plug", "Fill with new", "Check the level"],
   closing: "Hand the old oil in to a recycling station, and write the date and engine hours in your log.",
   src: SM + "34, 87, 88 and 90. " + OM + "7, 77 and 92.",
@@ -46,11 +46,11 @@ export const SAILDRIVEOIL = {
       done: "Tight at 10 Nm.",
       warn: "Do not go further. The thread in the drive is aluminium.",
       man: [["Tightening torque: 10 Nm.", SM + "90"], ["Tightening torque, oil drain plug: 10 ±5 Nm.", OM + "92"]]},
-    {stage: 2, t: "Fill with new oil", act: "Pour the oil", secs: 7, tool: "Funnel and engine oil SAE 15W-40", hot: "Dipstick hole",
+    {stage: 2, t: "Fill with new oil", act: "Pour the oil", secs: 7, tool: "Funnel and about 3.4 litres of SAE 15W-40", hot: "Dipstick hole",
       do: "Pour slowly through the dipstick hole. Stop a little short, and give the oil time to run down to the foot.",
       done: "Nearly full. The dipstick decides how much more.",
       warn: "Never overfill the drive.",
-      man: [["Top up oil through the dipstick hole.", SM + "90"], ["Oil volume, approx.: 150S-B 3.0 litres, 150S-C 3.4 litres. Oil quality SAE 15W-40.", OM + "92"], ["Never over-fill the drive. The oil level must always be within the recommended range.", OM + "77"]]},
+      man: [["Top up oil through the dipstick hole.", SM + "90"], ["150S-C: oil volume approx. 3.4 litres, oil quality SAE 15W-40.", OM + "92"], ["Never over-fill the drive. The oil level must always be within the recommended range.", OM + "77"]]},
     {stage: 3, t: "Rest the dipstick in the hole", act: "Wipe it and put it in", secs: 6, tool: "Clean rag", hot: "Dipstick hole",
       do: "Wipe the dipstick dry and put it back in the hole. Do not screw it down.",
       done: "It is resting on top of its thread, not screwed in.",

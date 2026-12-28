@@ -110,7 +110,7 @@ export function saildriveOil(T, kit) {
       if (i === 4) return {label: "Magnet", text: t < .92 ? "Wiping" : "Clean"};
       if (i === 5) return {label: "Gasket", text: t < .5 ? "Old one off" : t < .94 ? "New one on" : "Fitted"};
       if (i === 6) return t < .46 ? {label: "Drain plug", text: "By hand"} : {label: "Torque", text: Math.round(10 * span(t, .58, .90)) + " Nm", u: span(t, .58, .90)};
-      if (i === 7) return {label: "Oil in", text: t < .97 ? "Filling" : "Nearly full", u: .94 * span(t, .22, .92)};
+      if (i === 7) return {label: "Oil in", text: (3.2 * span(t, .22, .92)).toFixed(1) + " litres", u: .94 * span(t, .22, .92)};
       if (i === 8) return {label: "Dipstick", text: t < .55 ? "Wiping it dry" : t < .97 ? "Going in" : "Resting"};
       if (i === 9) return t < .55 ? null : {label: "Oil level", text: "Good"};
       if (i === 10) return t < .5 ? {label: "Dipstick", text: t < .40 ? "Screwing it in" : "Closed"} : {label: "Drain plug", text: t < .86 ? "Checking" : "Dry"};
