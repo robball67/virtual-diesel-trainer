@@ -1,46 +1,14 @@
 /* Content data. Edit here to change parts, schedules, faults or jobs. */
-/* Guided jobs. The five imported here run on the workbench (src/bench/), and their words are in their own files.
+/* Guided jobs. The six imported here run on the workbench (src/bench/), and their words are in their own files.
    The others still use the panel: pose values drive the animated parts on the model. */
 import {OILCHANGE} from "./oilchange.js";
 import {FUELFILTER} from "./fuelfilter.js";
 import {IMPELLER} from "./impeller.js";
 import {COOLANT} from "./coolant.js";
 import {DRIVEBELT} from "./drivebelt.js";
+import {SAILDRIVEOIL} from "./saildriveoil.js";
 export const POSE0={ffOld:{x:0,s:1},ffNew:{x:0.15,s:0},fvent:{x:0},fpump:{x:0},abolt:{x:0},boltA:{x:0},boltB:{x:0},boltC:{x:0},beltOld:{x:0,s:1},beltNew:{x:0.22,s:0},ofOld:{x:0,s:1},ofNew:{x:0.15,s:0},drain:{s:0},cap:{x:0},dip:{x:0},lever:0,bolts:{x:0,s:1},cover:{x:0},impOld:{x:0,s:1},impNew:{x:-0.1,s:0},gOld:{s:1},gNew:{x:-0.1,s:0}};
-export const PROCS=[OILCHANGE,FUELFILTER,IMPELLER,COOLANT,DRIVEBELT,
-{
- id:"sdoil",name:"Change the saildrive oil",part:"sdip",time:"About 30 minutes",
- intro:"The 150S saildrive runs on engine oil. Change it once at 50 hours (Service S), then every 12 months or 200 hours (Service A). You can draw it up from inside the boat, or drain it from below when the boat is out of the water. Draining from below gets all the oil out and lets you clean the magnetic plug.",
- need:["Engine oil SAE 15W-40, about 3.4 litres (150S-C, check your drive)","Vacuum pump with hose (boat in the water), or a container under the drive (boat ashore)","New gasket for the drain plug (boat ashore)","Torque wrench (10 Nm)","Rags, and a way to hand in the old oil to a recycling station"],
- src:"Service and Maintenance D1, D2 47708114 (S-drive, Changing oil in S Drives; Specifications); Operator's Manual D2 (Transmission lubricant, checking and topping up).",
- closing:"Milky or grey oil means water is getting into the drive. Have the seals checked by a workshop before the next trip.",
- steps:[
- {t:"Choose your method",part:"sdip",
-  d:"Afloat, draw the oil up through the pipe on the side of the drive with a vacuum pump. Ashore, drain it from the plug at the bottom of the drive. Drawn up from inside, about 3 dl stays in the drive.",
-  q:"Why is draining from below, with the boat ashore, the better change?",o:["It leaves about 3 dl of old oil behind","All the oil comes out, and you can clean the magnetic drain plug","It is quicker to refill"],a:1,
-  hint:"Two advantages are listed in the manual.",why:"The manual: draining from below removes all the oil, and the magnet on the drain plug can be cleaned."},
- {t:"Drain the old oil",part:"sdrain",
-  d:"Ashore: put a container under the drive and unscrew the drain plug at the bottom. Afloat: draw the oil out through the pipe on the side of the drive.",
-  q:"The oil coming out is grey and milky. What does that tell you?",o:["The oil is simply old","Water has got into the drive","The engine is overheating"],a:1,
-  hint:"Oil goes milky when it mixes with something.",why:"Milky oil is oil mixed with water. It points to a leaking seal: have it checked."},
- {t:"Clean the magnetic plug",part:"sdrain",tool:"Rag",
-  d:"Wipe the magnet on the drain plug clean. Fine metal paste on it is normal wear. Chips or flakes are not.",
-  q:"Why does the drain plug have a magnet?",o:["To hold the plug in place","To catch steel particles from the gears","To protect against corrosion"],a:1,
-  hint:"Think about what wears inside a gearbox.",why:"The magnet collects steel wear particles so they do not circulate. Cleaning it is a reason to drain from below."},
- {t:"Refit the plug with a new gasket",part:"sdrain",tool:"Torque wrench",torque:"10 Nm",
-  d:"Fit the plug together with a gasket and tighten it.",
-  q:"What is the tightening torque for the drain plug?",o:["50 Nm","10 Nm","110 Nm"],a:1,
-  hint:"It is a small plug in an aluminium housing.",why:"Service and Maintenance D1, D2: tightening torque 10 Nm."},
- {t:"Fill with new oil",part:"sdip",
-  d:"Fill through the dipstick hole with engine oil SAE 15W-40. Go slowly: oil takes time to run down into the lower gear.",
-  warn:"Never overfill the drive. The level must always be within the marked range.",
-  q:"Which oil goes in the 150S saildrive?",o:["Gear oil SAE 80W-90","ATF transmission oil","Engine oil SAE 15W-40"],a:2,
-  hint:"The manual's specifications list the S-drive under a familiar oil.",why:"The specifications: the S-drive uses engine oil, SAE 15W-40."},
- {t:"Check the level",part:"sdip",
-  d:"Wipe the dipstick dry, put it back into the hole without screwing it down, then pull it out and read the level. It must be between MIN and MAX. Top up if needed.",
-  q:"How do you read the saildrive dipstick?",o:["Screw it fully down, then read it","Rest it in the hole without screwing it down, then read it","Read it straight away without wiping"],a:1,
-  hint:"The Operator's Manual is specific about the thread.",why:"Operator's Manual: replace it into the drive without screwing it down, then pull it out and check."}
- ]},
+export const PROCS=[OILCHANGE,FUELFILTER,IMPELLER,COOLANT,DRIVEBELT,SAILDRIVEOIL,
 {
  id:"anodes",name:"Check and replace the anodes",part:"anode",time:"About 45 minutes, boat ashore",
  intro:"Sacrificial anodes corrode instead of the aluminium drive. Check them every time the boat is out of the water, and at Service A. Replace them when about half has been eaten away.",

@@ -25,6 +25,7 @@ import {fuelFilter} from "./bench/fuelfilter.js";
 import {impellerChange} from "./bench/impeller.js";
 import {coolantChange} from "./bench/coolant.js";
 import {beltChange} from "./bench/drivebelt.js";
+import {saildriveOil} from "./bench/saildriveoil.js";
 import {symFor,symSvg} from "./symbols.js";
 import "./shell.js";
 import {setSnap} from "./phone.js";
@@ -1297,7 +1298,7 @@ window.addEventListener("resize",size);if(window.ResizeObserver)new ResizeObserv
 
 bench.attach(createStage({T,cam,ctl,stage,rig,groups,still:matchMedia("(prefers-reduced-motion: reduce)").matches,
   kit:{add,cyl,lathe,rbox,tube,groups,OJ,PUMP,LEV,TAGS,pulleys,pitchRadius,lin,STEEL,BLACK,RUBBER,ALU,BLUE},
-  move:function(pos,target,instant){camGoal=pos;focus=target;if(instant)api.camSnap()}}),{oilchange:oilChange,fuelfilter:fuelFilter,impeller:impellerChange,coolant:coolantChange,beltchange:beltChange});
+  move:function(pos,target,instant){camGoal=pos;focus=target;if(instant)api.camSnap()}}),{oilchange:oilChange,fuelfilter:fuelFilter,impeller:impellerChange,coolant:coolantChange,beltchange:beltChange,sdoil:saildriveOil});
 var idleFrames=0, idlePause=0;
 ctl.addEventListener("change",()=>{idleFrames=0});
 var still=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches, last=performance.now();
