@@ -12,7 +12,7 @@ export const PROCS=[OILCHANGE,FUELFILTER,IMPELLER,COOLANT,DRIVEBELT,SAILDRIVEOIL
 {
  id:"anodes",name:"Check and replace the anodes",part:"anode",time:"About 45 minutes, boat ashore",
  intro:"Sacrificial anodes corrode instead of the aluminium drive. Check them every time the boat is out of the water, and at Service A. Replace them when about half has been eaten away.",
- need:["New anodes for the drive and propeller, in the right metal for your water","Emery paper (not a wire brush)","Scraper","Thread locking fluid for the propeller anode bolts","Spanners or Allen keys for the anode bolts"],
+ need:["New anodes for the drive and propeller, in the right metal for your water","Emery paper (not a wire brush)","Scraper","Thread locking fluid for the propeller anode bolts","Spanners or Allen keys for the anode bolts (sizes to be confirmed)"],
  src:"Operator's Manual D2 (Corrosion protection, checking and changing; Operation break with the boat out of water); Service and Maintenance D1, D2 (Checking Protective Anodes).",
  closing:"Anodes that wear very fast, or not at all, can point to an electrical fault on board. Read the Electrical Installations section of the Operator's Manual, or ask a workshop.",
  steps:[
@@ -45,7 +45,7 @@ export const PROCS=[OILCHANGE,FUELFILTER,IMPELLER,COOLANT,DRIVEBELT,SAILDRIVEOIL
 {
  id:"airfilter",name:"Replace the air filter",part:"airfilter",time:"About 10 minutes",
  intro:"Replace the air filter at Service C, every 24 months or 400 hours, or sooner in dusty air. A blocked filter starves the engine of air: it loses power and makes black smoke.",
- need:["New air filter of the correct part number","Screwdriver or socket for the hose clamp"],
+ need:["New air filter of the correct part number","Screwdriver or socket for the hose clamp (size to be confirmed)"],
  src:"Service and Maintenance D1, D2 47708114 (Engine, D2-50/55/60/75, Replacing the air filter); Operator's Manual fault table.",
  closing:"Never run the engine with the air filter removed. Dirt drawn in wears the cylinders fast.",
  steps:[

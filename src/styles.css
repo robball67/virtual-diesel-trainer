@@ -668,7 +668,7 @@ body.bench #bench{position:absolute;top:0;right:0;bottom:0;width:clamp(380px,33v
 .bDo{font-size:19px;line-height:1.5;margin-top:14px}
 .bTick{display:inline-block;width:22px;height:22px;border-radius:50%;background:var(--ok);margin-right:10px;vertical-align:-4px;position:relative}
 .bTick:after{content:"";position:absolute;left:8px;top:4px;width:5px;height:10px;border:solid var(--panel);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
-.bTool{font-size:16px;margin-top:16px}
+.bTool{font-size:16px;margin-top:16px}.bTool.bSize{margin-top:6px}
 .bWarn{font-size:15.5px;line-height:1.45;margin-top:16px;padding:12px 14px;border-radius:10px;background:color-mix(in srgb,var(--warn) 13%,var(--panel))}
 .bNeed{margin:0;padding:0;list-style:none;font-size:16px;line-height:1.4}
 .bNeed li{padding:10px 0;border-top:1px solid var(--line)}
@@ -714,7 +714,7 @@ body.bench #bench{position:absolute;top:0;right:0;bottom:0;width:clamp(380px,33v
   #bench>.bBar button{background:var(--panel);box-shadow:0 2px 10px #0b1d2833}
   .bStages{margin-top:10px}.bStages span{font-size:12px}
   .bBody{justify-content:flex-start;padding:12px 0 8px}
-  .bNum{font-size:14px;margin-bottom:3px}.bDo{font-size:17px;margin-top:8px}.bTool{margin-top:9px;font-size:15px}.bWarn{margin-top:10px;font-size:14.5px;padding:9px 12px}
+  .bNum{font-size:14px;margin-bottom:3px}.bDo{font-size:17px;margin-top:8px}.bTool{margin-top:9px;font-size:15px}.bTool.bSize{margin-top:4px}.bTool{order:1}.bWarn{margin-top:10px;font-size:14.5px;padding:9px 12px}
   .bNeed{font-size:15px}.bNeed li{padding:7px 0}
   .bNav button{min-height:52px}.bFoot{margin-top:2px}
   .bManual{padding:16px 20px 20px;border-radius:20px 20px 0 0}

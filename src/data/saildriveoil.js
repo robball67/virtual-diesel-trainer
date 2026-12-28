@@ -1,11 +1,12 @@
 /* Saildrive oil change, 150S-C with the boat out of the water: the words for the workbench walkthrough.
    The 3D side is in src/bench/saildriveoil.js, in the same order. Fields as in oilchange.js. */
+import {SIZES} from "./sizes.js";
 const OM = "Operator’s Manual 47709770, p. ", SM = "Service Manual 47708114, p. ";
 
 export const SAILDRIVEOIL = {
   id: "sdoil", bench: true, name: "Change the saildrive oil", part: "sdip", time: "About 30 minutes, boat ashore",
   intro: "The saildrive has its own oil. Change it once at 50 hours, then every 12 months or 200 hours. This is the full change, from below, with the boat out of the water.",
-  need: ["Engine oil SAE 15W-40, about 3.4 litres", "New gasket for the drain plug", "Container for at least 4 litres", "Spanner, and a torque wrench that reads 10 Nm", "Funnel, clean rags and gloves"],
+  need: ["Engine oil SAE 15W-40, about 3.4 litres", "New gasket for the drain plug", "Container for at least 4 litres", "Wide flat screwdriver bit for the drain plug, probably 14 to 15 mm", "Torque wrench that reads 10 Nm", "Funnel, clean rags and gloves"],
   stages: ["Drain the oil", "Clean the plug", "Fill with new", "Check the level"],
   closing: "Hand the old oil in to a recycling station, and write the date and engine hours in your log.",
   src: SM + "34, 87, 88 and 90. " + OM + "7, 77 and 92.",
@@ -21,11 +22,11 @@ export const SAILDRIVEOIL = {
       done: "Dipstick out. Keep it somewhere clean.",
       man: [["Remove the oil dipstick by unscrewing it counterclockwise.", OM + "77"]],
       tip: "With the hole open, air can get in and the oil runs out faster. Lay a clean rag over it to keep dirt out."},
-    {stage: 0, t: "Undo the drain plug", act: "Undo the plug", secs: 6, tool: "Spanner and container", hot: "Drain plug",
-      do: "Put the container under the drive. Loosen the plug under the back of the foot, then unscrew it by hand.",
+    {stage: 0, t: "Undo the drain plug", act: "Undo the plug", secs: 6, tool: "Wide flat screwdriver and container", size: SIZES.drivePlug, hot: "Drain plug",
+      do: "Put the container under the drive. Set the blade in the slot of the plug at the back of the foot. Loosen it, then unscrew it by hand.",
       done: "Plug out, and the oil is running.",
       man: [["Place a container under the drive for collecting the oil.", SM + "90"], ["Unscrew the oil drain plug in the bottom of the drive and drain the oil.", SM + "90"]],
-      tip: "The round hole further forward is the cooling water intake, not the drain."},
+      tip: "The round hole further forward is the cooling water intake, not the drain. A blade that is too narrow chews up the slot."},
     {stage: 0, t: "Let it all run out", act: "Let it drain", secs: 6.5, hot: "Drain hole",
       do: "Wait until it stops dripping, and look at the colour of the oil.",
       done: "Drive empty. Dark oil is normal.",
@@ -41,10 +42,10 @@ export const SAILDRIVEOIL = {
       done: "New gasket on the plug.",
       man: [["Install the plug together with a gasket.", SM + "90"]],
       tip: "Check that the old gasket is not still stuck to the drive."},
-    {stage: 1, t: "Tighten the plug to 10 Nm", act: "Tighten it", secs: 6.5, tool: "Torque wrench, 10 Nm", hot: "Drain plug",
-      do: "Screw the plug in by hand first. Then tighten it with the torque wrench, and stop at the click.",
+    {stage: 1, t: "Tighten the plug to 10 Nm", act: "Tighten it", secs: 6.5, tool: "Torque wrench, flat bit", size: SIZES.drivePlug, hot: "Drain plug",
+      do: "Screw the plug in by hand first. Then use the torque wrench, and stop at the click.",
       done: "Tight at 10 Nm.",
-      warn: "Do not go further. The thread in the drive is aluminium.",
+      warn: "No tighter. The thread in the drive is aluminium.",
       man: [["Tightening torque: 10 Nm.", SM + "90"], ["Tightening torque, oil drain plug: 10 ±5 Nm.", OM + "92"]]},
     {stage: 2, t: "Fill with new oil", act: "Pour the oil", secs: 7, tool: "Funnel and about 3.4 litres of SAE 15W-40", hot: "Dipstick hole",
       do: "Pour slowly through the dipstick hole. Stop a little short, and give the oil time to run down to the foot.",

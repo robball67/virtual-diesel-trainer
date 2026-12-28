@@ -1,5 +1,6 @@
 /* Coolant change, D2-60F: the words for the workbench walkthrough.
    The 3D side is in src/bench/coolant.js, in the same order. Fields as in oilchange.js. */
+import {SIZES} from "./sizes.js";
 const OM = "Operator’s Manual 47709770, p. ", SM = "Service Manual 47708114, p. ";
 
 export const COOLANT = {
@@ -19,8 +20,8 @@ export const COOLANT = {
       do: "Turn the cap slowly anticlockwise and let any pressure out first. Then lift it off.",
       done: "Cap off. Air can get in now, so the old coolant will run out faster.",
       man: [["Turn the filler cap slowly counter-clockwise and release any pressure from the system before removing the cap completely.", OM + "62, step 1"], ["Remove the filler cap to speed up coolant drainage.", OM + "63, step 2"]]},
-    {stage: 0, t: "Drain the engine block", act: "Open the block drain", secs: 6.5, tool: "Hose and container", hot: "Block drain",
-      do: "Push a hose onto the drain near the oil filter and put the other end in a container. Then open the drain.",
+    {stage: 0, t: "Drain the engine block", act: "Open the block drain", secs: 6.5, tool: "Hose and container, and a spanner if it needs one", size: SIZES.blockDrain, hot: "Block drain",
+      do: "Run a hose from the drain near the oil filter to a container. Then open the drain.",
       done: "The block is empty.",
       warn: "Coolant is harmful. Do not let it run into the bilge.",
       man: [["Connect a hose to the coolant drain nipple on the side of the engine and place a recovery container next to the engine.", SM + "69"], ["Place a collection vessel beneath the engine block drain plug and at the heat exchanger drain tap.", OM + "63, step 1"]],

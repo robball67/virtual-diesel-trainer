@@ -1,3 +1,4 @@
+import {sizeText} from "../data/sizes.js";
 /* The workbench: one job, full screen, one thing to do at a time.
    The engine takes the screen and a single card says what to do. Pressing the card's button (or the
    marker on the engine) does the step on the model; then the same button moves on. What the manual
@@ -33,11 +34,12 @@ export function createBench({store, still, onOpen, onClose, onDone}) {
       const s = now(), done = state === "done";
       h += stages() + '<div class="bBody"><p class="bNum">Step ' + (i + 1) + " of " + job.steps.length + '</p><h2 tabindex="-1">' + esc(s.t) + "</h2>" +
         '<p class="bDo" aria-live="polite">' + (done ? '<span class="bTick" aria-hidden="true"></span>' + esc(s.done) : esc(s.do)) + "</p>" +
-        (!done && s.tool ? '<p class="bTool"><b>Use</b> ' + esc(s.tool) + "</p>" : "") + (!done && s.warn ? '<p class="bWarn">' + esc(s.warn) + "</p>" : "") + "</div>" +
+        (!done && s.tool ? '<p class="bTool"><b>Use</b> ' + esc(s.tool) + "</p>" : "") + (!done && s.size ? '<p class="bTool bSize"><b>Size</b> ' + esc(sizeText(s.size)) + "</p>" : "") + (!done && s.warn ? '<p class="bWarn">' + esc(s.warn) + "</p>" : "") + "</div>" +
         '<div class="bNav"><button type="button" data-b="back">Back</button><button type="button" class="primary" data-b="' + (done ? "next" : "act") + '"' + (state === "playing" ? " disabled" : "") + ">" + esc(done ? (i === job.steps.length - 1 ? "Finish" : "Next") : s.act) + "</button></div>" +
         '<div class="bFoot"><button type="button" class="linkbtn" data-b="manual" aria-expanded="' + manual + '">What the manual says</button>' + (done ? '<button type="button" class="linkbtn" data-b="again">Show me again</button>' : "") + "</div>";
       if (manual) h += '<div class="bManual" role="dialog" aria-label="What the manual says"><div class="bBar"><p>What the manual says</p><button type="button" data-b="manual">Close</button></div>' +
         s.man.map(m => "<blockquote><p>" + esc(m[0]) + "</p><cite>" + esc(m[1]) + "</cite></blockquote>").join("") +
+        (s.size ? '<p class="bTip"><b>Where the size comes from.</b> ' + esc(s.size.why) + "</p>" : "") +
         (s.tip ? '<p class="bTip"><b>Practical tip, not from the manual.</b> ' + esc(s.tip) + "</p>" : "") + '<p class="bTip">In our words. Always work from the manual for your exact engine.</p></div>';
     } else if (quiz) {
       const q = job.quiz[quiz.n], got = quiz.pick === q.a;

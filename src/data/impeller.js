@@ -1,11 +1,12 @@
 /* Sea water pump impeller, D2-60F: the words for the workbench walkthrough.
    The 3D side is in src/bench/impeller.js, in the same order. Fields as in oilchange.js. */
+import {SIZES} from "./sizes.js";
 const OM = "Operator’s Manual 47709770, p. ", SM = "Service Manual 47708114, p. ", WM = "Workshop Manual D2-55/75, p. ";
 
 export const IMPELLER = {
   id: "impeller", bench: true, name: "Change the sea water pump impeller", part: "rawpump", time: "About 30 minutes",
   intro: "The rubber impeller pushes sea water through the engine to cool it. Change it every 24 months or 400 hours, or sooner if it is cracked.",
-  need: ["New impeller, kit 21951346 (check your serial number)", "New cover gasket", "Glycerin and a small brush", "Spanner and a torque wrench that reads 6 Nm", "Water pump pliers or an impeller puller", "A cloth to catch the water"],
+  need: ["New impeller, kit 21951346 (check your serial number)", "New cover gasket", "Glycerin and a small brush", "Ring spanner and socket for the cover bolts, probably 8 mm", "Torque wrench that reads 6 Nm", "Water pump pliers or an impeller puller", "A cloth to catch the water"],
   stages: ["Shut the water off", "Old impeller out", "New impeller in", "Open and check"],
   closing: "Always carry a spare impeller on board, with a gasket. Write the date and engine hours in your log.",
   src: OM + "67. " + SM + "73 and 74.",
@@ -16,7 +17,7 @@ export const IMPELLER = {
       warn: "The pump is connected to the sea. If the sea cock is open when you take the cover off, water comes into the boat.",
       man: [["Risk of water entry. Close and drain the raw water system before starting any work on it.", SM + "73"], ["Close the sea cock.", OM + "67, step 1"]],
       tip: "Leave the engine key on the sea cock handle. Then nobody can start the engine while it is closed."},
-    {stage: 1, t: "Undo the cover bolts", act: "Undo the bolts", secs: 6.5, tool: "Spanner", hot: "Cover bolts",
+    {stage: 1, t: "Undo the cover bolts", act: "Undo the bolts", secs: 6.5, tool: "Ring spanner or socket", size: SIZES.pumpCover, hot: "Cover bolts",
       do: "Undo the bolts around the round cover on the front of the sea water pump. Put them somewhere safe.",
       done: "All the bolts are out.",
       man: [["Remove the bolts holding the cover on the impeller pump.", SM + "74"]],
@@ -53,7 +54,7 @@ export const IMPELLER = {
       do: "Put the new gasket in place, then the cover. Never use the old gasket again.",
       done: "Gasket flat and the bolt holes in line.",
       man: [["Install the cover; use a new gasket.", SM + "74"]]},
-    {stage: 2, t: "Tighten the bolts to 6 Nm", act: "Tighten the bolts", secs: 6.5, tool: "Torque wrench, 6 Nm", hot: "Cover bolts",
+    {stage: 2, t: "Tighten the bolts to 6 Nm", act: "Tighten the bolts", secs: 6.5, tool: "Torque wrench and socket", size: SIZES.pumpCover, hot: "Cover bolts",
       do: "Put all the bolts in by hand first. Then tighten them to 6 Nm, going from side to side.",
       done: "All at 6 Nm.",
       man: [["Tightening torque: 6 Nm.", SM + "74"]],

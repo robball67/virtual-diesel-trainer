@@ -1,12 +1,13 @@
 /* Fuel filter change and bleeding, D2-60F: the words for the workbench walkthrough.
    The 3D side is in src/bench/fuelfilter.js, in the same order. Fields as in oilchange.js:
    man quotes the sense of Volvo Penta's manual and says where; tip is ours, not the manual's. */
+import {SIZES} from "./sizes.js";
 const OM = "Operator’s Manual 47709770, p. ", SM = "Service Manual 47708114, p. ";
 
 export const FUELFILTER = {
   id: "fuelfilter", bench: true, name: "Change the fuel filter and bleed the system", part: "fuelfilter", time: "About 30 minutes",
   intro: "The fuel filter keeps dirt and water away from the injection pump. Once the new one is on, you pump the air out of the system by hand.",
-  need: ["New Volvo Penta fuel filter, 861477 (check your serial number)", "Filter pliers and a plastic bag", "Clean rags and protective gloves", "Screwdriver for the vent screw", "A little clean diesel for the gasket"],
+  need: ["New Volvo Penta fuel filter, 861477 (check your serial number)", "Filter pliers and a plastic bag", "Clean rags and protective gloves", "Wide flat screwdriver for the vent screw (size to be confirmed)", "A little clean diesel for the gasket"],
   stages: ["Make it safe", "Old filter off", "New filter on", "Let the air out"],
   closing: "Hand the old filter in to a recycling station, and keep fuel-soaked rags where they cannot catch fire. If your boat has a fuel pre-filter, change its insert at the same time. Write the date and engine hours in your log.",
   src: OM + "59 and 60. " + SM + "61 and 62.",
@@ -48,7 +49,7 @@ export const FUELFILTER = {
       done: "Half a turn past touching. That is tight enough.",
       man: [["Then tighten an extra half turn, no more!", OM + "59, step 4"], ["Tighten according to the instructions on the filter.", SM + "61"]],
       tip: "If the filter itself gives a different figure, follow the filter."},
-    {stage: 3, t: "Open the vent screw", act: "Three turns", secs: 3.6, tool: "Screwdriver and a rag", hot: "Vent screw",
+    {stage: 3, t: "Open the vent screw", act: "Three turns", secs: 3.6, tool: "Wide flat screwdriver and a rag", size: SIZES.ventScrew, hot: "Vent screw",
       do: "Lay a rag beside the vent screw on top of the bracket. Open the screw about three turns.",
       done: "Open. The air now has a way out.",
       man: [["Open the purge screw on the fuel filter console approx. three turns. Use rags to soak up fuel.", OM + "60, step 1"]]},

@@ -1,11 +1,12 @@
 /* Drive belt (fan belt) check and change, D2-60F: the words for the workbench walkthrough.
    The 3D side is in src/bench/drivebelt.js, in the same order. Fields as in oilchange.js. */
+import {SIZES} from "./sizes.js";
 const OM = "Operator’s Manual 47709770, p. ", SM = "Service Manual 47708114, p. ";
 
 export const DRIVEBELT = {
   id: "beltchange", bench: true, name: "Change the drive belt (fan belt)", part: "belt", time: "About 30 minutes",
   intro: "Often called the fan belt. One belt drives the alternator, which charges the batteries, and the pump that moves the coolant. If it breaks, you lose both.",
-  need: ["New drive belt, 3584086 (check your serial number)", "Spanner for the alternator bolts", "Clean rag", "Ruler to measure the play"],
+  need: ["New drive belt, 3584086 (check your serial number)", "Two ring spanners for the alternator bolts (sizes to be confirmed)", "Clean rag", "Ruler to measure the play"],
   stages: ["Stop and look", "Old belt off", "New belt on", "Set and check"],
   closing: "Check the tension again after a few hours of running. A new belt beds in and can go slack. Keep a spare belt on board.",
   src: OM + "53. " + SM + "71 and 72.",
@@ -19,10 +20,11 @@ export const DRIVEBELT = {
       do: "Look along the whole belt, on both sides, for cracks, frayed edges and shiny worn patches.",
       done: "This belt is cracked. It must be replaced.",
       man: [["Always replace a belt that appears worn or is cracked.", OM + "53"]]},
-    {stage: 1, t: "Undo bolts A, B and C", act: "Undo the bolts", secs: 6, tool: "Spanner", hot: "Alternator bolts",
+    {stage: 1, t: "Undo bolts A, B and C", act: "Undo the bolts", secs: 6, tool: "Ring spanner, and a second one for the nut on A", size: SIZES.altBolts, hot: "Alternator bolts",
       do: "Loosen the three bolts that hold the alternator. Leave them in place: it only has to swing.",
       done: "All three are loose, and the alternator can move by hand.",
-      man: [["Undo bolts A, B and C to allow alternator adjustment by hand.", SM + "72"]]},
+      man: [["Undo bolts A, B and C to allow alternator adjustment by hand.", SM + "72"]],
+      tip: "Bolt A goes right through the alternator and has a nut at the back. Hold the nut still with the second spanner."},
     {stage: 1, t: "Push the alternator in", act: "Push it in", secs: 4, tool: "Your hand", hot: "Alternator",
       do: "Push the alternator towards the engine. The belt goes slack.",
       done: "Slack enough to lift the belt off.",
@@ -46,7 +48,7 @@ export const DRIVEBELT = {
       done: "The belt can be pressed in only 3 to 4 mm.",
       warn: "Too tight damages the bearings. Too loose, and it slips.",
       man: [["Tighten the alternator belt until a play of about 3 to 4 mm is achieved.", SM + "72"], ["A belt that is tensioned too tightly may damage bearings, while a belt too loosely tensioned may slip.", OM + "53"]]},
-    {stage: 3, t: "Tighten the bolts", act: "Tighten the bolts", secs: 6, tool: "Spanner", hot: "Alternator bolts",
+    {stage: 3, t: "Tighten the bolts", act: "Tighten the bolts", secs: 6, tool: "Ring spanner, and a second one for the nut on A", size: SIZES.altBolts, hot: "Alternator bolts",
       do: "Keep the alternator held out and tighten all three bolts.",
       done: "All three are tight.",
       man: [["Tighten the bolts.", SM + "72"]],

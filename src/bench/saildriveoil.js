@@ -31,10 +31,13 @@ export function saildriveOil(T, kit) {
   }
   const open = add(props, cyl(.0128, .0014), BLACK, [HOLE.x, HOLE.y + .0004, HOLE.z]);
 
-  /* ---- drain plug: the drive's own head, with its thread and magnet; its origin is the gasket face ---- */
+  /* ---- drain plug: a round head with a slot, as Volvo draws it, with its thread and magnet; its origin is the gasket face ---- */
   const plug = grp(), head = grp(plug), core = grp(plug);
   add(core, cyl(.0082, .014), STEEL, [0, .007, 0]);
   for (let k = 0; k < 5; k++) add(core, new T.TorusGeometry(.0083, .0009, 8, 32), STEEL, [0, .0022 + k * .0026, 0], [PI / 2, 0, 0]);
+  add(head, cyl(.0135, .0036), STEEL, [0, -.0042, 0]);
+  { const a = Math.asin(.0015 / .0135), half = new T.Shape(); half.absarc(0, 0, .0135, a, PI - a, false); half.closePath();
+    for (const r of [0, PI]) { const m = add(head, new T.ExtrudeGeometry(half, {depth: .0042, bevelEnabled: false, curveSegments: 32}), STEEL, [0, -.0060, 0], [PI / 2, 0, r]); m.userData.prop = true; } }
   const magnet = add(core, cyl(.0052, .008), DARK, [0, .018, 0]);
   const paste = grp(plug), fuzz = [];
   for (let k = 0; k < 46; k++) {
@@ -48,12 +51,13 @@ export function saildriveOil(T, kit) {
   
   const pan = P.bucket(DIRTY.c), stream = P.stream(DIRTY), pour = P.stream(GOLD), drops = [0, 1].map(() => add(props, new T.SphereGeometry(.0050, 14, 10), DIRTY));
 
-  /* a spanner and a torque wrench, both turning about the plug's own axis */
-  const key = grp(), ringSpanner = P.spanner(.0100); ringSpanner.rotation.z = -PI / 2; key.add(ringSpanner);
-  const wrench = grp();
-  add(wrench, cyl(.0135, .030), STEEL, [0, -.018, 0]); add(wrench, cyl(.0175, .020), STEEL, [0, -.043, 0]);
-  add(wrench, cyl(.0062, .150), STEEL, [.085, -.043, 0], [0, 0, PI / 2]); add(wrench, cyl(.0105, .085), BLACK, [.200, -.043, 0], [0, 0, PI / 2]);
-  add(wrench, cyl(.0112, .010), MARK, [.152, -.043, 0], [0, 0, PI / 2]);
+  /* a wide flat screwdriver and a torque wrench with a wide flat bit, both turning about the plug's own axis; the blades line up with the slot */
+  const key = grp(), blade = g => add(g, rbox(.0230, .0140, .0024, .0004), STEEL, [0, -.0040, 0]);
+  blade(key); add(key, cyl(.0048, .070), STEEL, [0, -.045, 0]); add(key, cyl(.0125, .075, .0105), TOOL, [0, -.115, 0]); add(key, cyl(.0128, .006), MARK, [0, -.082, 0]);
+  const wrench = grp(), bit = grp(wrench); blade(bit); bit.position.y = -.0100; bit.rotation.y = .30 - PI / 3;
+  add(wrench, cyl(.0135, .030), STEEL, [0, -.029, 0]); add(wrench, cyl(.0175, .020), STEEL, [0, -.054, 0]);
+  add(wrench, cyl(.0062, .150), STEEL, [.085, -.054, 0], [0, 0, PI / 2]); add(wrench, cyl(.0105, .085), BLACK, [.200, -.054, 0], [0, 0, PI / 2]);
+  add(wrench, cyl(.0112, .010), MARK, [.152, -.054, 0], [0, 0, PI / 2]);
 
   /* ---- the oil inside, seen through the drive: foot and leg, and the gear housing on top of them ---- */
   const LOW = -.345, NECK = .165, HIGH = .300;
@@ -81,9 +85,9 @@ export function saildriveOil(T, kit) {
   const SHOTS = [DRIVE, TOP, null, RUNS, PLUG, PLUG, UNDER, POUR, READ, READ, null], N = SHOTS.length;
   const DRV = ["driveupper", "leg", "lower"];
 
-  /* copies of the model's own handle and plug, so that they can be moved; the originals are hidden meanwhile */
+  /* a copy of the model's own dipstick handle, so that it can be moved; the originals of handle and plug are hidden meanwhile */
   function borrow() {
-    for (const [from, to, at] of [[groups.sdip, grip, HOLE], [groups.sdrain, head, SEAT]]) {
+    for (const [from, to, at] of [[groups.sdip, grip, HOLE]]) {
       while (to.children.length) { const m = to.children[0]; to.remove(m); m.geometry.dispose(); }
       for (const o of from.children) {
         if (!o.isMesh || o.userData.c === "#b87333") continue;
@@ -93,6 +97,7 @@ export function saildriveOil(T, kit) {
       }
       from.visible = false;
     }
+    groups.sdrain.visible = false;
     P.watch(grip, 1, 9, 10); P.watch(grip, 8); P.watch(head, 2, 6);
   }
 
@@ -151,7 +156,7 @@ export function saildriveOil(T, kit) {
 
       /* tools on the plug */
       const grab = span(p2, .06, .18) * (1 - span(p2, .42, .47));
-      key.visible = i === 2 && p2 > .03 && p2 < .47 || kitOut; key.position.set(SEAT.x, SEAT.y - .0100 - .07 * (1 - grab), SEAT.z); key.rotation.set(0, .95 - PI / 3 * span(p2, .20, .42), 0);
+      key.visible = i === 2 && p2 > .03 && p2 < .47 || kitOut; key.position.set(SEAT.x, SEAT.y - .0100 - .07 * (1 - grab), SEAT.z); key.rotation.set(0, -PI / 3 * span(p2, .20, .42), 0);
       const grabW = span(p6, .46, .56) * (1 - span(p6, .94, 1)), click = p6 > .90 && p6 < .94 ? .05 * Math.sin((p6 - .90) / .04 * PI) : 0;
       wrench.visible = i === 6 && p6 > .45 && p6 < 1 || kitOut; wrench.position.set(SEAT.x, SEAT.y - .07 * (1 - grabW), SEAT.z); wrench.rotation.set(0, -.30 + PI / 3 * span(p6, .58, .90) + click, 0);
 
@@ -193,7 +198,7 @@ export function saildriveOil(T, kit) {
 
       if (kitOut) {      // everything you need, laid out beside the drive
         pan.g.position.set(.24, -.40, .34); can.position.set(.02, -.29, .40); can.rotation.set(0, 0, 0); funnel.position.set(.14, -.36, .54); newRing.visible = false;
-        key.position.set(.40, -.36, .50); key.rotation.set(0, -.4, 0); wrench.position.set(.42, -.32, .62); wrench.rotation.set(0, .1, 0); rag.position.set(.28, -.38, .60); rag.rotation.set(-1.2, 0, .3);
+        key.position.set(.46, -.36, .50); key.rotation.set(0, .3, PI / 2); wrench.position.set(.42, -.32, .62); wrench.rotation.set(0, .1, 0); rag.position.set(.28, -.38, .60); rag.rotation.set(-1.2, 0, .3);
       }
       return 0;
     }
