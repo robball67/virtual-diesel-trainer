@@ -96,7 +96,7 @@ export function init(o){
 var TIPS={
   tPart:"Tap any part on the engine, or pick one from the list. Drag to turn the engine round; pinch or use + and \u2212 to zoom.",
   tOp:"Tick the checks before you start, then use the helm: press ON/OFF, wait for the two beeps, then START. Each step ticks itself off.",
-  tSvc:"Pick a guided job. Each one lists what you need first, then goes one step at a time with a quick check after each.",
+  tSvc:"Pick a guided job. Each one lists what you need first, then takes you through it one step at a time.",
   tFault:"Choose what you\u2019re noticing. We start with the easiest, most likely checks, one at a time.",
   tPrac:"A fault is hidden in the engine. Start it, watch the gauges and look around, then name the cause. There\u2019s no score to lose."
 };

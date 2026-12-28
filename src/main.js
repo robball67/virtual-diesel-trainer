@@ -18,6 +18,17 @@ import * as terms from "./terms.js";
 import * as welcome from "./welcome.js";
 import * as path from "./path.js";
 import * as operate from "./operate.js";
+import {createBench} from "./bench/player.js";
+import {createStage} from "./bench/stage.js";
+import {oilChange} from "./bench/oilchange.js";
+import {fuelFilter} from "./bench/fuelfilter.js";
+import {impellerChange} from "./bench/impeller.js";
+import {coolantChange} from "./bench/coolant.js";
+import {beltChange} from "./bench/drivebelt.js";
+import {saildriveOil} from "./bench/saildriveoil.js";
+import {anodeChange} from "./bench/anodes.js";
+import {airFilter} from "./bench/airfilter.js";
+import {strainerClean} from "./bench/strainer.js";
 import {symFor,symSvg} from "./symbols.js";
 import "./shell.js";
 import {setSnap} from "./phone.js";
@@ -74,7 +85,7 @@ function renderPart(){
   $("bNear").onclick=function(){if(api.zoomPart)api.zoomPart(selected)};
   $("bClear").onclick=function(){if(api.reset)api.reset();else api.select(null)};
 }
-var JOBMAP={"Replace engine oil and oil filter":["oilchange","Oil and filter change"],"Replace fuel fine filter":["fuelfilter","Fuel filter and bleeding"],"Replace fuel pre-filter insert":["fuelfilter","Fuel filter and bleeding"],"Replace sea water pump impeller":["impeller","Impeller change"],"Inspect sea water pump impeller":["impeller","Impeller change"],"Replace drive belts":["beltchange","Drive belt"],"Inspect drive belts":["beltchange","Drive belt"],"Replace drive oil and filter":["sdoil","Saildrive oil change"],"Inspect anodes":["anodes","Anodes"],"Replace air filter":["airfilter","Air filter"],"Replace coolant":["coolant","Coolant change"]};
+var JOBMAP={"Replace engine oil and oil filter":["oilchange","Oil and filter change"],"Replace fuel fine filter":["fuelfilter","Fuel filter and bleeding"],"Clean sea water strainer":["strainer","Sea water strainer"],"Replace sea water pump impeller":["impeller","Impeller change"],"Inspect sea water pump impeller":["impeller","Impeller change"],"Replace drive belts":["beltchange","Drive belt"],"Inspect drive belts":["beltchange","Drive belt"],"Replace drive oil and filter":["sdoil","Saildrive oil change"],"Inspect anodes":["anodes","Anodes"],"Replace air filter":["airfilter","Air filter"],"Replace coolant":["coolant","Coolant change"]};
 var svcSel=null;
 function renderSvcJobs(){
   var el=$("svcJobs");if(!el)return;
@@ -106,7 +117,7 @@ function svcBlock(s,hs,ms){
 function renderSvc(){
   if(!$("hrs")){
     $("pSvc").innerHTML='<div class="secHead"><span class="secNum">3</span><div><h2>Servicing</h2><p class="muted">Work out which service is due, then follow each job step by step on the model.</p></div></div>'+
-      '<section class="card"><h3>Guided service jobs</h3><p class="muted">Each step highlights the part, names the tool and torque, and asks a check question before you move on.</p><ul class="list" id="svcJobs"></ul></section>'+
+      '<section class="card"><h3>Guided service jobs</h3><p class="muted">Each one takes you through the job on the engine, one step at a time.</p><ul class="list" id="svcJobs"></ul></section>'+
       '<h3>What is due?</h3><p>How many hours are on the engine since the last full service? Enter it and the schedule shows which service is due.</p><div class="row">'+
       '<label for="hrs">Engine hours since last full service<input id="hrs" type="number" min="0" inputmode="numeric" placeholder="e.g. 340"></label>'+
       '<label for="mon">Months since last full service (optional)<input id="mon" type="number" min="0" inputmode="numeric" placeholder="e.g. 14"></label></div><div id="svcOut"></div>';
@@ -237,7 +248,7 @@ function recordJob(pr){
   var all=store.get("jobs",{}),r=all[pr.id]||{runs:0,best:0};
   r.runs++;r.best=Math.max(r.best,first);r.last=new Date().toISOString().slice(0,10);all[pr.id]=r;store.set("jobs",all);path.render();renderSvcJobs();
 }
-function jobBest(p){var r=store.get("jobs",{})[p.id];return r?"Best "+r.best+"/"+p.steps.length+" · done "+r.runs+"×":p.steps.length+" steps"}
+function jobBest(p){var r=store.get("jobs",{})[p.id];return p.bench?(r?"Done "+r.runs+"×":p.steps.length+" steps"):r?"Best "+r.best+"/"+p.steps.length+" · done "+r.runs+"×":p.steps.length+" steps"}
 
 /* Guided jobs live in the Service section: their pane shows under the Service tab. */
 function showTab(id){curTab=id;var btn=id==="tJob"?"tSvc":id;
@@ -442,6 +453,18 @@ renderPrac();
 
 /* ---------- guided jobs: step list, highlight, tool and torque, check per step ---------- */
 var job={on:false,id:null,i:0,tries:[],ok:[],fb:""};
+/* Jobs marked bench run full screen on the workbench; the rest use the panel below until they are rebuilt. */
+var bench=createBench({store:store,still:!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches),
+  onOpen:function(j){job.on=true;job.id=j.id;job.bench=true;job.done=job.ov=false},
+  onClose:function(){job.on=job.bench=false;if(helm)helm.paint();if(api.pose)api.pose(POSE0);if(api.reset)api.reset();showTab("tSvc");
+    var b=document.querySelector('#svcJobs [data-job="'+job.id+'"]');if(b)b.focus()},
+  onDone:function(j){var all=store.get("jobs",{}),r=all[j.id]||{runs:0,best:0};r.runs++;r.last=new Date().toISOString().slice(0,10);all[j.id]=r;store.set("jobs",all);path.render();renderSvcJobs()}});
+function openBench(pr,at){
+  if(sim.on)pracAction("end");
+  if(job.on&&!job.bench)endJob();
+  helm.reset();if(api.reset)api.reset();if(api.pose)api.pose(POSE0);
+  showTab("tJob");bench.open(pr,at);syncHash();
+}
 function jobProc(){for(var k=0;k<PROCS.length;k++)if(PROCS[k].id===job.id)return PROCS[k]}
 function poseFor(pr,n){
   var p=JSON.parse(JSON.stringify(POSE0));
@@ -457,6 +480,8 @@ function jobApply(){
   else if(api.zoomPart)api.zoomPart(st.part);
 }
 function startJob(id){
+  for(var k=0;k<PROCS.length;k++)if(PROCS[k].id===id&&PROCS[k].bench){openBench(PROCS[k]);return}
+  if(bench.on)bench.close(true);job.bench=false;
   if(sim.on){pracAction("end")}
   helm.reset();api.reset();job.on=true;job.have=job.id===id?job.have:{};job.id=id;job.i=0;job.tries=[];job.ok=[];job.ord=[];job.fb="";job.done=false;job.ov=true;
   renderJob();showTab("tJob");jobApply();
@@ -470,9 +495,11 @@ function endJob(){
 function saveJob(){if(job.on&&!job.done&&(!job.ov||job.ok.some(Boolean)))store.set("jobNow",{id:job.id,i:job.i,ok:job.ok,tries:job.tries})}
 function resumeJob(){
   var s=store.get("jobNow",null);if(!s||!PROCS.some(function(p){return p.id===s.id}))return;
+  for(var k=0;k<PROCS.length;k++)if(PROCS[k].id===s.id&&PROCS[k].bench){openBench(PROCS[k],s.i||0);return}
   startJob(s.id);job.ov=false;job.i=Math.min(s.i||0,jobProc().steps.length-1);job.ok=s.ok||[];job.tries=s.tries||[];renderJob();jobApply();
 }
 function renderJob(){
+  if(job.bench)return;
   var el=$("pJob"),h,k;syncHash();saveJob();
   if(!job.on){
     h='<h2>Guided jobs</h2><p>Follow a service job step by step on the model. Each step highlights the part, names the tool and torque, and asks you a question before you move on.</p>';
@@ -1180,6 +1207,7 @@ function refresh(){
   });
   inside.spread(explode);
   if(views)views.labels();
+  bench.repaint();
   decor.forEach(function(m){m.material.opacity=sysFilter?0.1:(xray?0.5:1);m.material.depthWrite=!(sysFilter||xray);m.castShadow=!(sysFilter||xray)});
 }
 function tearing(){return document.querySelector(".stagewrap").classList.contains("studio")}
@@ -1211,6 +1239,7 @@ api.flash=function(id){flashId=id;refresh();setTimeout(function(){flashId=null;r
 api.select=function(id,fromPanel){
   selected=id||null;
   if(selected)path.mark("part",selected);
+  if(bench.on)return;
   if(selected&&sysFilter&&PARTS[selected].s!==sysFilter){sysFilter=null;[].forEach.call($("sys").children,function(c){c.setAttribute("aria-pressed","false")})}
   refresh();renderPart();
   if(selected){if(!job.on&&views)views.focus(selected,fromPanel);if(sim.on)showTab("tPrac");else if(job.on){}else if(!(fromPanel&&(curTab==="tOp"||curTab==="tFault")))showTab("tPart")}
@@ -1259,7 +1288,7 @@ api.pose(POSE0);
 var ray=new T.Raycaster(), down=null;
 renderer.domElement.addEventListener("pointerdown",function(e){down=[e.clientX,e.clientY]});
 renderer.domElement.addEventListener("pointerup",function(e){
-  if(!down||Math.abs(e.clientX-down[0])+Math.abs(e.clientY-down[1])>6)return;
+  if(bench.on||!down||Math.abs(e.clientX-down[0])+Math.abs(e.clientY-down[1])>6)return;
   var r=renderer.domElement.getBoundingClientRect();
   ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),cam);
   var list=[];Object.keys(groups).forEach(function(id){if(groups[id].userData.pick)list.push(groups[id])});
@@ -1267,9 +1296,12 @@ renderer.domElement.addEventListener("pointerup",function(e){
   var pick=hit.find(h=>{for(let m=h.object;m;m=m.parent)if(!m.visible)return false;return true});if(pick){var o=pick.object;while(o&&!o.userData.id)o=o.parent;api.select(o.userData.id)}
 });
 
-function size(){idleFrames=0;var w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();views.resize()}
+function size(){idleFrames=0;var w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(bench.on)bench.resize();else views.resize()}
 window.addEventListener("resize",size);if(window.ResizeObserver)new ResizeObserver(size).observe(stage);size();refresh();
 
+bench.attach(createStage({T,cam,ctl,stage,rig,groups,still:matchMedia("(prefers-reduced-motion: reduce)").matches,
+  kit:{add,cyl,lathe,rbox,tube,groups,OJ,PUMP,LEV,TAGS,pulleys,pitchRadius,lin,STEEL,BLACK,RUBBER,ALU,BLUE},
+  move:function(pos,target,instant){camGoal=pos;focus=target;if(instant)api.camSnap()}}),{oilchange:oilChange,fuelfilter:fuelFilter,impeller:impellerChange,coolant:coolantChange,beltchange:beltChange,sdoil:saildriveOil,anodes:anodeChange,airfilter:airFilter,strainer:strainerClean});
 var idleFrames=0, idlePause=0;
 ctl.addEventListener("change",()=>{idleFrames=0});
 var still=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches, last=performance.now();
@@ -1307,7 +1339,8 @@ var SMK={black:["#161616",0.6,22],white:["#f4f4f4",0.55,16],blue:["#8ea3c9",0.38
   }else{
     rig.position.set(0,0,0);rig.rotation.set(0,0,0);
   }
-  stepParticles(dt);stepPose(dt);stepTear(dt);
+  stepParticles(dt);stepPose(dt);stepTear(dt);bench.step(dt);
+  if(bench.turning)angle+=850*Math.min(dt*15/3000,.30/850);
   spinA+=helm.state.shaft*phase;
   PSPIN.rotation.x=spinA;
   detailMotion(angle,spinA,sim.throttle,helm.state.gear);
