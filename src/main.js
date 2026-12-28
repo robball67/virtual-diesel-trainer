@@ -55,10 +55,16 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;
 function partBtn(label,id,right){
   return '<li><button data-part="'+(id||"")+'"'+(id?'':' disabled')+'><span>'+esc(label)+'</span>'+(right?'<small>'+esc(right)+'</small>':'')+'</button></li>';
 }
+/* The parts a new owner meets first, and the sign each one gives when it needs attention. */
+var FIRST=[["rawpump","Pushes sea water through to cool the engine. If it wears, the engine runs hot."],
+  ["belt","Turns the alternator and a cooling pump. If it slips, the battery stops charging."],
+  ["fuelfilter","Keeps water and dirt out of the engine. If it clogs, the engine is hard to start."]];
 function renderPart(){
   var el=$("pPart");syncHash();
   if(!selected){
-    el.innerHTML='<div class="secHead"><span class="secNum">1</span><div><h2>Engine parts</h2><p class="muted">Meet the engine one system at a time. Select a part to see what it does, its service tasks and the faults that point to it.</p></div></div>'+
+    el.innerHTML='<div class="secHead"><div><h2>Introduction to the engine</h2><p class="muted">Meet the engine one system at a time. Select a part to see what it does, its service tasks and the faults that point to it.</p></div></div>'+
+      '<section class="card"><h3>Three parts to know first</h3><ul class="list">'+FIRST.map(function(f){return '<li><button data-part="'+f[0]+'"><span><b>'+esc(PARTS[f[0]].n)+'</b><br>'+esc(f[1])+'</span></button></li>'}).join("")+'</ul>'+
+      '<button data-tab="tOp">Next: start and run the engine</button></section>'+
       '<div class="partsHead"><input type="search" id="lookup" aria-label="Find a component" placeholder="Find a part or system…"><span class="tag" id="count"></span></div><div id="inventory"></div>'+
       '<p class="note">Illustrative training model. Select ? for assumptions and sources. Check the manual for your exact installation.</p>';
     function inventory(){
@@ -116,7 +122,7 @@ function svcBlock(s,hs,ms){
 }
 function renderSvc(){
   if(!$("hrs")){
-    $("pSvc").innerHTML='<div class="secHead"><span class="secNum">3</span><div><h2>Servicing</h2><p class="muted">Work out which service is due, then follow each job step by step on the model.</p></div></div>'+
+    $("pSvc").innerHTML='<div class="secHead"><div><h2>Maintenance</h2><p class="muted">Work out which service is due, then follow each job step by step on the model.</p></div></div>'+
       '<section class="card"><h3>Guided service jobs</h3><p class="muted">Each one takes you through the job on the engine, one step at a time.</p><ul class="list" id="svcJobs"></ul></section>'+
       '<h3>What is due?</h3><p>How many hours are on the engine since the last full service? Enter it and the schedule shows which service is due.</p><div class="row">'+
       '<label for="hrs">Engine hours since last full service<input id="hrs" type="number" min="0" inputmode="numeric" placeholder="e.g. 340"></label>'+
@@ -150,7 +156,7 @@ function renderSvc(){
 }
 var ts=null;
 function renderWalk(){
-  var sy=SYMPTOMS[ts.sym],list=sy[1],n=list.length,h='<div class="secHead"><span class="secNum">4</span><div><p class="eyebrow">Troubleshoot</p><h2>'+esc(sy[0])+'</h2></div></div>';
+  var sy=SYMPTOMS[ts.sym],list=sy[1],n=list.length,h='<div class="secHead"><div><p class="eyebrow">Troubleshooting</p><h2>'+esc(sy[0])+'</h2></div></div>';
   if(ts.found!==null){
     var c=list[ts.found],k=CAUSES[c],d=CDET[c]||{};
     h+='<section class="res"><h3>Cause found: '+esc(k[0])+'</h3><p>'+esc(d.t||"")+'</p>'+
@@ -183,7 +189,7 @@ function tsAct(a){
 }
 function renderFault(){
   if(ts){renderWalk();return}
-  var html='<div class="secHead"><span class="secNum">4</span><div><h2>Troubleshoot</h2><p class="muted">Tell us the problem and we will walk you through the checks, one at a time, easiest first. Based on the Operator\'s Manual fault table, with checks from the Service and Workshop manuals.</p></div></div>';
+  var html='<div class="secHead"><div><h2>Troubleshooting</h2><p class="muted">Tell us the problem and we will walk you through the checks, one at a time, easiest first. Based on the Operator\'s Manual fault table, with checks from the Service and Workshop manuals.</p></div></div>';
   html+='<h3>What is the problem?</h3><ul class="list">'+SYMPTOMS.map(function(s,i){return '<li><button data-sym="'+i+'"><span>'+esc(s[0])+'</span><small>'+s[1].length+(s[1].length>1?' checks':' check')+'</small></button></li>'}).join("")+'</ul>';
   /* The manual's fault tracing table, as printed: symptom against numbered causes. */
   html+='<details class="fcard"><summary>Fault tracing table (Operator\'s Manual)</summary><p class="muted small">Symptoms and possible causes, numbered as in the manual. Select a symptom to walk through its checks.</p>'+
@@ -213,21 +219,25 @@ document.querySelector("aside").addEventListener("click",function(e){
   if(b.dataset.ts){tsAct(b.dataset.ts);return}
   if(b.dataset.job&&b.closest("#pJob"))return;
   if(b.dataset.job&&typeof startJob==="function"){startJob(b.dataset.job);return}
+  if(b.dataset.tab){showTab(b.dataset.tab);return}
   if(b.dataset.part){api.select(b.dataset.part,true)}
 });
 var tabs=[["tStart","pStart"],["tPart","pPart"],["tOp","pOp"],["tSvc","pSvc"],["tFault","pFault"],["tPrac","pPrac"]];
 /* ---------- app shell: deep links and progress saved on this device ---------- */
-var lastTab="tPart",curTab="tStart",hashReady=false,TABHASH={tStart:"home",tPart:"part",tOp:"operate",tSvc:"service",tJob:"jobs",tFault:"troubleshoot",tPrac:"scenarios"},HASHALIAS={start:"tStart",faults:"tFault",practice:"tPrac"};
+var lastTab="tPart",curTab="tStart",hashReady=false,TABHASH={tStart:"home",tJobs:"maintenance",tPart:"part",tOp:"operate",tSvc:"service",tJob:"jobs",tFault:"troubleshoot",tPrac:"scenarios"},HASHALIAS={start:"tStart",faults:"tFault",practice:"tPrac"};
 function syncHash(){
   if(!hashReady)return;
   var h=TABHASH[curTab]||"start";
   if(curTab==="tPart"&&selected)h+="/"+selected;else if(curTab==="tJob"&&job.on)h+="/"+job.id;
-  if(location.hash!=="#"+h)history.replaceState(null,"","#"+h);
+  if(location.hash==="#"+h)return;
+  /* Leaving the landing page adds a history entry, so the browser's Back button returns to it. */
+  history[location.hash==="#home"?"pushState":"replaceState"](null,"","#"+h);
 }
 function applyHash(){
   var p=location.hash.replace(/^#\/?/,"").split("/"),tab=null,k;
   for(k in TABHASH)if(TABHASH[k]===p[0])tab=k;
   if(!tab&&HASHALIAS[p[0]])tab=HASHALIAS[p[0]];
+  if(bench.on&&tab!=="tJob")bench.close();
   if(tab==="tPart"&&p[1]&&PARTS[p[1]])api.select(p[1],true);
   if(tab==="tJob"&&p[1]&&!sim.on&&!(job.on&&job.id===p[1]))for(k=0;k<PROCS.length;k++)if(PROCS[k].id===p[1]){startJob(p[1]);break}
   if(tab)showTab(tab);
@@ -252,13 +262,13 @@ function jobBest(p){var r=store.get("jobs",{})[p.id];return p.bench?(r?"Done "+r
 
 /* Guided jobs live in the Service section: their pane shows under the Service tab. */
 function showTab(id){curTab=id;var btn=id==="tJob"?"tSvc":id;
-  /* Home is a full page of its own; the sections share the engine view and side panel. */
-  var wasHome=document.body.classList.contains("at-home"),home=id==="tStart";
+  /* Home and the Maintenance list are full pages of their own; the sections share the engine view and side panel. */
+  var wasHome=document.body.classList.contains("at-home"),home=id==="tStart"||id==="tJobs";
   document.body.classList.toggle("at-home",home);
-  if(home)$("tStart").setAttribute("aria-current","page");else $("tStart").removeAttribute("aria-current");
+  if(id==="tStart")$("tStart").setAttribute("aria-current","page");else $("tStart").removeAttribute("aria-current");
   tabs.forEach(function(t){if(t[0]!=="tStart")$(t[0]).setAttribute("aria-selected",t[0]===btn);$(t[1]).hidden=t[0]!==id&&!(home&&t[0]===lastTab)&&t[0]!=="tStart"});
   if(!home)lastTab=btn;$("pJob").hidden=id!=="tJob";syncHash();
-  if(home){path.render();window.scrollTo(0,0)}else if(wasHome)window.dispatchEvent(new Event("resize"));
+  if(home){path.show(id==="tJobs"?"jobs":"home");$("pStart").scrollTop=0;window.scrollTo(0,0)}else if(wasHome)window.dispatchEvent(new Event("resize"));
   operate.visible(id==="tOp");if(id==="tSvc")renderSvcJobs();
   document.body.dataset.tab=id;welcome.tip(id);window.dispatchEvent(new CustomEvent("vdt:tab",{detail:id}))}
 tabs.forEach(function(t){$(t[0]).onclick=function(){showTab(t[0]==="tSvc"&&job.on?"tJob":t[0])}});
@@ -385,12 +395,12 @@ function renderPrac(){
   var el=$("pPrac"),s=sim,h;
 
   if(!s.on){
-    h='<div class="secHead"><span class="secNum">5</span><div><h2>Scenario tester</h2></div></div><p>The engine has a hidden fault. Read the customer report, start the engine, watch the gauges and exhaust, inspect parts on the model, then name the cause.</p>'+
+    h='<div class="secHead"><div><h2>Test yourself</h2></div></div><p>The engine has a hidden fault. Read the customer report, start the engine, watch the gauges and exhaust, inspect parts on the model, then name the cause.</p>'+
       '<p class="muted">Gauge figures are illustrative training values, not manufacturer limits. Faults come from the operator\'s fault table, so you can check your answer against it.</p>'+
       '<div><button class="primary" data-act="new">Start a scenario</button></div>'+pracStats();
   }else{
     var sc=s.sc,sv=serviceFor(sc.part);
-    h='<h2>Scenario tester</h2><ol class="pstep" id="pstep">'+["Report","Run","Inspect","Diagnose"].map(function(t,i){return '<li data-i="'+i+'">'+t+'</li>'}).join("")+'</ol><div class="report"><h3>Customer report</h3><p>'+esc(SYMPTOMS[sc.sym][0])+'</p></div>';
+    h='<h2>Test yourself</h2><ol class="pstep" id="pstep">'+["Report","Run","Inspect","Diagnose"].map(function(t,i){return '<li data-i="'+i+'">'+t+'</li>'}).join("")+'</ol><div class="report"><h3>Customer report</h3><p>'+esc(SYMPTOMS[sc.sym][0])+'</p></div>';
     if(s.done){
       h+='<section class="res'+(s.revealed?' rev':'')+'"><h3>'+(s.revealed?'The answer':'Correct')+'</h3><p><b>'+esc(CAUSES[sc.c][0])+'</b></p><p>'+esc(sc.why)+'</p>'+
         '<div><h3>Fix</h3><p>'+esc(sc.fix)+'</p></div>'+
@@ -456,13 +466,16 @@ var job={on:false,id:null,i:0,tries:[],ok:[],fb:""};
 /* Jobs marked bench run full screen on the workbench; the rest use the panel below until they are rebuilt. */
 var bench=createBench({store:store,still:!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches),
   onOpen:function(j){job.on=true;job.id=j.id;job.bench=true;job.done=job.ov=false},
-  onClose:function(){job.on=job.bench=false;if(helm)helm.paint();if(api.pose)api.pose(POSE0);if(api.reset)api.reset();showTab("tSvc");
-    var b=document.querySelector('#svcJobs [data-job="'+job.id+'"]');if(b)b.focus()},
+  onClose:function(){job.on=job.bench=false;if(helm)helm.paint();if(api.pose)api.pose(POSE0);if(api.reset)api.reset();
+    if(job.fromPage){showTab("tJobs");path.focusJob(job.id);return}
+    showTab("tSvc");var b=document.querySelector('#svcJobs [data-job="'+job.id+'"]');if(b)b.focus()},
   onDone:function(j){var all=store.get("jobs",{}),r=all[j.id]||{runs:0,best:0};r.runs++;r.last=new Date().toISOString().slice(0,10);all[j.id]=r;store.set("jobs",all);path.render();renderSvcJobs()}});
 function openBench(pr,at){
   if(sim.on)pracAction("end");
   if(job.on&&!job.bench)endJob();
   helm.reset();if(api.reset)api.reset();if(api.pose)api.pose(POSE0);
+  /* A job opened from the landing or Maintenance page closes back to the Maintenance page. */
+  job.fromPage=curTab==="tStart"||curTab==="tJobs";
   showTab("tJob");bench.open(pr,at);syncHash();
 }
 function jobProc(){for(var k=0;k<PROCS.length;k++)if(PROCS[k].id===job.id)return PROCS[k]}
@@ -593,7 +606,7 @@ $("helmToggle").onclick=function(){var on=!$("helm").classList.contains("compact
 setCompact(store.get("helmCompact",innerWidth<600||(innerWidth>820&&innerHeight<900)));
 path.init({showTab:showTab,welcome:welcome.open,startJob:startJob,resumeJob:resumeJob,expandHelm:function(){setCompact(false);$("helm").scrollIntoView({block:"nearest",behavior:"smooth"});$("power").focus({preventScroll:true})}});
 operate.init({sim:sim,helm:function(){return helm},mark:path.mark,
-  blocked:function(){return job.on?"A guided job is running. Close it to use the helm.":sim.on?"A scenario is running, so this engine has a hidden fault. End it in Scenarios to practise on a healthy engine.":""}});
+  blocked:function(){return job.on?"A guided job is running. Close it to use the helm.":sim.on?"A scenario is running, so this engine has a hidden fault. End it under Test to practise on a healthy engine.":""}});
 function noGL(){
   $("stage").style.display="none";
   $("tPrac").hidden=true;$("nogl").hidden=false;

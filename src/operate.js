@@ -118,7 +118,7 @@ function checks(list,key){
 }
 export function render(){
   var el=$("pOp");if(!el)return;
-  el.innerHTML='<div class="secHead"><span class="secNum">2</span><div><h2>Start and operate</h2><p class="muted">Start the engine correctly, then keep it within its limits. Use the helm above. Each step ticks itself off when you do it.</p></div></div>'+
+  el.innerHTML='<div class="secHead"><div><h2>Start and operate</h2><p class="muted">Start the engine correctly, then keep it within its limits. Use the helm above. Each step ticks itself off when you do it.</p></div></div>'+
     '<p class="callout" id="opWarn" hidden></p>'+
     '<section class="card"><h3>Live readings</h3><div class="rds" id="opLive"></div><p class="muted small">The real D2 panel shows only revs and alarm symbols. Temperature, oil and voltage gauges are optional extras, shown here so you can learn the normal ranges.</p></section>'+
     '<details class="fcard" open><summary>Before you start</summary>'+checks(BEFORE,"b")+'<p class="callout">Never start the engine with the air filter or valve cover off, or if you suspect a fuel leak.</p></details>'+

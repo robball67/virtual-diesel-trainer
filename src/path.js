@@ -1,27 +1,24 @@
-/* "Start here" learning path. Progress is kept on this device (store keys "path", "jobs", "prac"). */
+/* The landing page and the Maintenance page, and the progress behind them. Progress is kept on this device (store keys "path", "jobs", "prac"). */
 import * as store from "./store.js";
 import {PROCS} from "./data/jobs.js";
-import * as engine from "./homeengine.js";
 var $=function(id){return document.getElementById(id)};
 
-/* The five sections, in teaching order. The course row on the home page follows them. */
+/* The four options on the landing page, in order. pic is the engine as it looks for that option. */
 var STEPS=[
-  {id:"explore",tab:"tPart",title:"Meet the engine",
-   text:"What each part is and what it does, shown on the 3D model.",
+  {id:"explore",tab:"tPart",title:"Introduction to the engine",pic:"intro",
+   text:"See each part on a 3D model and learn what it does.",
    need:3,count:function(p){return (p.parts||[]).length}},
-  {id:"operate",tab:"tOp",title:"Start and run it",
-   text:"Checks before you start, starting up, and keeping the engine within safe limits.",
-   need:1,count:function(p){return p.operate?1:0}},
-  {id:"service",tab:"tSvc",title:"Service it",
-   text:"What is due and when, then step-by-step jobs with the right tools.",
-   need:1,count:function(){return jobsDone()},pct:function(){return jobsDone()/PROCS.length}},
-  {id:"trouble",tab:"tFault",title:"Fix a problem",
-   text:"Tell us what is wrong and we walk you through the checks, easiest first.",
+  {id:"service",tab:"tJobs",title:"Maintenance",pic:"maintenance",
+   text:PROCS.length+" jobs, each shown step by step on the engine.",
+   need:1,count:function(){return jobsDone()}},
+  {id:"trouble",tab:"tFault",title:"Troubleshooting",pic:"trouble",
+   text:"Say what is wrong, then work through the checks.",
    need:1,count:function(p){return p.trouble?1:0}},
-  {id:"practice",tab:"tPrac",title:"Test yourself",
-   text:"A fault is hidden in the engine. Read the gauges and name the cause.",
-   need:1,count:function(){return store.get("prac",{solved:0}).solved||0}}
+  {id:"practice",tab:"tPrac",title:"Test yourself",pic:"test",
+   text:"Find the fault hidden in the engine.",
+   need:1,count:solved}
 ];
+function solved(){return store.get("prac",{solved:0}).solved||0}
 function jobsDone(){var all=store.get("jobs",null)||{};return PROCS.filter(function(p){return all[p.id]&&all[p.id].runs>0}).length}
 function prog(){return store.get("path",null)||{parts:[]}}
 function isDone(s,p){return s.count(p)>=s.need}
@@ -35,69 +32,62 @@ export function mark(k,v){
   store.set("path",p);render();
 }
 /* Open a section by its id, as the welcome's last button does. */
-export function go(id){var s=STEPS.filter(function(x){return x.id===id})[0];if(!s)return;ctx.showTab(s.tab);if(id==="operate")ctx.expandHelm()}
-export function completed(){var p=prog();return STEPS.every(function(s){return isDone(s,p)})}
-
-/* The home page: the engine you can open with a slider, two ways in (the next section, or a problem
-   now), a half-finished job if there is one, three parts to know first, then the course as one row. */
-var MIN={explore:"10 min",operate:"15 min",service:PROCS.length+" guided jobs",trouble:"5\u201310 min",practice:"20 scenarios"};
-var NEXT={explore:"meet the engine",operate:"start the engine",service:"learn to service it",trouble:"learn to fix a problem",practice:"test yourself"};
-var FIRST=[
-  {pic:"rawpump",name:"Sea water pump",job:"impeller",go:"Learn to change the impeller",
-   does:"A small rubber wheel inside, the impeller, pushes sea water through to cool the engine.",
-   sign:"the temperature climbs, or little water comes out with the exhaust."},
-  {pic:"belt",name:"Drive belt",job:"beltchange",go:"Learn to check the belt",
-   does:"One belt turns the alternator, which charges the battery, and a cooling pump.",
-   sign:"the battery stops charging and the engine runs hot."},
-  {pic:"fuelfilter",name:"Fuel filter",job:"fuelfilter",go:"Learn to change the filter",
-   does:"It keeps water and dirt out of the engine. The black button on top pumps air out of the fuel.",
-   sign:"the engine is hard to start or loses power."}
-];
-function status(s,p,next){
-  if(s.id==="explore"){var n=(p.parts||[]).length;if(n&&n<s.need)return n+" of "+s.need+" parts looked at"}
-  if(s.id==="service"){var j=jobsDone();if(j)return j+" of "+PROCS.length+" jobs done"}
-  if(s.id==="practice"){var c=s.count(p);if(c)return c+" solved"}
-  return isDone(s,p)?"Done":MIN[s.id]+(s===next?", up next":"");
+export function go(id){
+  if(id==="operate"){ctx.showTab("tOp");ctx.expandHelm();return}
+  var s=STEPS.filter(function(x){return x.id===id})[0];if(s)ctx.showTab(s.tab);
 }
+
+/* What this person has done so far, shown beside an option once there is something to show. */
+function status(s,p){
+  if(s.id==="service"){var j=jobsDone();return j?j+" of "+PROCS.length+" done":""}
+  if(s.id==="practice"){var c=solved();return c?c+" solved":""}
+  return isDone(s,p)?"Done":"";
+}
+/* A guided job left part way through, if there is one. */
+function unfinished(){
+  var n=store.get("jobNow",null),j=n&&PROCS.filter(function(x){return x.id===n.id})[0];
+  return j?{job:j,step:(n.i||0)+1}:null;
+}
+var view="home";
+/* Which full page to show: "home" (the four options) or "jobs" (Maintenance). */
+export function show(v){view=v;render()}
 export function render(){
   var el=$("pStart");if(!el)return;
-  var p=prog(),done=STEPS.filter(function(s){return isDone(s,p)}).length,next=null;
-  STEPS.forEach(function(s){if(!next&&!isDone(s,p))next=s});
-  var title,lede,main,time="";
-  if(!next){title="You\u2019ve finished the course.";lede="Look back at any section, or keep testing yourself on hidden faults.";main="Try another scenario"}
-  else if(done){title="Welcome back. Next, "+NEXT[next.id]+".";lede=next.text;main="Continue: "+next.title;time=MIN[next.id]}
-  else{title="Know your engine before it lets you down.";lede="New to boat engines? Start here. Learn what each part does, and spot trouble early, on a Volvo Penta D2 you can take apart.";main="Start with the basics";time=MIN[next.id]}
-  var h='<section class="hero"><div class="homeIn"><div class="heroText"><h1>'+esc(title)+'</h1><p class="heroLede">'+esc(lede)+'</p>';
-  if(done){
-    h+='<div class="heroProg"><div aria-hidden="true">';
-    STEPS.forEach(function(s){h+='<i'+(isDone(s,p)?' class="on"':'')+'></i>'});
-    h+='</div>'+done+' of 5 sections done</div>';
-  }
-  h+='<div class="heroBtns"><button class="go" data-step="'+(next?next.id:'practice')+'"><span>'+esc(main)+'</span>'+(time?'<small>'+esc(time)+'</small>':'')+'</button>'+
-    '<button class="now" data-step="trouble">Something is wrong right now</button></div></div><div class="heroEng"></div></div></section>';
-  /* A guided job left part way through comes first, so it is one tap to pick up again. */
-  var jn=store.get("jobNow",null),jp=jn&&PROCS.filter(function(x){return x.id===jn.id})[0];
-  if(jp)h+='<div class="homeIn"><section class="resume"><div><p class="eyebrow">Pick up where you left off</p><b>'+esc(jp.name)+'</b><span>Step '+(jn.i+1)+' of '+jp.steps.length+'</span></div>'+
-    '<button class="primary" data-step="resume">Continue <span aria-hidden="true">\u2192</span></button></section></div>';
-  h+='<section class="homeBand" aria-labelledby="firstT"><div class="homeIn"><h2 id="firstT">Three parts to know first</h2>'+
-    '<p class="homeSub">You can check all three yourself, and each one gives you a sign when it needs attention.</p><div class="first">';
-  FIRST.forEach(function(f){
-    h+='<button data-first="'+f.job+'"><img src="assets/home/'+f.pic+'.webp" alt="" width="900" height="675" loading="lazy"><b>'+esc(f.name)+'</b>'+
-      '<span>'+esc(f.does)+' <strong>The sign:</strong> '+esc(f.sign)+'</span><em>'+esc(f.go)+'</em></button>';
-  });
-  h+='</div></div></section><section class="homeBand course" aria-labelledby="courseT"><div class="homeIn"><h2 id="courseT">The whole course, about an hour</h2>'+
-    '<p class="homeSub">Go in order or jump to what you need. No sign-up. Your progress is saved on this device.</p><ol class="clist">';
-  STEPS.forEach(function(s){
-    h+='<li><button data-step="'+s.id+'" class="'+(isDone(s,p)?'done':s===next?'cur':'')+'"'+(s===next?' aria-current="step"':'')+'>'+
-      esc(s.title)+'<small>'+esc(status(s,p,next))+'</small></button></li>';
-  });
-  h+='</ol><p class="homeFoot">Training aid only: always follow the manual for your engine. '+
-    '<button class="linkbtn" data-step="welcome">Replay the welcome</button> \u00b7 '+
-    '<button class="linkbtn" data-step="reset">'+(armed?'Tap again to clear all progress':'Reset progress')+'</button></p></div></section>';
-  el.innerHTML=h;engine.mount(el.querySelector(".heroEng"));
-  badges(p);announce(p);
+  var p=prog();
+  el.innerHTML=view==="jobs"?jobsPage():landing(p);el.dataset.view=view;
+  badges();announce(p);
 }
-var armed=false;
+function landing(p){
+  var u=unfinished();
+  return '<div class="land"><div class="landPic" aria-hidden="true">'+
+    STEPS.map(function(s,i){return '<img src="assets/home/'+s.pic+'.webp" alt="" width="976" height="732"'+(i?'':' class="on"')+' data-pic="'+s.id+'">'}).join("")+'</div>'+
+    '<div class="landText"><h1>Know your engine</h1><p class="landSub">Volvo Penta D2-60 with saildrive</p><ul class="opts">'+
+    STEPS.map(function(s){var t=status(s,p);
+      return '<li><button data-step="'+s.id+'"><img src="assets/home/'+s.pic+'.webp" alt="" width="976" height="732"><span><b>'+esc(s.title)+'</b><span>'+esc(s.text)+'</span>'+
+        (t?'<small>'+esc(t)+'</small>':'')+'</span>'+CHEV+'</button></li>'}).join("")+'</ul>'+
+    (u?'<p class="landMore"><button class="linkbtn" data-step="resume">Carry on with your job: '+esc(lower(u.job.name))+', step '+u.step+'</button></p>':'')+
+    '<p class="landMore">Training aid only. Always follow the manual for your engine.</p></div></div>';
+}
+function jobsPage(){
+  var u=unfinished(),all=store.get("jobs",null)||{};
+  return '<div class="homeIn jobsPage"><button class="backbtn" data-step="home">'+CHEV+'Home</button><h1>Maintenance</h1>'+
+    '<p class="landSub">Pick a job. Each one lists the tools first, then shows you every step.</p><ul class="jobGrid">'+
+    PROCS.map(function(j){
+      var mine=u&&u.job===j,t=j.time.replace(/^About /,"");
+      return '<li><button data-'+(mine?'step="resume"':'open="'+j.id+'"')+' data-id="'+j.id+'"><img src="assets/home/job-'+j.id+'.webp" alt="" width="640" height="480" loading="lazy"><span><b>'+esc(j.name)+'</b><span>'+esc(t.charAt(0).toUpperCase()+t.slice(1))+'</span>'+
+        (mine?'<small>Carry on from step '+u.step+'</small>':all[j.id]&&all[j.id].runs?'<small>Done</small>':'')+'</span></button></li>'}).join("")+'</ul>'+
+    '<p class="landMore"><button class="linkbtn" data-step="due">Check which service is due</button></p></div>';
+}
+var CHEV='<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+function lower(s){return s.charAt(0).toLowerCase()+s.slice(1)}
+/* Put the keyboard back on a job after it closes. */
+export function focusJob(id){var b=$("pStart").querySelector('[data-id="'+id+'"]');if(b)b.focus()}
+/* The large engine changes to match the option being pointed at or tabbed to. */
+function preview(e){
+  var b=e.target.closest&&e.target.closest(".opts button");if(!b)return;
+  [].forEach.call($("pStart").querySelectorAll(".landPic img"),function(m){m.classList.toggle("on",m.dataset.pic===b.dataset.step)});
+}
+$("pStart").addEventListener("pointerover",preview);$("pStart").addEventListener("focusin",preview);
 /* When a section is newly finished, a short note says so and offers the next one. */
 function announce(p){
   var told=store.get("pathDone",null),now=STEPS.filter(function(s){return isDone(s,p)}).map(function(s){return s.id});
@@ -114,15 +104,15 @@ function toast(s,next){
   if(tEl)tEl.remove();clearTimeout(tT);
   tEl=document.createElement("div");tEl.className="toast";tEl.setAttribute("role","status");
   tEl.innerHTML='<span class="tk" aria-hidden="true">\u2713</span><div><b>Section done: '+esc(s.title)+'</b><span>'+
-    (next?'Next up: '+esc(next.title)+'.':'That\u2019s all five sections. Well done.')+'</span></div>'+
+    (next?'Next up: '+esc(next.title)+'.':'That\u2019s all four sections. Well done.')+'</span></div>'+
     (next?'<button class="primary" data-next="'+next.id+'">Go</button>':'')+'<button class="tx" aria-label="Close">\u00d7</button>';
   document.body.appendChild(tEl);
   tEl.onclick=function(e){var b=e.target.closest("button");if(!b)return;var id=b.dataset.next;tEl.remove();tEl=null;
-    if(id){var x=STEPS.filter(function(q){return q.id===id})[0];if(x){ctx.showTab(x.tab);if(id==="operate")ctx.expandHelm()}}};
+    if(id)go(id)};
   tT=setTimeout(function(){if(tEl){tEl.remove();tEl=null}},10000);
 }
-function badges(p){
-  var j=jobsDone(),pr=store.get("prac",{solved:0}).solved||0,d=STEPS.filter(function(s){return isDone(s,p)}).length;
+function badges(){
+  var j=jobsDone(),pr=solved();
   setBadge("tSvc",j?j+"/"+PROCS.length:"");
   setBadge("tPrac",pr?String(pr):"");
 }
@@ -134,16 +124,19 @@ function setBadge(id,t){
 }
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 
-document.addEventListener("click",function(e){
-  var b=e.target.closest&&e.target.closest("[data-step],[data-first]");if(!b||!$("pStart").contains(b))return;
-  if(b.dataset.first){ctx.startJob(b.dataset.first);return}
+$("pStart").addEventListener("click",function(e){
+  var b=e.target.closest("[data-step],[data-open]");if(!b)return;
+  if(b.dataset.open){ctx.startJob(b.dataset.open);return}
   var id=b.dataset.step;
-  if(id==="reset"){
-    if(!armed){armed=true;render();setTimeout(function(){if(armed){armed=false;render()}},5000);return}
-    armed=false;["path","jobs","prac","terms","jobNow","tips"].forEach(store.del);store.set("pathDone",[]);render();return}
-  if(id==="welcome"){ctx.welcome();return}
-  if(id==="resume"){ctx.resumeJob();return}
-  var s=STEPS.filter(function(x){return x.id===id})[0];if(!s)return;
-  ctx.showTab(s.tab);if(id==="operate")ctx.expandHelm();
+  if(id==="resume")ctx.resumeJob();
+  else if(id==="home")ctx.showTab("tStart");
+  else if(id==="due")ctx.showTab("tSvc");
+  else go(id);
 });
+/* Reset lives in the help dialog. The first tap asks, the second clears. */
+var reset=$("bResetProg"),armed=0;
+reset.onclick=function(){
+  if(!armed){reset.textContent="Tap again to clear all progress";armed=setTimeout(function(){armed=0;reset.textContent="Reset my progress"},5000);return}
+  clearTimeout(armed);armed=0;["path","jobs","prac","terms","jobNow","tips"].forEach(store.del);store.set("pathDone",[]);render();reset.textContent="Progress cleared";
+};
 window.addEventListener("vdt:progress",function(){if(document.body.classList.contains("at-home"))render();else announce(prog())});
